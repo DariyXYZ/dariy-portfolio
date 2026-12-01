@@ -215,6 +215,14 @@
   width: 100%;
 }
 
+/* Мобилка: портрет первым, встречает на входе. */
+@media (max-width: 899px) {
+  .portraitFrame {
+    order: -1;
+    max-width: 360px;
+  }
+}
+
 .portrait {
   width: 100%;
   height: auto;
