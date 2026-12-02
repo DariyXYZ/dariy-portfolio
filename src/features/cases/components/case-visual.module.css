@@ -583,7 +583,8 @@
 
 .fold {
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  /* концентрично: R = r вложенного блока (--r-sm) + отступ тела (--s-3) */
+  border-radius: calc(var(--r-sm) + var(--s-3));
   background: var(--paper);
   overflow: hidden;
 }
@@ -671,9 +672,12 @@
 }
 
 .foldBody {
-  padding: 0 18px 18px;
+  /* одинаковый отступ со всех сторон = зазор между карточками внутри */
+  padding: var(--s-3);
   border-top: 1px solid var(--line-2);
-  padding-top: 18px;
+  /* вложенные блоки скругляем меньше рамки */
+  --r-md: var(--r-sm);
+  --r-lg: var(--r-sm);
 }
 
 @media (max-width: 620px) {
