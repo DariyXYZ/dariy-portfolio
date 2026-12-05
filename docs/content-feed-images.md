@@ -1,10 +1,10 @@
 # ТЗ для Codex: картинки ленты /content
 
-Лента: `src/features/content/data.ts` (67 карточек, бренды вымышленные). Пока файла нет, на сайте цветная заглушка; как только файл появится, сборка возьмёт его сама.
+Лента: `src/features/content/data.ts` (119 карточек, бренды вымышленные). Пока файла нет, на сайте цветная заглушка; как только файл появится, сборка возьмёт его сама.
 
 ## Как выполнять
 
-0. **Генерировать только те id, для которых ещё нет `public/content/feed/<id>.webp`.** Сейчас это карточки `v2-*` (второй заход, планка выше).
+0. **Генерировать только те id, для которых ещё нет `public/content/feed/<id>.webp`.** Сейчас это карточки `v3-*` (третий заход: сторис, посты и карточки маркетплейса «как на рефах»).
 1. Скилл `imagegen`, встроенный `image_gen`, **по одному вызову на карточку**. Промпт — JSON ниже целиком, как текст.
 2. Размер генерации — `output.generate_size`. Если модель отдаёт другой, ближайший поддерживаемый.
 3. Референсы: если у промпта есть `reference_intent.local_reference_images` — передай эти файлы как референс стиля (они от Дария, главные). Pinterest: для каждой карточки открой поиск по `reference_intent.pinterest_search`, выбери 1–2 картинки как **референс стиля** (режим generate с референсом). Пиксели референса в итог не копировать, только настроение, свет и композицию.
@@ -15,11 +15,13 @@
    - главный объект не обрезан после кропа;
    - руки и лица без артефактов.
    Если кириллица не выходит за 3 попытки — сгенерировать без текста (убрать `text_overlay`, добавить в negative «any text») и отметить карточку в отчёте: текст наложу в Figma.
-5b. Для `v2-*` дополнительная проверка вкуса — перегенерировать, если:
+5b. Для `v2-*` и `v3-*` дополнительная проверка вкуса — перегенерировать, если:
    - выглядит как шаблон маркетплейса или стоковая реклама;
    - шрифтовая пара не та, что в `global_style.typography` / `text_overlay` (например, скрипт превратился в обычный гротеск);
    - крупная типографика не доходит до края, хотя layout просит обрезку;
    - нет символов/пиксельной графики/вспышки, которые перечислены в карточке.
+5b2. Для `v3-*` главное — **сходство с рефом**. Перед генерацией открой файл из `local_reference_images` и смотри на него: сетка, шрифтовая пара, где и какого размера текст, обработка фото (вспышка, смаз, стекло, зерно). Перегенерировать, если работу нельзя поставить рядом с рефом без стыда. Реальные имена и лица с рефов не переносить — только приём.
+   Карточки маркетплейса (`role: marketplace_card`): товар целиком в кадре и резкий, ткань/фактура читаются, на одежде и обуви нет логотипов.
 5c. Превью: `public/content/feed/sm/<id>.webp`, ширина 560 (горизонтальные 640), WebP q74.
 6. В конце: `npm run build` в корне репозитория, список `id → OK / без текста / не вышло`.
 
@@ -5532,6 +5534,4732 @@
     "AI glossy skin",
     "symmetrical boring layout",
     "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v3-vlog-office`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Reels cover: lifestyle vlog, office day",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#6E6A66",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#6E6A66",
+    "ink": "#F5F0E1",
+    "accent": "#F5F0E1"
+  },
+  "scene": "candid phone photo of a young woman with dark red-tinted hair in a black knit top in a glass office, talking on an old corded phone, natural daylight, slight grain",
+  "layout": "stacked cream lowercase heavy grotesk words with negative leading, interleaved with large flowing calligraphic script words (Spencerian) overlapping them; a tiny cream note top-right",
+  "text_overlay": {
+    "grotesk": [
+      "мой",
+      "день",
+      "в роли",
+      "дизайнера",
+      "в"
+    ],
+    "script": [
+      "Жизнь",
+      "Москве"
+    ],
+    "note": "рабочие будни и не только"
+  },
+  "reference_intent": {
+    "pinterest_search": "tiktok cover heavy grotesk lowercase calligraphic script overlay",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-vlog-script-overlay.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-vlog-cafe`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Reels cover: warm restaurant, stacked heavy text",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#7A3A22",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#7A3A22",
+    "ink": "#F5F0E1",
+    "accent": "#F5F0E1"
+  },
+  "scene": "warm candlelit restaurant with glass-block wall glowing orange and red, people dining, slightly blurred, film grain",
+  "layout": "very heavy condensed lowercase grotesk words stacked flush-left in the upper-left half with overlapping lines; tiny two-line caption bottom-right",
+  "text_overlay": {
+    "big": [
+      "как",
+      "не",
+      "выгореть",
+      "на 5/2."
+    ],
+    "caption": "про контент, работу и жизнь"
+  },
+  "reference_intent": {
+    "pinterest_search": "stacked heavy lowercase grotesk reels cover restaurant",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-vlog-script-overlay.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-vlog-matcha`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Reels cover: top-down matcha cup with mixed type",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#4B4B4B",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#4B4B4B",
+    "ink": "#7B1E3A",
+    "accent": "#F4F0E6"
+  },
+  "scene": "top-down photo of a pink ceramic cup with bright green matcha latte foam on a dark gray surface",
+  "layout": "text sits inside the cup circle: large burgundy calligraphic script words mixed with small heavy cream and burgundy grotesk words",
+  "text_overlay": {
+    "script": [
+      "Любовь",
+      "Слабое"
+    ],
+    "grotesk": [
+      "это",
+      "слишком",
+      "слово!"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "matcha cup top view calligraphy grotesk mixed overlay",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-vlog-script-overlay.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-vlog-elevator`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Reels cover: mirror selfie in elevator",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#3B332C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#3B332C",
+    "ink": "#F5F0E1",
+    "accent": "#F5F0E1"
+  },
+  "scene": "mirror selfie in a dark wood-paneled elevator, young woman in a gray scarf holding an iced coffee and a phone covering part of her face, warm light",
+  "layout": "heavy grotesk lowercase words stacked left, a huge script word crossing the middle, small caption bottom-center",
+  "text_overlay": {
+    "grotesk": [
+      "зимний",
+      "5/2",
+      "в моей",
+      "жизни."
+    ],
+    "script": "День",
+    "caption": "дизайнер, 24 года, Москва"
+  },
+  "reference_intent": {
+    "pinterest_search": "mirror selfie elevator reels cover script typography",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-vlog-script-overlay.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-tg-intro`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Telegram channel carousel slide 1: intro",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#0B0B0B",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0B0B0B",
+    "ink": "#0B0B0B",
+    "accent": "#FFF27A"
+  },
+  "scene": "black frame; inside, a light gray card with a black-and-white portrait of a young woman with a plain black sweatshirt (no logo) looking at camera",
+  "layout": "headline in black condensed grotesk set on pale yellow highlight bars at top-left; a rotated black oval sticker with year; two small text columns on yellow; bottom black bar with pill labels",
+  "text_overlay": {
+    "headline": "Привет! Меня зовут Ася",
+    "sticker": "2027",
+    "col1": "Я дизайнер, который верит, что хорошая вёрстка — это забота.",
+    "col2": "Здесь собираю мысли о шрифтах, кино и поездках.",
+    "bar": [
+      "тгк: @asya.design",
+      "листай",
+      "1/6"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "telegram channel post yellow highlight black white portrait",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-tg-yellow-black.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-tg-books`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Telegram channel carousel slide: reading list collage",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#0B0B0B",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0B0B0B",
+    "ink": "#0B0B0B",
+    "accent": "#FFF27A"
+  },
+  "scene": "messy pile of design books and printed papers photographed from above with flash; book covers have only invented Russian titles: «Тихая типографика», «Город как текст», «Сетка и свобода»",
+  "layout": "headline on yellow bars top-left, a black rounded script stamp rotated, small paragraph on yellow, same bottom bar",
+  "text_overlay": {
+    "headline": "Контекст и смыслы",
+    "stamp": "что читать",
+    "bar": [
+      "тгк: @asya.design",
+      "листай",
+      "4/6"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "book collage telegram post yellow labels",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-tg-yellow-black.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes",
+    "real book titles or authors"
+  ]
+}
+```
+
+### `v3-tg-giant`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Telegram carousel final slide: giant cropped type",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#0B0B0B",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0B0B0B",
+    "ink": "#0B0B0B",
+    "accent": "#FFF27A"
+  },
+  "scene": "pure black background",
+  "layout": "two lines of enormous pale-yellow ultra-condensed bold uppercase grotesk cropped by the right edge; tiny yellow paragraph top-left; bottom bar",
+  "text_overlay": {
+    "giant": [
+      "ШКОЛА",
+      "ДИЗАЙНА"
+    ],
+    "small": "Рассказываю, как попала в онлайн-школу и что это дало",
+    "bar": [
+      "тгк: @asya.design",
+      "листай",
+      "6/6"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "giant condensed yellow type black poster cropped",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-tg-yellow-black.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes",
+    "text touching canvas edges"
+  ]
+}
+```
+
+### `v3-pets-dog`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Carousel slide: dog in sunglasses at a laptop",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#8E8E8E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#8E8E8E",
+    "ink": "#FFFFFF",
+    "accent": "#FF8FC8"
+  },
+  "scene": "film flash photo of a spotted pointer dog wearing black sunglasses, paws on a laptop keyboard on a pink desk, clean light wall",
+  "layout": "pink heavy condensed uppercase headline top-left, a white pill with pink text below it, tiny gray labels in corners and a thin footer line",
+  "text_overlay": {
+    "headline": "БУХГАЛТЕР НЕ ОБЯЗАН ЛЮБИТЬ ОТЧЁТЫ",
+    "pill": "НО ОН МОЖЕТ",
+    "corners": [
+      "улей",
+      "листай →",
+      "@uley.space"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "dog sunglasses laptop pink caps carousel",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-pink-pets-carousel.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-pets-cat`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Carousel slide: cat in sunglasses in a green-tiled bathtub",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#8E8E8E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#8E8E8E",
+    "ink": "#FFFFFF",
+    "accent": "#FF8FC8"
+  },
+  "scene": "white cat in black sunglasses sitting in a bathtub with green square tiles, holding a small book titled «КАК ОТДЫХАТЬ», towel on the edge, film flash",
+  "layout": "same system: pink caps headline top, white pill answer, tiny labels",
+  "text_overlay": {
+    "headline": "ОТПУСК НЕ ОБЯЗАН БЫТЬ ДОРОГИМ",
+    "pill": "НО МОЖЕТ",
+    "corners": [
+      "улей",
+      "листай →"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "cat sunglasses bathtub pink caps carousel",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-pink-pets-carousel.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-pets-hamster`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Carousel slide: hamster with coffee",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#8E8E8E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#8E8E8E",
+    "ink": "#FFFFFF",
+    "accent": "#FF8FC8"
+  },
+  "scene": "tiny hamster sitting next to a white coffee cup on a pink desk with a white keyboard, black office chair behind",
+  "layout": "pink caps headline, white pill, labels",
+  "text_overlay": {
+    "headline": "ПОНЕДЕЛЬНИК НЕ ОБЯЗАН НАЧИНАТЬСЯ С КОФЕ",
+    "pill": "НО ПУСТЬ НАЧНЁТСЯ",
+    "corners": [
+      "улей",
+      "листай →"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "hamster coffee desk pink caps carousel",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-pink-pets-carousel.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-bw-men`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Instagram story for a cosmetology studio: men",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#0E0E0E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E0E0E",
+    "ink": "#FFFFFF",
+    "accent": "#FFFFFF"
+  },
+  "scene": "black-and-white extreme close-up of a man's face, soft, slightly blurred, high contrast",
+  "layout": "large white grotesk two-line title left-middle, a narrow column of tiny white text right, vertical small wordmark on the right edge",
+  "text_overlay": {
+    "title": "для / мужчин:",
+    "small": "Всё больше мужчин выбирают уход за кожей без лишних слов.",
+    "wordmark": "лён studio"
+  },
+  "reference_intent": {
+    "pinterest_search": "black white blurred close up story typography cosmetology",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-bw-blur-stories.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-bw-diff`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Instagram story: question slide",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#0E0E0E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E0E0E",
+    "ink": "#FFFFFF",
+    "accent": "#FFFFFF"
+  },
+  "scene": "black-and-white photo of a laughing person in a black hood, slight motion blur, grain",
+  "layout": "white grotesk 'В чём' plus italic serif word with a hand-drawn white underline swoosh, small paragraph below, thin arrow",
+  "text_overlay": {
+    "title": "В чём",
+    "italic": "отличие?",
+    "small": "Процедуры одни, а подход к коже разный. Рассказываем."
+  },
+  "reference_intent": {
+    "pinterest_search": "black white hood laughing story italic underline",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-bw-blur-stories.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-bw-60`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Instagram story: duration",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#0E0E0E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E0E0E",
+    "ink": "#FFFFFF",
+    "accent": "#FFFFFF"
+  },
+  "scene": "black-and-white motion-blurred torso of a woman in a black bandeau top, soft dark background",
+  "layout": "large white bracketed text across the middle, small paragraph lower-left",
+  "text_overlay": {
+    "title": "[ 60 минут ]",
+    "small": "Массаж лица, шеи и зоны декольте за один визит."
+  },
+  "reference_intent": {
+    "pinterest_search": "bracket typography blurred body story black white",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-bw-blur-stories.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-bw-list`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Instagram story: text-only benefits list",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#0E0E0E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E0E0E",
+    "ink": "#FFFFFF",
+    "accent": "#FFFFFF"
+  },
+  "scene": "plain near-black background, no photo",
+  "layout": "small white bold grotesk title upper-left, three checkbox items, small italic paragraph at the bottom, tiny page dot top-left",
+  "text_overlay": {
+    "title": "преимущества массажа лица",
+    "list": [
+      "без боли",
+      "без восстановления",
+      "видно после первого сеанса"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "minimal black text story checklist",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-bw-blur-stories.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-white-intro`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Fashion story: white intro",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#141414",
+    "accent": "#141414"
+  },
+  "scene": "white canvas with one small photo of a woman in a black blazer and white shorts standing by a white garage door",
+  "layout": "row of tiny braille-like dot glyphs at top; mono uppercase three-line text at left-middle; small photo below it",
+  "text_overlay": {
+    "title": "МЫ — АТЕЛЬЕ / ПОЛНОГО ЦИКЛА"
+  },
+  "reference_intent": {
+    "pinterest_search": "white minimal fashion instagram story mono text small photo",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-white-fashion-stories.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-white-duo`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Fashion story: two stacked photos",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#141414",
+    "accent": "#141414"
+  },
+  "scene": "white canvas, two small stacked photos: a woman touching her lips with orange lipstick, and a cotton swab with orange makeup on white tissue",
+  "layout": "dot glyph row top; photos centered upper half; two lines of small text bottom-left",
+  "text_overlay": {
+    "text": "Если мы вызвали в вас эмоцию — всё было не зря."
+  },
+  "reference_intent": {
+    "pinterest_search": "white editorial story two photos small caption",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-white-fashion-stories.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-white-full`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Fashion story: full-bleed photo",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#141414",
+    "accent": "#141414"
+  },
+  "scene": "editorial photo of a woman with short dark hair in a white sheer long-sleeve top and white wide trousers, squatting against a pale wall, cool daylight",
+  "layout": "full bleed, no text",
+  "text_overlay": {},
+  "reference_intent": {
+    "pinterest_search": "editorial fashion photo white outfit cool light",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-white-fashion-stories.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-kit-values`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Story template: brand values",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#EDE6DA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#EDE6DA",
+    "ink": "#141414",
+    "accent": "#C9473A",
+    "extra": [
+      "#6B6E4A"
+    ]
+  },
+  "scene": "cream paper background",
+  "layout": "big black bold grotesk title top; five tall rounded pill columns (black, red, olive, gray, cream outlined) with numbers and rotated words",
+  "text_overlay": {
+    "title": "ЦЕННОСТИ / БРЕНДА",
+    "pills": [
+      "1. ЧЕСТНО",
+      "2. БЕРЕЖНО",
+      "3. СМЕЛО",
+      "4. ПРОСТО",
+      "5. ВМЕСТЕ"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "brand values pills rotated text story template",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-retro-social-kit.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-kit-launch`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Story template: launch announcement",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#EDE6DA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#EDE6DA",
+    "ink": "#141414",
+    "accent": "#C9473A",
+    "extra": [
+      "#6B6E4A"
+    ]
+  },
+  "scene": "red background; a rounded-corner photo window of a woman in a white shirt and black leather trousers sitting on the floor",
+  "layout": "huge black condensed caps word behind the photo window (partly hidden), another word at the bottom, small date pill",
+  "text_overlay": {
+    "top": "ЗАПУСК",
+    "bottom": "ВОСКРЕСЕНЬЕ",
+    "pill": "14.12"
+  },
+  "reference_intent": {
+    "pinterest_search": "red story launch event photo window bold type",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-retro-social-kit.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-kit-wip`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Story template: work in progress",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#EDE6DA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#EDE6DA",
+    "ink": "#141414",
+    "accent": "#C9473A",
+    "extra": [
+      "#6B6E4A"
+    ]
+  },
+  "scene": "dark black-and-white profile portrait of a woman with braids and a wireless earbud",
+  "layout": "black top band with big white bold caps title; white rounded info card bottom with small labels",
+  "text_overlay": {
+    "title": "В РАБОТЕ",
+    "card": [
+      "КОЛЛЕКЦИЯ",
+      "ЗИМА",
+      "03 / ДЕКАБРЬ"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "work in progress story dark portrait info card",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-retro-social-kit.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-kit-diagonal`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Story template: diagonal band",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#EDE6DA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#EDE6DA",
+    "ink": "#141414",
+    "accent": "#C9473A",
+    "extra": [
+      "#6B6E4A"
+    ]
+  },
+  "scene": "sunny street photo of a smiling woman in a straw hat and sunglasses holding a phone",
+  "layout": "big gray letters 'НОВЫЙ' top-left on cream; black diagonal band across lower half with white caps",
+  "text_overlay": {
+    "big": "НОВЫЙ",
+    "band": "РАЗГОВОР"
+  },
+  "reference_intent": {
+    "pinterest_search": "diagonal band text lifestyle story template",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-retro-social-kit.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-ed-red-claim`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Brand post: blurred photo with red justified caps",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#E9E2D6",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#E9E2D6",
+    "ink": "#C1121F",
+    "accent": "#C1121F"
+  },
+  "scene": "heavily motion-blurred film photo of a woman touching her face, cream sweater, warm tones",
+  "layout": "three lines of red grotesk caps justified across the middle with wide word gaps; tiny red logo mark bottom-center",
+  "text_overlay": {
+    "text": "РОСТ НАЧИНАЕТСЯ ТАМ, ГДЕ БРЕНДУ ДОВЕРЯЮТ."
+  },
+  "reference_intent": {
+    "pinterest_search": "motion blur photo red justified uppercase text",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-mixed-editorial-overlays.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-ed-blue-card`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Brand post: cobalt paper card over street photo",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#5A5A55",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#5A5A55",
+    "ink": "#FFFFFF",
+    "accent": "#2F5BEA"
+  },
+  "scene": "street photo of a mosaic cobblestone pavement and a wooden deck, graffiti wall at top",
+  "layout": "flat textured cobalt paper rectangle centered; white grotesk caps justified with wide word spacing inside",
+  "text_overlay": {
+    "text": "ТЫ НЕ ЗАСТРЯЛ ИЗ-ЗА ОШИБКИ. ТЫ ЗАСТРЯЛ, ПОТОМУ ЧТО ЕЁ НЕ РАЗОБРАЛ."
+  },
+  "reference_intent": {
+    "pinterest_search": "blue paper card on street photo justified white caps",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-mixed-editorial-overlays.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-ed-notes`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Personal brand post: notes-app card",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#E4E4E2",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#E4E4E2",
+    "ink": "#141414",
+    "accent": "#F5C542"
+  },
+  "scene": "woman sitting on a dark wooden chair in a light gray studio, holding a phone in front of her face, jeans and white sneakers",
+  "layout": "a pale-yellow notes-app style card (simple header 'Заметки', text with a yellow selection highlight) floating upper-middle",
+  "text_overlay": {
+    "note": "Лучшие дни — как хороший плейлист: тихое кафе и никуда не надо."
+  },
+  "reference_intent": {
+    "pinterest_search": "notes app overlay photo personal brand post",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-mixed-editorial-overlays.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-ed-who`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Personal brand post with blue annotation boxes",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#8A8378",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#8A8378",
+    "ink": "#FFFFFF",
+    "accent": "#1F3DFF"
+  },
+  "scene": "photo studio backstage, woman taking a mirror photo with a camera on a tripod, soft gray tones",
+  "layout": "blue rectangle outlines with blue label tags connected by thin lines; huge thin condensed white question at bottom; vertical monogram right; tiny site and number",
+  "text_overlay": {
+    "labels": [
+      "ДИЗАЙНЕР ПОЛНОГО ЦИКЛА",
+      "ФРИЛАНС, НО ВСЕРЬЁЗ",
+      "ГРАФИКА",
+      "ПОЛИГРАФИЯ",
+      "ТВОРЧЕСТВО С ЦИФРАМИ"
+    ],
+    "big": "Кто я?",
+    "small": [
+      "anna-design.ru",
+      "001"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "annotation boxes blue labels personal brand who am i",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-mixed-editorial-overlays.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-ed-dm`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Story: reviews as hanging chat bubbles",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "9:16",
+    "generate_size": "1024x1536",
+    "final_size": "900x1600"
+  },
+  "canvas": {
+    "background": "#7A7A76",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#7A7A76",
+    "ink": "#FFFFFF",
+    "accent": "#FFFFFF"
+  },
+  "scene": "blurred interior background, soft gray",
+  "layout": "white chat bubbles with tiny round avatars hanging on thin lines at different heights; thin serif text top and bottom",
+  "text_overlay": {
+    "top": "Тем временем мой директ",
+    "bubbles": [
+      "Какой красивый визуал!",
+      "Подписалась из-за стиля",
+      "Хочу на ваш марафон",
+      "Очень круто с текстом"
+    ],
+    "bottom": "Спасибо за тёплые слова — заряжаете."
+  },
+  "reference_intent": {
+    "pinterest_search": "instagram story chat bubbles reviews blurred background",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-mixed-editorial-overlays.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-blob-green`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency post: green gradient blob rubric",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#111111",
+    "accent": "#1FA84A"
+  },
+  "scene": "white background with a large soft-edged saturated green gradient blob, grainy",
+  "layout": "thin hairline grid lines; small white caps text; an outlined ellipse around one word",
+  "text_overlay": {
+    "top": "НОВЫЙ / БИЗНЕС",
+    "oval": "СОВЕТЫ",
+    "corner": "П"
+  },
+  "reference_intent": {
+    "pinterest_search": "green gradient blob hairline grid oval minimal",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-green-blob-studio.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-blob-blue`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency post: blue gradient blob rubric",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#FFFFFF",
+    "accent": "#1B3FD0"
+  },
+  "scene": "white background with a deep blue horizontal blurred gradient streak, grainy",
+  "layout": "same as green rubric",
+  "text_overlay": {
+    "top": "НОВЫЙ / БИЗНЕС",
+    "oval": "СОВЕТЫ"
+  },
+  "reference_intent": {
+    "pinterest_search": "blue gradient blur hairline grid oval",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-green-blob-studio.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-blob-jars`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Product still life: green cosmetic jars",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#D9D9D6",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#D9D9D6",
+    "ink": "#141414",
+    "accent": "#1E8C3A"
+  },
+  "scene": "three glossy green cylindrical cosmetic jars of different heights with no labels on a light gray seamless background, soft daylight",
+  "layout": "objects center-right, lots of space, no text",
+  "text_overlay": {},
+  "reference_intent": {
+    "pinterest_search": "green cosmetic jars still life gray backdrop",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-green-blob-studio.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes",
+    "labels",
+    "text"
+  ]
+}
+```
+
+### `v3-blob-impact`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency post: big blue shape with didone word",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#D2CFC6",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#D2CFC6",
+    "ink": "#141414",
+    "accent": "#1B3FD0"
+  },
+  "scene": "warm gray background with a large flat cobalt blue organic shape from the bottom-left",
+  "layout": "huge black didone serif caps word across the lower third; small label top-left",
+  "text_overlay": {
+    "big": "ВЛИЯНИЕ",
+    "label": "ПОЛОЖИТЕЛЬНОЕ"
+  },
+  "reference_intent": {
+    "pinterest_search": "didone serif big word blue shape poster",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-green-blob-studio.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-cine-blur`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency post: motion-blurred portrait",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#0F0F0F",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0F0F0F",
+    "ink": "#F2E24B",
+    "accent": "#F2E24B"
+  },
+  "scene": "dark cinematic motion-blurred portrait of a man with glasses",
+  "layout": "small yellow bold caps text split: top-left phrase and bottom-right answer; tiny white wordmark top-left and city line bottom-right",
+  "text_overlay": {
+    "tl": "КРАСИВО — ЭТО ХОРОШО,",
+    "br": "А ЛОГИКУ ПРОБОВАЛИ?",
+    "wordmark": "ТРК.",
+    "footer": "МСК • СПБ • ЕКБ"
+  },
+  "reference_intent": {
+    "pinterest_search": "dark cinematic photo yellow caps agency post",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-dark-cinematic-yellow.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-cine-eye`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency post: freckled face close-up",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#0F0F0F",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0F0F0F",
+    "ink": "#F2E24B",
+    "accent": "#F2E24B"
+  },
+  "scene": "extreme close-up of a freckled face with blue eye and dappled sunlight, warm",
+  "layout": "yellow caps top-right and lower-right",
+  "text_overlay": {
+    "t1": "СНАЧАЛА — ТИШИНА",
+    "t2": "ПОТОМ — БУРЯ",
+    "wordmark": "ТРК."
+  },
+  "reference_intent": {
+    "pinterest_search": "freckles close up dappled light yellow caps",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-dark-cinematic-yellow.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-cine-night`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency post: night flash scene",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#0F0F0F",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0F0F0F",
+    "ink": "#F2E24B",
+    "accent": "#F2E24B"
+  },
+  "scene": "night flash photo of a girl holding a sparkler near a graffiti wall and buckets, greenish grass",
+  "layout": "yellow caps right-top and left-middle",
+  "text_overlay": {
+    "t1": "ВАРИМ ИДЕАЛЬНЫЙ ПОСТ",
+    "t2": "ИЛИ КОЛДУЕМ?",
+    "wordmark": "ТРК."
+  },
+  "reference_intent": {
+    "pinterest_search": "night flash photo sparkler yellow text agency",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-dark-cinematic-yellow.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-cine-paper`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency post: newspaper on a train",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#0F0F0F",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0F0F0F",
+    "ink": "#F2E24B",
+    "accent": "#F2E24B"
+  },
+  "scene": "empty old commuter train interior, one person hidden behind an open newspaper with invented masthead «ВЕСТИ»",
+  "layout": "yellow caps right-middle",
+  "text_overlay": {
+    "t1": "НЕТ,",
+    "t2": "ЭТО НЕ ПРОСТО ШРИФТ",
+    "wordmark": "ТРК."
+  },
+  "reference_intent": {
+    "pinterest_search": "train interior newspaper cinematic yellow caps",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-dark-cinematic-yellow.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-poster-summer`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Film poster: blurred summer night",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#2F4F2F",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#2F4F2F",
+    "ink": "#FFFFFF",
+    "accent": "#E07A8C"
+  },
+  "scene": "film photo with strong motion blur of two people in pink and blue on green grass",
+  "layout": "small white lowercase grotesk three-line title lower-left, tiny credits",
+  "text_overlay": {
+    "title": "жаркие / летние / ночи",
+    "tagline": "одно лето меняет всё"
+  },
+  "reference_intent": {
+    "pinterest_search": "motion blur film poster small lowercase title",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-blur-film-posters.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-poster-glass`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Magazine cover: portrait behind reeded glass",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#B9BEC4",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#B9BEC4",
+    "ink": "#141414",
+    "accent": "#2F6FD6"
+  },
+  "scene": "portrait of a person in a blue sweater photographed through vertical reeded (fluted) glass, distorted stripes, cool light",
+  "layout": "small black condensed wordmark top-right, nothing else",
+  "text_overlay": {
+    "wordmark": "КАДР"
+  },
+  "reference_intent": {
+    "pinterest_search": "reeded fluted glass portrait magazine cover",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-blur-film-posters.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-poster-self`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Exhibition poster: blurred self-portrait",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#C24B3A",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#C24B3A",
+    "ink": "#FFFFFF",
+    "accent": "#FFFFFF"
+  },
+  "scene": "extreme close-up blurry face with red eye makeup, intense color",
+  "layout": "bold white lowercase grotesk word lower-left, small dates right",
+  "text_overlay": {
+    "title": "автопортрет",
+    "date": "5/12"
+  },
+  "reference_intent": {
+    "pinterest_search": "blurred face poster white lowercase",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-blur-film-posters.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-poster-talk`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Concert poster: display serif on blue",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#1E57B8",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#1E57B8",
+    "ink": "#F3EFE4",
+    "accent": "#E3D343"
+  },
+  "scene": "deep blue background, a blurred vase with a green leafy branch and lemons in the center",
+  "layout": "huge elegant high-contrast display serif words top and bottom in cream",
+  "text_overlay": {
+    "top": "Тихие",
+    "bottom": "Слова"
+  },
+  "reference_intent": {
+    "pinterest_search": "display serif concert poster blue blurred vase",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-blur-film-posters.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-poster-wet`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Tour poster: thin serif with dates list",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#2F6FD6",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#2F6FD6",
+    "ink": "#FFFFFF",
+    "accent": "#FFFFFF"
+  },
+  "scene": "blue background with a dark twisted fabric object falling vertically",
+  "layout": "very thin light serif word top; small centered list of dates and venues",
+  "text_overlay": {
+    "title": "Мокро",
+    "dates": [
+      "08.03 Москва, Клуб Север",
+      "11.03 Казань, Стрелка",
+      "18.03 Петербург, Ангар"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "thin serif tour poster dates list blue",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-blur-film-posters.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-health-listen`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Wellness ad: frosted glass data card",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#0E3B3A",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E3B3A",
+    "ink": "#FFFFFF",
+    "accent": "#CFE8D8"
+  },
+  "scene": "blurred teal-to-blue photo of a person in motion",
+  "layout": "white serif headline top-left, a frosted glass card with small label, line chart with dots and red status dot, tiny logo",
+  "text_overlay": {
+    "headline": "Ваше тело всегда говорит. Вы слушаете?",
+    "card_title": "Кортизол",
+    "card_text": "Маркер стресса и уровня энергии",
+    "footer": "Будьте на связи с тем, что нужно телу."
+  },
+  "reference_intent": {
+    "pinterest_search": "wellness ad frosted glass card serif headline blur",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-health-glass-gradients.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-health-circles`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Wellness ad: venn circles over skin",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#0E3B3A",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E3B3A",
+    "ink": "#FFFFFF",
+    "accent": "#CFE8D8"
+  },
+  "scene": "warm extreme close-up of skin on a neck and collarbone",
+  "layout": "four thin white overlapping circles with small labels inside",
+  "text_overlay": {
+    "labels": [
+      "Иммунитет",
+      "Ясная голова",
+      "Энергия на весь день",
+      "Сияние кожи"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "skin close up thin white venn circles wellness",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-health-glass-gradients.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-health-patch`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Wellness product ad: patch on green gradient",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#0E3B3A",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E3B3A",
+    "ink": "#FFFFFF",
+    "accent": "#CFE8D8"
+  },
+  "scene": "soft blurred green-white gradient background with a matte black four-lobed skin patch with a white abstract mark",
+  "layout": "big white serif headline bottom-left with quotes, small grotesk line below",
+  "text_overlay": {
+    "headline": "Вы не «без сил»",
+    "small": "Просто телу нужна поддержка с нескольких сторон"
+  },
+  "reference_intent": {
+    "pinterest_search": "skin patch product green gradient serif",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-health-glass-gradients.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-health-calm`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Wellness post: calm statement",
+  "role": "portfolio_card_front",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#0E3B3A",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#0E3B3A",
+    "ink": "#FFFFFF",
+    "accent": "#CFE8D8"
+  },
+  "scene": "soft blurred green and blue gradient like a sky over grass",
+  "layout": "centered white serif text, small logo top-center, tiny caps line bottom",
+  "text_overlay": {
+    "small": "Спокойствие — не роскошь,",
+    "big": "а биологическая необходимость.",
+    "bottom": "ОДИН ЕЖЕДНЕВНЫЙ РИТУАЛ"
+  },
+  "reference_intent": {
+    "pinterest_search": "blurred gradient serif centered wellness",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-health-glass-gradients.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-flash-jacket`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace main card: leather jacket, flash photo",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#121212",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#121212",
+    "ink": "#FFFFFF",
+    "accent": "#E8E3D8"
+  },
+  "scene": "night street, hard on-camera flash photo of a model in a black leather biker jacket and black jeans, harsh shadow, grain; jacket fully visible and sharp",
+  "layout": "huge white ultra-condensed caps word behind the model, cropped by edges; two tiny mono spec labels bottom-left",
+  "text_overlay": {
+    "big": "КОЖА",
+    "specs": [
+      "100% натуральная кожа",
+      "размеры 42–52"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "flash photography leather jacket night fashion big type behind",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-dark-cinematic-yellow.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-glass-knit`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card: knit sweater behind reeded glass",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#C9C2B6",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#C9C2B6",
+    "ink": "#141414",
+    "accent": "#7A5C3E"
+  },
+  "scene": "model in a chunky brown knit sweater photographed through vertical reeded glass; a clear rectangular window in the glass shows the sweater knit texture sharp",
+  "layout": "small black grotesk text lower-left, thin line",
+  "text_overlay": {
+    "title": "свитер крупной вязки",
+    "spec": "шерсть 80%"
+  },
+  "reference_intent": {
+    "pinterest_search": "reeded glass fashion photo knit sweater",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-blur-film-posters.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-script-dress`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card: slip dress with script overlay",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#5B4A44",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#5B4A44",
+    "ink": "#F5F0E1",
+    "accent": "#F5F0E1"
+  },
+  "scene": "warm evening photo of a woman in a champagne satin slip dress in a dim apartment, film grain; dress fully visible",
+  "layout": "large cream calligraphic script word overlapping heavy lowercase grotesk words on the left",
+  "text_overlay": {
+    "script": "Вечер",
+    "grotesk": [
+      "платье-",
+      "комбинация"
+    ],
+    "small": "атлас • 4 цвета"
+  },
+  "reference_intent": {
+    "pinterest_search": "satin slip dress script typography overlay",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-vlog-script-overlay.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-jeans-annot`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card: jeans flatlay with blue annotation boxes",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#9A958C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#9A958C",
+    "ink": "#FFFFFF",
+    "accent": "#1F3DFF"
+  },
+  "scene": "straight-leg indigo jeans flat on concrete, hard flash from above",
+  "layout": "blue rectangle outlines around waist, leg and hem with blue label tags; big white condensed word bottom",
+  "text_overlay": {
+    "labels": [
+      "ВЫСОКАЯ ПОСАДКА",
+      "ПРЯМОЙ КРОЙ",
+      "ПЛОТНЫЙ ДЕНИМ 14 OZ"
+    ],
+    "big": "прямые"
+  },
+  "reference_intent": {
+    "pinterest_search": "jeans flatlay annotation boxes blue labels",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-mixed-editorial-overlays.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-sneakers`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card: unbranded sneakers on asphalt with flash",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#2B2B2B",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#2B2B2B",
+    "ink": "#FFFFFF",
+    "accent": "#E5FF3C"
+  },
+  "scene": "pair of unbranded white and gray sneakers on wet asphalt, hard direct flash, deep shadows",
+  "layout": "heavy lowercase grotesk word with period top-left; mono specs bottom",
+  "text_overlay": {
+    "big": "лёгкие.",
+    "specs": [
+      "240 г",
+      "дышащая сетка",
+      "36–45"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "flash photo sneakers asphalt bold lowercase",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-vlog-script-overlay.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes",
+    "shoe logos",
+    "swoosh"
+  ]
+}
+```
+
+### `v3-mp-bag-mirror`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card: tote bag mirror shot",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#6E6E6A",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#6E6E6A",
+    "ink": "#F5F0E1",
+    "accent": "#F5F0E1"
+  },
+  "scene": "gray suede tote bag held by a hand in front of a clothing rack, mirror reflection, soft daylight",
+  "layout": "heavy grotesk lowercase word plus a large calligraphic script word, small italic line",
+  "text_overlay": {
+    "grotesk": "сумка",
+    "script": "Каждый день",
+    "small": "*замша, 2 отделения"
+  },
+  "reference_intent": {
+    "pinterest_search": "suede tote bag script typography retail",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-vlog-script-overlay.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-size`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card slide 2: size chart",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#EDE6DA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#EDE6DA",
+    "ink": "#141414",
+    "accent": "#C9473A",
+    "extra": [
+      "#6B6E4A"
+    ]
+  },
+  "scene": "cream paper background, small framed photo of a knit cardigan top-right",
+  "layout": "big black bold grotesk title; a clean size table with olive pill header; small notes",
+  "text_overlay": {
+    "title": "РАЗМЕРЫ",
+    "table": [
+      [
+        "S",
+        "42–44"
+      ],
+      [
+        "M",
+        "46–48"
+      ],
+      [
+        "L",
+        "50–52"
+      ]
+    ],
+    "note": "Модель 175 см, размер M"
+  },
+  "reference_intent": {
+    "pinterest_search": "size chart retro cream olive pill marketplace",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-retro-social-kit.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-hoodie`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card: oversized hoodie, flash + motion blur",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#3A3A3A",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#3A3A3A",
+    "ink": "#FFFFFF",
+    "accent": "#FF4A1C"
+  },
+  "scene": "model in an oversized charcoal hoodie mid-turn, rear-curtain flash: sharp hoodie with motion trails, urban night",
+  "layout": "huge white bold caps word cropped by the right edge; small orange tag",
+  "text_overlay": {
+    "big": "ОВЕРСАЙЗ",
+    "tag": "футер 3-нитка"
+  },
+  "reference_intent": {
+    "pinterest_search": "flash motion blur hoodie streetwear big cropped type",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-dark-cinematic-yellow.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
+  ]
+}
+```
+
+### `v3-mp-rain-coat`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Marketplace card: coat seen through rainy window",
+  "role": "marketplace_card",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#4A5560",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "reproduce the attached reference as closely as possible: same layout system, same type pairing and weights, same text placement and scale, same photo treatment (grain, blur, flash, color grade), same proportion of image to type. Change only the subject, the words and the fictional brand. It must be indistinguishable in quality from the reference board",
+    "typography": "exactly the pairing described per card; Cyrillic spelled exactly as given; tight professional kerning; tiny secondary text is real readable Russian, not squiggles",
+    "rendering": "real photography (35mm film, on-camera flash, motion blur, shot through glass — as specified); flat graphic areas perfectly flat",
+    "finish": "film grain 3-6% on photos; no AI gloss, no plastic skin"
+  },
+  "color_system": {
+    "bg": "#4A5560",
+    "ink": "#FFFFFF",
+    "accent": "#D9C7A7"
+  },
+  "scene": "camel wool coat on a model seen through a window with raindrops; coat area mostly clear and sharp",
+  "layout": "small white serif title bottom-left, thin rule",
+  "text_overlay": {
+    "title": "дождь не помеха",
+    "spec": "шерсть • водоотталкивающая пропитка"
+  },
+  "reference_intent": {
+    "pinterest_search": "photo through rainy window glass fashion coat",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref3-blur-film-posters.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace template",
+    "infographic icons with circles",
+    "stock smiling model",
+    "beige cliché without idea",
+    "AI glossy skin",
+    "symmetric centered boring layout",
+    "emoji",
+    "rounded cartoon badges",
+    "copying real names or logos from references: Thrasher, HSE, Wise, BioSource, lex studio, Arena, Gunia, Lick, MKY",
+    "real people's faces from references",
+    "brand logos on clothing or shoes"
   ]
 }
 ```
