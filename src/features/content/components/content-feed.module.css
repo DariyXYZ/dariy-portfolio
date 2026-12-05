@@ -1,0 +1,218 @@
+/* Лента во весь экран под шапкой: страница не скроллится, едут только колонки. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: var(--paper);
+  touch-action: none;
+  user-select: none;
+}
+
+.columns {
+  display: grid;
+  gap: clamp(10px, 1.4vw, 20px);
+  height: 100%;
+  padding: 0 clamp(10px, 1.6vw, 24px);
+}
+
+.column {
+  position: relative;
+  overflow: hidden;
+}
+
+.track {
+  will-change: transform;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4vw, 20px);
+  padding-bottom: clamp(10px, 1.4vw, 20px);
+}
+
+/* ── Карточка с переворотом ── */
+
+.card {
+  perspective: 1400px;
+}
+
+.inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 760ms var(--ease);
+}
+
+@media (hover: hover) {
+  .card:hover .inner {
+    transform: rotateY(180deg);
+  }
+}
+
+.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.front,
+.back {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.front {
+  position: relative;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 14px 30px -22px rgba(0, 0, 0, 0.35);
+}
+
+.front img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stub {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(12px, 1.4vw, 18px);
+}
+
+.stubBrand {
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: var(--ls-head);
+  line-height: 1.1;
+}
+
+.stubFormat {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  opacity: 0.7;
+}
+
+.back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(14px, 1.6vw, 22px);
+  background: var(--ink);
+  color: var(--paper);
+  transform: rotateY(180deg);
+  overflow: hidden;
+}
+
+.backBrand {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.backTitle {
+  font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: var(--ls-head);
+}
+
+.backText {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  opacity: 0.82;
+  text-wrap: pretty;
+}
+
+.backFormat {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+}
+
+/* Горизонтальные карточки низкие: текст оборота мельче. */
+.front[style*="16 / 9"] ~ .back .backText,
+.front[style*="4 / 3"] ~ .back .backText {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ── Края и чипы ── */
+
+.fadeTop,
+.fadeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.fadeTop {
+  top: 0;
+  height: 120px;
+  background: linear-gradient(var(--paper) 45%, transparent);
+}
+
+.fadeBottom {
+  bottom: 0;
+  height: 140px;
+  background: linear-gradient(transparent, var(--paper) 70%);
+}
+
+.chips {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(14px, 3vh, 28px);
+  width: fit-content;
+  margin-inline: auto;
+  display: flex;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 5px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 0 0 1px var(--line), 0 18px 40px -24px rgba(0, 0, 0, 0.4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips a {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.chips a:hover {
+  background: var(--sand);
+}
+
+.chips .chipActive,
+.chips .chipActive:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner {
+    transition: none;
+  }
+}
