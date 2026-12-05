@@ -1,9 +1,10 @@
 # ТЗ для Codex: картинки ленты /content
 
-Лента: `src/features/content/data.ts` (43 карточки, бренды вымышленные). Пока файла нет, на сайте цветная заглушка; как только файл появится, сборка возьмёт его сама.
+Лента: `src/features/content/data.ts` (67 карточек, бренды вымышленные). Пока файла нет, на сайте цветная заглушка; как только файл появится, сборка возьмёт его сама.
 
 ## Как выполнять
 
+0. **Генерировать только те id, для которых ещё нет `public/content/feed/<id>.webp`.** Сейчас это карточки `v2-*` (второй заход, планка выше).
 1. Скилл `imagegen`, встроенный `image_gen`, **по одному вызову на карточку**. Промпт — JSON ниже целиком, как текст.
 2. Размер генерации — `output.generate_size`. Если модель отдаёт другой, ближайший поддерживаемый.
 3. Референсы: если у промпта есть `reference_intent.local_reference_images` — передай эти файлы как референс стиля (они от Дария, главные). Pinterest: для каждой карточки открой поиск по `reference_intent.pinterest_search`, выбери 1–2 картинки как **референс стиля** (режим generate с референсом). Пиксели референса в итог не копировать, только настроение, свет и композицию.
@@ -14,6 +15,12 @@
    - главный объект не обрезан после кропа;
    - руки и лица без артефактов.
    Если кириллица не выходит за 3 попытки — сгенерировать без текста (убрать `text_overlay`, добавить в negative «any text») и отметить карточку в отчёте: текст наложу в Figma.
+5b. Для `v2-*` дополнительная проверка вкуса — перегенерировать, если:
+   - выглядит как шаблон маркетплейса или стоковая реклама;
+   - шрифтовая пара не та, что в `global_style.typography` / `text_overlay` (например, скрипт превратился в обычный гротеск);
+   - крупная типографика не доходит до края, хотя layout просит обрезку;
+   - нет символов/пиксельной графики/вспышки, которые перечислены в карточке.
+5c. Превью: `public/content/feed/sm/<id>.webp`, ширина 560 (горизонтальные 640), WebP q74.
 6. В конце: `npm run build` в корне репозитория, список `id → OK / без текста / не вышло`.
 
 Не менять код и `data.ts`. Не трогать другие папки `public/`.
@@ -3376,6 +3383,2155 @@
     "low resolution",
     "jpeg artifacts",
     "blur on the product"
+  ]
+}
+```
+
+### `v2-agency-tone`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Instagram post for an SMM agency: typographic statement",
+  "role": "typographic_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#C8F03C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#C8F03C",
+    "ink": "#111111",
+    "accent": "#1E3CFF"
+  },
+  "scene": "flat white background, giant acid-lime extended grotesk uppercase words stacked, a black loose handwritten script phrase written across them at an angle, a few lime dots cropped at bottom-right",
+  "layout": "lime type occupies 70% and touches left edge; script crosses the middle; tiny handle top-center",
+  "text_overlay": {
+    "handle": "@smysl.prod",
+    "big": "ТОН ГОЛОСА",
+    "script": "заказывали?"
+  },
+  "reference_intent": {
+    "pinterest_search": "smm agency instagram lime typography script overlay",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-agency-lime-blue.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-agency-blue-card`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Instagram post: B&W photo with a cobalt card",
+  "role": "editorial_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#C8F03C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#C8F03C",
+    "ink": "#111111",
+    "accent": "#1E3CFF"
+  },
+  "scene": "black-and-white long exposure photo of a night train platform with light streaks; a cobalt blue rectangle card placed off-center with white text and a thin arrow; small mono labels in corners",
+  "layout": "card occupies 45% width, left-center; photo full bleed",
+  "text_overlay": {
+    "card": "// ТАРГЕТА БОЛЬШЕ НЕТ. ЧТО ДАЛЬШЕ?",
+    "label_tl": "@smysl.prod",
+    "label_br": "разбор 07"
+  },
+  "reference_intent": {
+    "pinterest_search": "black and white photo cobalt card overlay instagram agency",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-agency-lime-blue.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-agency-burst`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Instagram post: lime starburst shape with copy",
+  "role": "typographic_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#C8F03C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#C8F03C",
+    "ink": "#111111",
+    "accent": "#1E3CFF"
+  },
+  "scene": "flat light gray background with a huge acid-lime irregular star/burst shape cropped by edges; black small text block left; tiny wordmark bottom",
+  "layout": "burst behind text; text block in left third",
+  "text_overlay": {
+    "title": "ЧТО ДЕЛАТЬ С КОНТЕНТОМ СЕЙЧАС",
+    "body": "Как вернуться в соцсети и не потерять связь с аудиторией",
+    "wordmark": "smysl.prod"
+  },
+  "reference_intent": {
+    "pinterest_search": "lime burst shape minimal agency post",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-agency-lime-blue.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-acid-team`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Agency intro post: aerial sports court with huge lime word",
+  "role": "editorial_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#C8F03C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#C8F03C",
+    "ink": "#111111",
+    "accent": "#1E3CFF"
+  },
+  "scene": "aerial film photo of a green outdoor basketball court with a few players and long evening shadows; giant acid-lime extended grotesk word over it, small calligraphic script word above it; justified small lime paragraph with wide word spacing",
+  "layout": "big word across full width in upper third",
+  "text_overlay": {
+    "script": "the",
+    "big": "КОМАНДА",
+    "paragraph": "ВОЛНА — СТУДИЯ ЦИФРОВОГО МАРКЕТИНГА ИЗ ПЕТЕРБУРГА. ШЕСТЬ ЛЕТ ДЕЛАЕМ БРЕНДЫ, КОТОРЫЕ ЗАМЕЧАЮТ."
+  },
+  "reference_intent": {
+    "pinterest_search": "acid lime typography over aerial basketball court editorial",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-acid-editorial.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-acid-smoke-car`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Key visual: white retro sports car in pink smoke",
+  "role": "key_visual",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#E8506E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#E8506E",
+    "ink": "#FFFFFF",
+    "accent": "#C8F03C"
+  },
+  "scene": "unbadged white 1980s wedge sports car drifting through dense hot-pink colored smoke, dark asphalt, high-energy flash photography, no logos on the car",
+  "layout": "car diagonal from bottom-left to top-right, smoke fills frame; no text",
+  "text_overlay": {},
+  "reference_intent": {
+    "pinterest_search": "white retro sports car pink smoke editorial photography",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-acid-editorial.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram",
+    "car brand logos",
+    "license plate text"
+  ]
+}
+```
+
+### `v2-acid-glitch`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Manifesto post on VHS glitch background",
+  "role": "typographic_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#C8F03C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#C8F03C",
+    "ink": "#111111",
+    "accent": "#1E3CFF"
+  },
+  "scene": "full-bleed gray VHS noise and RGB glitch bands; justified uppercase acid-lime grotesk manifesto with huge word spacing filling the square",
+  "layout": "text block edge to edge with 5% margins, justified, 8 lines",
+  "text_overlay": {
+    "manifesto": "КОМАНДА ДИЗАЙНЕРОВ И РАЗРАБОТЧИКОВ, КОТОРЫЕ ДЕЛАЮТ БРЕНДЫ И ЦИФРОВЫЕ ВЕЩИ, КОТОРЫЕ ВАЖНЫ"
+  },
+  "reference_intent": {
+    "pinterest_search": "vhs glitch background lime justified typography manifesto",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-acid-editorial.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-acid-merch`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Merch: white t-shirt back print",
+  "role": "merch_mockup",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#C8F03C",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#C8F03C",
+    "ink": "#111111",
+    "accent": "#1E3CFF"
+  },
+  "scene": "studio photo of a person from behind wearing a white t-shirt; back print: acid-lime rectangle with black grotesk lines mixed with calligraphic script, a barcode and tiny mono data",
+  "layout": "torso fills frame, print centered on back",
+  "text_overlay": {
+    "print_lines": [
+      "ВОЛНА + КО",
+      "САНКТ-Петербург",
+      "МАРКЕТИНГ СТУДИЯ"
+    ],
+    "script_word": "Петербург"
+  },
+  "reference_intent": {
+    "pinterest_search": "streetwear t-shirt back print lime agency merch",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-acid-editorial.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram",
+    "face visible"
+  ]
+}
+```
+
+### `v2-acid-services`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Services poster: script + centered grotesk list",
+  "role": "print_layout",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#111111",
+    "accent": "#111111"
+  },
+  "scene": "white paper, elegant calligraphic script title, a plus sign, centered uppercase grotesk list, tiny justified footer text",
+  "layout": "classic centered composition, lots of air",
+  "text_overlay": {
+    "script": "Услуги",
+    "list": [
+      "СТРАТЕГИЯ БРЕНДА",
+      "АЙДЕНТИКА",
+      "КОНТЕНТ-МАРКЕТИНГ",
+      "НЕЙМИНГ",
+      "УПАКОВКА И ПЕЧАТЬ",
+      "ВЕБ И ДИДЖИТАЛ"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "services poster calligraphic script centered grotesk",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-acid-editorial.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-music-portrait`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Music label poster: 70s film portrait with system labels",
+  "role": "identity_poster",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#F3EEE3",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#F3EEE3",
+    "ink": "#111111",
+    "accent": "#111111"
+  },
+  "scene": "1970s film portrait of a long-haired man with round glasses and moustache in a white shirt, warm dark background; bottom: inflated outline bubble wordmark, pixel raccoon icon in a white square, row of tiny mono system labels, stereo/sound/quality checkbox list",
+  "layout": "portrait full bleed; wordmark lower third; label system along bottom and top-right",
+  "text_overlay": {
+    "wordmark": "енот music",
+    "labels": [
+      "SP-011",
+      "EST-2014",
+      "Стерео",
+      "Звук",
+      "Качество"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "music label identity poster film portrait mono labels",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-music-identity.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-music-serif`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Music label poster: display serif statement on cream",
+  "role": "identity_poster",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#F3EEE3",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#F3EEE3",
+    "ink": "#111111",
+    "accent": "#111111"
+  },
+  "scene": "cream paper; huge high-contrast display serif text; a small pixel map icon, an orbit-play symbol, a square photo of an artist sitting on water; tiny mono labels and a bordered code tag",
+  "layout": "serif wordmark top, photo right-middle, serif statement bottom",
+  "text_overlay": {
+    "wordmark": "Енот Music®",
+    "statement": "Двигаем сцену с <2014>",
+    "tag": "SP-011"
+  },
+  "reference_intent": {
+    "pinterest_search": "display serif music poster cream pixel icons",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-music-identity.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-music-pixel`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Music label poster: giant pixel symbols + blackletter",
+  "role": "identity_poster",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#F3EEE3",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#F3EEE3",
+    "ink": "#111111",
+    "accent": "#111111"
+  },
+  "scene": "cream background, giant black bitmap pixel raccoon head and pixel vinyl record side by side, serif headline above, blackletter-mixed wordmark below, micro labels",
+  "layout": "pixel icons centered huge; headline top; wordmark bottom",
+  "text_overlay": {
+    "headline": "Меломаны",
+    "wordmark": "ЕНОТ® MUSIC"
+  },
+  "reference_intent": {
+    "pinterest_search": "pixel icon blackletter music poster",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-music-identity.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-music-dark`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Music label poster: black with world map and circular text",
+  "role": "identity_poster",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#0E0E0E",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#0E0E0E",
+    "ink": "#F3EEE3",
+    "accent": "#F3EEE3"
+  },
+  "scene": "black poster; white ellipse world map at top; serif artist name; circular text on a path; small square portrait photo bottom-right; numbered list in mono",
+  "layout": "strict grid, thin rules",
+  "text_overlay": {
+    "artist": "Зоя Ибрагимова",
+    "circle_text": "Енот Music · меломаны ·",
+    "list": [
+      "01 Фестиваль",
+      "02 Студия",
+      "03 Рекордс"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "black music poster world map circular text serif",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-music-identity.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-bw-wordmark`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Brand post: huge lowercase wordmark on black",
+  "role": "typographic_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#000000",
+    "accent": "#E8503A"
+  },
+  "scene": "solid black; giant bold lowercase white grotesk wordmark with an asterisk, cropped by right edge",
+  "layout": "wordmark vertically centered, bleeding right",
+  "text_overlay": {
+    "wordmark": "*тема"
+  },
+  "reference_intent": {
+    "pinterest_search": "black white bold lowercase wordmark asterisk",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-bw-bold.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-bw-flash-fact`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Post: flash paparazzi photo with a fact",
+  "role": "editorial_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#000000",
+    "accent": "#E8503A"
+  },
+  "scene": "paparazzi-style flash photo of a woman with sunglasses on a night street; small white 'знали ли вы?' label; a stat sentence in white bold grotesk; vertical wordmark on the right edge",
+  "layout": "photo full bleed, text block bottom-left",
+  "text_overlay": {
+    "label": "знали ли вы?",
+    "stat": "85% людей судят о бренде по мобильной версии сайта",
+    "vertical": "*тема"
+  },
+  "reference_intent": {
+    "pinterest_search": "paparazzi flash photo bold white type instagram",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-bw-bold.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram",
+    "celebrity likeness"
+  ]
+}
+```
+
+### `v2-bw-availability`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Post: branding availability calendar",
+  "role": "typographic_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#000000",
+    "accent": "#E8503A"
+  },
+  "scene": "white background, a thin black circle with text around it, a pill-outlined word inside, small table of months and free spots",
+  "layout": "circle centered; table inside the circle",
+  "text_overlay": {
+    "pill": "брендинг",
+    "rows": [
+      "ЯНВАРЬ — 1 место",
+      "ФЕВРАЛЬ — 2 места",
+      "МАРТ — 1 место"
+    ],
+    "circle_text": "запись на первый квартал открыта"
+  },
+  "reference_intent": {
+    "pinterest_search": "minimal branding availability post circle text",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-bw-bold.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-bw-chrome`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "3D key visual: chrome letter with a star",
+  "role": "3d_render",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#EDEDED",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#EDEDED",
+    "ink": "#111111",
+    "accent": "#E8503A"
+  },
+  "scene": "a liquid chrome 3D lowercase letter 'т' with iridescent reflections and a small glossy red star, on light gray seamless backdrop, soft shadow",
+  "layout": "object centered, 40% of frame; no other text",
+  "text_overlay": {},
+  "reference_intent": {
+    "pinterest_search": "chrome 3d letter y2k iridescent star",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-bw-bold.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-bw-billboard`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Out-of-home mockup: billboard in the city",
+  "role": "ooh_mockup",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#000000",
+    "accent": "#E8503A"
+  },
+  "scene": "low-angle photo of a dark billboard on a building against a bright blue sky; white bold grotesk slogan on the billboard",
+  "layout": "billboard occupies upper 60%",
+  "text_overlay": {
+    "slogan": "Мы делаем место."
+  },
+  "reference_intent": {
+    "pinterest_search": "billboard mockup blue sky bold slogan",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-bw-bold.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-bw-palette`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Brand palette sheet: rounded swatches grid",
+  "role": "brand_sheet",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#111111",
+    "accent": "#E8503A"
+  },
+  "scene": "white background, 3x3 grid of rounded-square color swatches: coral, black, pale teal, black, pink, black, sage, black, sky blue; tiny hex codes in mono under each",
+  "layout": "perfect grid, equal gaps",
+  "text_overlay": {
+    "hex_codes": [
+      "#E8503A",
+      "#111111",
+      "#9FD3D0",
+      "#111111",
+      "#F2A7C8",
+      "#111111",
+      "#9DB98A",
+      "#111111",
+      "#A9C9F0"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "brand color palette rounded swatches grid",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-bw-bold.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram",
+    "wrong hex text"
+  ]
+}
+```
+
+### `v2-genz-brackets`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Post: oversized bracket wordmark with selection box",
+  "role": "editorial_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#E6E6E6",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#E6E6E6",
+    "ink": "#111111",
+    "accent": "#2F6BFF"
+  },
+  "scene": "light gray; huge white bold letters in brackets cropped at top; a man sitting on a chair in front of a retro CRT monitor; a blue Figma-like selection rectangle with square handles around an italic word",
+  "layout": "bracket word across top; man center; selection box bottom-right",
+  "text_overlay": {
+    "bracket_word": "(СКРЫТО)",
+    "selected_word": "История"
+  },
+  "reference_intent": {
+    "pinterest_search": "brackets typography selection box handles genz post",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-genz-brackets.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-genz-objects`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Post: type set with real object cut-outs",
+  "role": "typographic_post",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#FFFFFF",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#FFFFFF",
+    "ink": "#111111",
+    "accent": "#111111"
+  },
+  "scene": "white; lines of black grotesk words interleaved with small photographed objects (binder clip, glass eye, Esc keyboard key, pencil, typewriter, beige computer) each with a tiny index number",
+  "layout": "3 lines of mixed type and objects, left aligned",
+  "text_overlay": {
+    "line1": "новое",
+    "line2": "поколение",
+    "line3": "КРЕАТОРОВ"
+  },
+  "reference_intent": {
+    "pinterest_search": "type with object cutouts index numbers",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-genz-brackets.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-genz-flash-portrait`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Editorial portrait with hard flash",
+  "role": "portrait_photo",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#F2EFEA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#F2EFEA",
+    "ink": "#111111",
+    "accent": "#2F6BFF"
+  },
+  "scene": "close-up of a woman with short bangs and thick black glasses, white turtleneck, hard on-camera flash, sideways glance, real skin texture",
+  "layout": "face fills frame; no text",
+  "text_overlay": {},
+  "reference_intent": {
+    "pinterest_search": "hard flash editorial portrait glasses",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-genz-brackets.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram",
+    "celebrity likeness"
+  ]
+}
+```
+
+### `v2-genz-archive`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Post: man at desk in a paper archive",
+  "role": "editorial_photo",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "4:5",
+    "generate_size": "1024x1536",
+    "final_size": "960x1200"
+  },
+  "canvas": {
+    "background": "#E9E4DA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#E9E4DA",
+    "ink": "#111111",
+    "accent": "#111111"
+  },
+  "scene": "a man in a suit typing on a typewriter at a wooden desk in a tall archive of file boxes, crumpled paper everywhere, a wall clock; small bracketed caption on the desk front",
+  "layout": "symmetric frontal composition",
+  "text_overlay": {
+    "caption": "(построй свой бренд)"
+  },
+  "reference_intent": {
+    "pinterest_search": "surreal archive desk crumpled paper editorial",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references",
+    "local_reference_images": [
+      "design-src/content-feed/refs/ref2-genz-brackets.png"
+    ]
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-pixel-flash`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Poster: pixel gradient with flash bursts",
+  "role": "abstract_poster",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "3:4",
+    "generate_size": "1024x1536",
+    "final_size": "900x1200"
+  },
+  "canvas": {
+    "background": "#0B0B0B",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#0B0B0B",
+    "ink": "#FFFFFF",
+    "accent": "#FF4FD8",
+    "extra": [
+      "#3DF2FF"
+    ]
+  },
+  "scene": "black background with a large pixelated (bitmap dithered) gradient blob in magenta and cyan, sharp four-point star flash glints, huge white display word partly behind the blob, mono coordinates in corners",
+  "layout": "blob center-right; word bottom-left",
+  "text_overlay": {
+    "word": "ВСПЫШКА",
+    "corners": [
+      "N 55.75",
+      "E 37.61",
+      "01/12",
+      "v.2"
+    ]
+  },
+  "reference_intent": {
+    "pinterest_search": "pixel dither gradient flash star poster",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references"
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
+  ]
+}
+```
+
+### `v2-symbol-sheet`
+
+```json
+{
+  "model": "gpt-image-2",
+  "task": "Brand symbol sheet: custom glyphs grid",
+  "role": "brand_sheet",
+  "output": {
+    "format": "single_image",
+    "aspect_ratio": "1:1",
+    "generate_size": "1024x1024",
+    "final_size": "1080x1080"
+  },
+  "canvas": {
+    "background": "#F4F1EA",
+    "safe_margins": "6% on all sides; nothing important outside"
+  },
+  "global_style": {
+    "visual_language": "work of a top independent branding studio as seen on Pinterest/Behance/Are.na: bold, witty, confident, editorial, art-directed. It must look like it belongs next to the references, never like a marketplace template",
+    "typography": "deliberate type pairing as specified per card (e.g. extended grotesk + calligraphic script, didone serif + blackletter, mono labels + display serif, ultra-bold lowercase grotesk). Huge type is allowed to crop off canvas edges. Micro-typography: tiny mono labels, codes, index numbers, barcodes as graphic texture. Cyrillic spelled exactly as given",
+    "graphic_devices": "symbols and custom glyphs (asterisks, brackets, arrows, stars, registered marks), pixel/bitmap graphics, hard camera flash, film grain, glitch/VHS, chrome 3D letters, flat color blocks — only the ones listed per card",
+    "rendering": "real photography with on-camera flash or 35mm film; flat graphic areas are perfectly flat; print-like crispness",
+    "finish": "film grain 4-8% on photos only; no glossy AI sheen"
+  },
+  "color_system": {
+    "bg": "#F4F1EA",
+    "ink": "#111111",
+    "accent": "#1E3CFF"
+  },
+  "scene": "off-white sheet with a 4x4 grid of bold custom symbols: asterisks, arrows, brackets, stars, circles, a pixel heart; one symbol in cobalt; tiny mono index numbers and a thin grid",
+  "layout": "perfect 4x4 grid with hairlines; title small top-left",
+  "text_overlay": {
+    "title": "Символы бренда / 16"
+  },
+  "reference_intent": {
+    "pinterest_search": "brand symbol system grid asterisk arrows",
+    "keep": "mood, lighting, color restraint, composition rhythm",
+    "reject": "copying any specific photo, faces or logos from references"
+  },
+  "consistency_rules": [
+    "looks like a real deliverable a designer would post on Behance",
+    "brand is fictional: only the brand name given here, no real logos",
+    "text is short and legible at 300 px card width"
+  ],
+  "negative_prompt": [
+    "misspelled or garbled Cyrillic",
+    "Latin letters inside Russian words",
+    "extra text not listed in text_overlay",
+    "lorem ipsum",
+    "fake UI chrome, browser frames, phone frames unless requested",
+    "watermarks",
+    "signatures",
+    "real brand logos (Apple, Nike, Wildberries, Ozon, Instagram, YouTube, VK)",
+    "stock-photo watermark",
+    "deformed hands",
+    "extra fingers",
+    "melted or warped product geometry",
+    "duplicated objects",
+    "plastic AI skin",
+    "oversaturated HDR look",
+    "neon cyberpunk glow",
+    "cheap clip-art icons",
+    "gradient mesh backgrounds from 2016",
+    "drop shadows on text",
+    "more than 2 typefaces",
+    "text touching canvas edges",
+    "cropped headline",
+    "low resolution",
+    "jpeg artifacts",
+    "blur on the product",
+    "generic marketplace or stock-template look",
+    "beige lifestyle cliché",
+    "centered product on pastel backdrop",
+    "corporate clip-art",
+    "rounded friendly UI badges",
+    "emoji",
+    "soft gradients",
+    "AI glossy skin",
+    "symmetrical boring layout",
+    "real brand names: sence, BER2Y, Coala, posa, HDDN, Ferrari, Nike, Instagram"
   ]
 }
 ```
