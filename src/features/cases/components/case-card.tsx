@@ -11,9 +11,11 @@ type CaseCardProps = {
   /** Первая карточка в списке занимает всю ширину — задаёт акцент. */
   wide?: boolean;
   index?: number;
+  /** Адрес кейса; в ветке портфолио — /<ветка>/work/<slug>. */
+  href?: string;
 };
 
-export function CaseCard({ item, wide, index }: CaseCardProps) {
+export function CaseCard({ item, wide, index, href }: CaseCardProps) {
   const draft = item.status === "draft";
   const className = [styles.card, wide ? styles.wide : "", draft ? styles.draft : ""]
     .filter(Boolean)
@@ -83,7 +85,7 @@ export function CaseCard({ item, wide, index }: CaseCardProps) {
 
   return (
     <article className={className}>
-      <Link href={"/work/" + item.slug} className={styles.link}>
+      <Link href={href ?? "/work/" + item.slug} className={styles.link}>
         <span className="visually-hidden">{item.title}</span>
       </Link>
       {inner}

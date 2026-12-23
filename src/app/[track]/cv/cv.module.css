@@ -1,0 +1,16 @@
+.page { max-width: 820px; margin: 0 auto; padding: 40px 24px; font-size: 13px; line-height: 1.45; color: var(--ink); }
+.head { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.name { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.role { color: var(--ink-2); margin-top: 2px; }
+.contacts { text-align: right; color: var(--ink-2); font-size: 12px; }
+.contacts a, .cases a { color: inherit; text-decoration: underline; }
+.lead { margin-top: 12px; }
+.h2 { margin-top: 18px; margin-bottom: 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.job { margin-bottom: 10px; break-inside: avoid; }
+.jobHead { display: flex; justify-content: space-between; gap: 16px; }
+.period { color: var(--ink-3); white-space: nowrap; }
+.summary { color: var(--ink-2); }
+.job ul, .cases { margin-top: 3px; padding-left: 16px; list-style: disc; }
+.job li, .cases li { margin-top: 2px; }
+.skills { margin-top: 3px; }
+@media print { .page { padding: 0; max-width: none; } }

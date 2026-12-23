@@ -1,11 +1,19 @@
+"use client";
+
 import Link from "next/link";
 import { footerNav } from "@/config/navigation";
 import { site } from "@/config/site";
 import { Container } from "@/components/ui/container";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import styles from "./site-footer.module.css";
+import { useTrack } from "@/features/tracks/use-track";
 
 export function SiteFooter() {
+  const track = useTrack();
+  const home = track ? "/" + track.slug : "";
+  const nav = track
+    ? [{ href: home + "#cases", label: "Кейсы" }, { href: home, label: "Резюме" }]
+    : footerNav;
   return (
     <footer className={styles.root}>
       <Container>
@@ -21,7 +29,7 @@ export function SiteFooter() {
           <nav className={styles.col} aria-label="Разделы сайта">
             <p className="label">Разделы</p>
             <ul className={styles.list}>
-              {footerNav.map((item) => (
+              {nav.map((item) => (
                 <li key={item.href}>
                   <Link className={styles.link} href={item.href}>
                     {item.label}
@@ -29,7 +37,7 @@ export function SiteFooter() {
                 </li>
               ))}
               <li>
-                <a className={styles.link} href={site.resumeFile} download>
+                <a className={styles.link} href={track ? track.resumeFile : site.resumeFile} download>
                   Резюме PDF
                 </a>
               </li>

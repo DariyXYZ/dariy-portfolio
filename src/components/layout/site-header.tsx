@@ -9,9 +9,17 @@ import { ContactTrigger } from "@/components/ui/contact-dialog";
 import styles from "./site-header.module.css";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { useTrack } from "@/features/tracks/use-track";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const track = useTrack();
+  /** В ветке портфолио все ссылки шапки остаются внутри ветки. */
+  const home = track ? "/" + track.slug : "/";
+  const nav = track
+    ? [{ href: home + "#cases", label: "Кейсы" }, { href: home, label: "Резюме" }]
+    : primaryNav;
+  const resumeFile = track ? track.resumeFile : site.resumeFile;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
@@ -52,9 +60,9 @@ export function SiteHeader() {
   return (
     <header className={[styles.root, scrolled ? styles.scrolled : ""].join(" ")}>
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand} onClick={(event) => {
+        <Link href={home} className={styles.brand} onClick={(event) => {
           closeSheet();
-          if (pathname === "/" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          if (pathname === home && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
             event.preventDefault();
             window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
           }
@@ -64,9 +72,10 @@ export function SiteHeader() {
         </Link>
 
         <nav className={styles.nav} aria-label="Основная навигация">
-          {primaryNav.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(item.href + "/");
+          {nav.map((item) => {
+            const active = track
+              ? item.href === home && !pathname.includes("/work/")
+              : pathname === item.href || pathname.startsWith(item.href + "/");
             return (
               <Link
                 key={item.href}
@@ -80,7 +89,7 @@ export function SiteHeader() {
         </nav>
 
         <div className={styles.actions}>
-          <a className={styles.resume} href={site.resumeFile} download>
+          <a className={styles.resume} href={resumeFile} download>
             Резюме PDF
             <AnimatedIcon name="download" size={16} />
           </a>
@@ -108,9 +117,9 @@ export function SiteHeader() {
             if (event.clientY > rect.bottom || event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) closeSheet();
           }}>
           <div className={styles.inner}>
-            <Link href="/" className={styles.brand} onClick={(event) => {
+            <Link href={home} className={styles.brand} onClick={(event) => {
               closeSheet();
-              if (pathname === "/") {
+              if (pathname === home) {
                 event.preventDefault();
                 window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
               }
@@ -121,7 +130,7 @@ export function SiteHeader() {
             <button type="button" className={styles.burger} aria-label="Закрыть меню" onClick={closeSheet}><AnimatedIcon name="close" size={22} /></button>
           </div>
           <nav className={styles.sheetLinks} aria-label="Мобильная навигация">
-          {primaryNav.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -133,7 +142,7 @@ export function SiteHeader() {
           ))}
           <a
             className={styles.sheetLink}
-            href={site.resumeFile}
+            href={resumeFile}
             download
             onClick={closeSheet}
           >
