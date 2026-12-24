@@ -1,0 +1,340 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import type { EnamelId, FinishId, PiecePose, StoneId } from "../types";
+import { createEnamel, createFinish, paintEnamel, STONES } from "./finishes";
+import { createGemMaterial, extractPlanes } from "./gem-material";
+import { createStudio, type Studio } from "./studio";
+
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; radius: number };
+
+const FOV = 22;
+const IDLE_SPEED = 0.22; // рад/с
+const IDLE_DELAY = 1800; // мс после жеста
+
+/** gltfpack хранит числа сжато: разворачиваем в float и сразу применяем матрицу узла. */
+function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
+  const source = mesh.geometry;
+  const geometry = new THREE.BufferGeometry();
+  for (const name of ["position", "normal", "color"]) {
+    const from = source.getAttribute(name);
+    if (!from) continue;
+    const data = new Float32Array(from.count * 3);
+    for (let i = 0; i < from.count; i++) {
+      data[i * 3] = from.getX(i);
+      data[i * 3 + 1] = from.getY(i);
+      data[i * 3 + 2] = from.getZ(i);
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(data, 3));
+  }
+  /* В красном канале запечено затенение, в зелёном — впадины для чернения. */
+  const baked = geometry.getAttribute("color");
+  if (baked) {
+    const pit = new Float32Array(baked.count);
+    for (let i = 0; i < baked.count; i++) {
+      const light = baked.getX(i);
+      pit[i] = baked.getY(i);
+      baked.setXYZ(i, light, light, light);
+    }
+    geometry.setAttribute("pit", new THREE.BufferAttribute(pit, 1));
+  }
+  geometry.setIndex(source.getIndex());
+  geometry.applyMatrix4(mesh.matrixWorld);
+  source.dispose();
+  return geometry;
+}
+
+export class JewelryViewer {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+  private studio: Studio;
+  private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  private cache = new Map<string, Promise<Loaded>>();
+  private finishes = new Map<FinishId, THREE.Material>();
+  private current: Loaded | null = null;
+  private pose: PiecePose = { rotation: [0, 0, 0], fit: 1 };
+  private finish: FinishId = "silver";
+  private stone: StoneId = "clear";
+  private enamel: EnamelId = "none";
+  private readonly enamelMaterial = createEnamel();
+  private request = 0;
+
+  private ratio = Math.min(devicePixelRatio, 2);
+  private slow = 0;
+  private frame = 0;
+  private last = 0;
+  private visible = true;
+  private disposed = false;
+  private readonly still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  private velocity = new THREE.Vector2();
+  private pointer: { id: number; x: number; y: number } | null = null;
+  private touchedAt = -Infinity;
+  private enter = 1;
+  private turned = 0;
+  private observers: { disconnect: () => void }[] = [];
+
+  constructor(private canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 0.95;
+    this.studio = createStudio(this.renderer, innerWidth < 700 ? 512 : 1024);
+    this.scene.environment = this.studio.env;
+
+    canvas.addEventListener("pointerdown", this.onDown);
+    canvas.addEventListener("pointermove", this.onMove);
+    canvas.addEventListener("pointerup", this.onUp);
+    canvas.addEventListener("pointercancel", this.onUp);
+    canvas.addEventListener("dblclick", this.reset);
+
+    const resize = new ResizeObserver(() => this.resize());
+    resize.observe(canvas);
+    const intersection = new IntersectionObserver(([entry]) => {
+      this.visible = entry.isIntersecting;
+      this.wake();
+    });
+    intersection.observe(canvas);
+    this.observers.push(resize, intersection);
+    this.resize();
+  }
+
+  async setPiece(url: string, pose: PiecePose): Promise<void> {
+    const request = ++this.request;
+    const next = await this.load(url);
+    if (this.disposed || request !== this.request) return;
+    if (this.current) this.scene.remove(this.current.group);
+    this.current = next;
+    this.pose = pose;
+    this.scene.add(next.group);
+    this.applyFinish();
+    this.reset();
+    this.touchedAt = performance.now();
+    this.enter = this.still.matches ? 1 : 0;
+    /* Изделие въезжает поворотом и останавливается ровно в своём ракурсе. */
+    this.turned = this.enter ? 0 : -1.1;
+    this.rotate(0, this.turned);
+    this.wake();
+  }
+
+  setFinish(finish: FinishId): void {
+    this.finish = finish;
+    this.applyFinish();
+    this.wake();
+  }
+
+  setStone(stone: StoneId): void {
+    this.stone = stone;
+    this.applyFinish();
+    this.wake();
+  }
+
+  setEnamel(enamel: EnamelId): void {
+    this.enamel = enamel;
+    this.applyFinish();
+    this.wake();
+  }
+
+  /** Поворот с клавиатуры, в радианах. */
+  nudge(x: number, y: number): void {
+    this.rotate(x, y);
+    this.touchedAt = performance.now();
+    this.wake();
+  }
+
+  /** Неподвижный кадр крупным планом: для съёмки статичных картинок. */
+  freeze(pose: PiecePose, offset: [number, number] = [0, 0]): void {
+    this.pose = pose;
+    this.enter = 1;
+    this.reset();
+    this.touchedAt = Infinity;
+    this.velocity.set(0, 0);
+    this.current?.group.position.set(offset[0], offset[1], 0);
+    this.wake();
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.observers.forEach((o) => o.disconnect());
+    this.canvas.removeEventListener("pointerdown", this.onDown);
+    this.canvas.removeEventListener("pointermove", this.onMove);
+    this.canvas.removeEventListener("pointerup", this.onUp);
+    this.canvas.removeEventListener("pointercancel", this.onUp);
+    this.canvas.removeEventListener("dblclick", this.reset);
+    this.cache.forEach((promise) =>
+      promise.then(({ metal, gems, enamel, chain }) => {
+        [...metal, ...enamel, ...chain].forEach((m) => m.geometry.dispose());
+        gems.forEach((m) => { m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+      }).catch(() => undefined),
+    );
+    this.finishes.forEach((m) => m.dispose());
+    this.enamelMaterial.dispose();
+    this.studio.dispose();
+    this.renderer.dispose();
+  }
+
+  private load(url: string): Promise<Loaded> {
+    const cached = this.cache.get(url);
+    if (cached) return cached;
+    const promise = this.loader.loadAsync(url).then((gltf) => {
+      gltf.scene.updateMatrixWorld(true);
+      const group = new THREE.Group();
+      const metal: THREE.Mesh[] = [];
+      const gems: THREE.Mesh[] = [];
+      const enamel: THREE.Mesh[] = [];
+      const chain: THREE.Mesh[] = [];
+      gltf.scene.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        const kind = (node.material as THREE.Material).name;
+        const geometry = bake(node);
+        const mesh = new THREE.Mesh(geometry);
+        if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
+        ({ gem: gems, enamel, chain }[kind] ?? metal).push(mesh);
+        if (kind === "enamel") mesh.material = this.enamelMaterial;
+        group.add(mesh);
+      });
+      /* Кадр считаем без цепи: она уходит за край, как на съёмке. */
+      const box = new THREE.Box3();
+      group.children.filter((m) => !chain.includes(m as THREE.Mesh)).forEach((m) => box.expandByObject(m));
+      const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+      return { group, metal, gems, enamel, chain, radius };
+    });
+    promise.catch(() => this.cache.delete(url));
+    this.cache.set(url, promise);
+    return promise;
+  }
+
+  private applyFinish(): void {
+    if (!this.current) return;
+    let material = this.finishes.get(this.finish);
+    if (!material) this.finishes.set(this.finish, (material = createFinish(this.finish)));
+    this.current.metal.forEach((m) => (m.material = material));
+    const cast = this.finish !== "wax" && this.finish !== "zebra";
+    this.current.chain.forEach((m) => {
+      m.material = material;
+      m.visible = cast;
+    });
+    paintEnamel(this.enamelMaterial, this.enamel);
+    this.current.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));
+    const { ior, dispersion, absorb } = STONES[this.stone];
+    this.current.gems.forEach((m) => {
+      m.visible = cast;
+      const u = (m.material as THREE.ShaderMaterial).uniforms;
+      u.uIor.value = ior;
+      u.uDispersion.value = dispersion;
+      u.uAbsorb.value.set(...absorb);
+    });
+  }
+
+  private reset = (): void => {
+    if (!this.current) return;
+    this.current.group.rotation.set(...this.pose.rotation);
+    this.current.group.position.set(0, 0, 0);
+    this.velocity.set(0, 0);
+    this.wake();
+  };
+
+  private rotate(x: number, y: number): void {
+    this.current?.group.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, 0)));
+  }
+
+  private onDown = (e: PointerEvent): void => {
+    if (!e.isPrimary || e.button !== 0) return;
+    this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    this.canvas.setPointerCapture(e.pointerId);
+    this.velocity.set(0, 0);
+    this.wake();
+  };
+
+  private onMove = (e: PointerEvent): void => {
+    if (this.pointer?.id !== e.pointerId) return;
+    const k = 5 / Math.min(this.canvas.clientWidth, this.canvas.clientHeight);
+    const y = (e.clientX - this.pointer.x) * k;
+    const x = (e.clientY - this.pointer.y) * k;
+    this.pointer.x = e.clientX;
+    this.pointer.y = e.clientY;
+    this.rotate(x, y);
+    this.velocity.set(x, y).multiplyScalar(60);
+    this.touchedAt = performance.now();
+  };
+
+  private onUp = (e: PointerEvent): void => {
+    if (this.pointer?.id !== e.pointerId) return;
+    this.pointer = null;
+    /* Палец остановился перед отпусканием: докручивать нечего. */
+    if (performance.now() - this.touchedAt > 80) this.velocity.set(0, 0);
+    this.touchedAt = performance.now();
+  };
+
+  /** Слабый телефон: после серии медленных кадров снижаем чёткость, а не плавность. */
+  private adapt(ms: number): void {
+    this.slow = ms > 40 && ms < 400 ? this.slow + 1 : Math.max(0, this.slow - 1);
+    if (this.slow < 20 || this.ratio <= 1) return;
+    this.slow = 0;
+    this.ratio = Math.max(1, this.ratio * 0.75);
+    this.resize();
+  }
+
+  private resize(): void {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    if (!w || !h) return;
+    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.wake();
+  }
+
+  private wake(): void {
+    if (this.disposed || this.frame || !this.visible) return;
+    this.last = performance.now();
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number): void => {
+    this.frame = 0;
+    this.adapt(now - this.last);
+    const dt = Math.min((now - this.last) / 1000, 0.05);
+    this.last = now;
+    const { current } = this;
+    if (!current || this.disposed) return;
+
+    let moving = false;
+    if (this.pointer) moving = true;
+    else if (this.velocity.lengthSq() > 1e-4) {
+      this.rotate(this.velocity.x * dt, this.velocity.y * dt);
+      this.velocity.multiplyScalar(Math.exp(-3.2 * dt));
+      moving = true;
+    }
+    if (!this.still.matches && this.touchedAt !== Infinity) {
+      if (!this.pointer && now - this.touchedAt > IDLE_DELAY) this.rotate(0, IDLE_SPEED * dt);
+      moving = true;
+    }
+    if (this.enter < 1) {
+      this.enter = Math.min(1, this.enter + dt / 0.9);
+      const turn = -1.1 * Math.pow(1 - this.enter, 3);
+      const step = turn - this.turned;
+      this.turned = turn;
+      this.rotate(0, step);
+      moving = true;
+    }
+
+    const scale = 1 - Math.pow(1 - this.enter, 3) * 0.12;
+    current.group.scale.setScalar(scale / current.radius);
+    /* Вписываем единичную сферу в меньшую сторону кадра. */
+    const half = THREE.MathUtils.degToRad(FOV / 2);
+    /* В узком кадре сфера почти пустая по углам: можно подойти ближе. */
+    const fit = Math.min(1, this.camera.aspect * (this.camera.aspect < 1 ? 1.18 : 1));
+    this.camera.position.set(0, 0, 1.12 / (Math.sin(half) * fit * this.pose.fit));
+    this.camera.updateProjectionMatrix();
+    current.group.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    current.gems.forEach((m) =>
+      (m.material as THREE.ShaderMaterial).uniforms.uEye.value
+        .copy(this.camera.position)
+        .applyMatrix4(m.matrixWorld.clone().invert()),
+    );
+    this.renderer.render(this.scene, this.camera);
+    if (moving && this.visible) this.frame = requestAnimationFrame(this.tick);
+  };
+}

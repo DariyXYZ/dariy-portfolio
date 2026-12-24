@@ -1,0 +1,169 @@
+/* Самостоятельная страница: свой серый фон студии, общая шапка и подвал сайта скрыты.
+   Весь текст одного размера: крупным на странице остаётся только изделие. */
+body:has(.page) { background: #c9cbcd; }
+body:has(.page) header,
+body:has(.page) footer { display: none; }
+
+.page {
+  --bg: #c9cbcd;
+  --fg: #0a0a0b;
+  --soft: #4a4d50; /* 5.2:1 к фону */
+  /* Цвет слова под курсором по смыслу: проекты, контакты, всё остальное. */
+  --project: #00b32d;
+  --contact: #0a3cff;
+  --other: #ff1493;
+  --pad: 20px;
+  --hit: 5px 7px;
+  color: var(--fg);
+  background: var(--bg);
+  font: 400 12px/1.4 var(--font-jewelry), ui-monospace, Consolas, monospace;
+}
+.page :is(h1, h2, h3, p, ul, dl, dd, figure) { margin: 0; padding: 0; font: inherit; letter-spacing: 0; }
+.page ul { list-style: none; }
+
+.page :is(a, button) {
+  display: inline-block;
+  padding: var(--hit);
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.page button[aria-pressed="true"] { background-color: var(--fg); color: #fff; }
+.page a:active,
+.page button:active { background-color: var(--fg); color: #fff; }
+.page :is(a, button, canvas):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (hover: hover) {
+  .page :is(a, button):hover:not(:active, [aria-pressed="true"]) { color: var(--hover, var(--other)); }
+}
+.index, .thumbs { --hover: var(--project); }
+.top, .client, .contact { --hover: var(--contact); }
+
+/* Круглый курсор сайта инвертирует цвет букв и прячет подсветку, здесь обычный. */
+body:has(.page) :global(.inverted-cursor) { display: none; }
+:global(html.custom-cursor) .page * { cursor: auto !important; }
+:global(html.custom-cursor) .page :is(a, button) { cursor: pointer !important; }
+:global(html.custom-cursor) .page .canvas { cursor: grab !important; }
+:global(html.custom-cursor) .page .canvas:active { cursor: grabbing !important; }
+
+/* --- Первый экран ---------------------------------------- */
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  background: radial-gradient(70% 62% at 50% 46%, #e3e4e5 0%, #d2d4d6 52%, var(--bg) 100%);
+}
+.top {
+  position: absolute;
+  z-index: 2;
+  inset: var(--pad) var(--pad) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.top h1 span { display: block; color: var(--soft); }
+.top a { pointer-events: auto; margin: -5px -7px 0 0; }
+
+.stage { position: absolute; inset: 0; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.page .canvas:focus-visible { outline-offset: -4px; }
+.canvas:active { cursor: grabbing; }
+.status { position: absolute; inset: auto 0 50%; text-align: center; color: var(--soft); pointer-events: none; }
+
+.index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; gap: 14px; }
+.index p { color: var(--soft); }
+.index button { display: block; margin-left: -7px; }
+
+.specs { position: absolute; right: var(--pad); top: 50%; width: 176px; display: grid; gap: 14px; transform: translateY(-50%); pointer-events: none; }
+.specs dt { color: var(--soft); }
+
+.controls { position: absolute; right: calc(var(--pad) - 7px); bottom: var(--pad); display: grid; justify-items: end; gap: 6px; }
+.controls > div { display: flex; align-items: center; }
+.controls span { margin-right: 9px; color: var(--soft); }
+.controls [data-hidden] { visibility: hidden; }
+
+/* --- Заказчики ------------------------------------------- */
+.clients { padding: 120px var(--pad) 0; }
+.clients > h2,
+.make > h2 { color: var(--soft); }
+.clients ul { margin-top: 28px; display: grid; gap: 56px; }
+.clients li,
+.make { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+.client p { max-width: 30ch; color: var(--soft); }
+.client a { margin: 6px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
+.thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.page .thumbs a { padding: 0 0 7px; }
+.thumbs a { text-indent: 7px; }
+.thumbs img { display: block; width: 100%; height: auto; margin-bottom: 6px; }
+
+/* --- Детали и производство ------------------------------- */
+.details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 120px 6px 0; }
+.details img,
+.make img { display: block; width: 100%; height: auto; }
+.details figcaption { padding: 8px 14px 0; }
+.make { padding: 120px var(--pad) 0; }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
+.ways p { max-width: 36ch; }
+
+.contact { display: flex; justify-content: space-between; padding: 160px calc(var(--pad) - 7px) var(--pad); }
+
+@media (max-width: 860px) {
+  .page { --pad: 16px; font-size: 13px; }
+  /* Зона нажатия 40px, а чёрная плашка ниже: соседние ряды не слипаются. */
+  .stage button,
+  .page .top a,
+  .page .client a,
+  .page .contact a { padding: 5px 6px; border-block: 6px solid transparent; background-clip: padding-box; }
+  .page .top a { margin: -11px -6px 0 0; }
+  .page .client a { margin: 0 0 0 -6px; }
+
+  .hero { min-height: 520px; }
+  .canvas { inset: 104px 0 auto; height: calc(100% - 104px - 190px - env(safe-area-inset-bottom)); mask-image: linear-gradient(transparent, #000 44px); }
+  .status { bottom: 60%; }
+  .specs { top: 66px; right: var(--pad); left: var(--pad); width: auto; grid-auto-flow: column; justify-content: start; gap: 22px; transform: none; }
+  .specs div:nth-child(3) { display: none; }
+
+  .index {
+    right: 0;
+    left: 0;
+    bottom: calc(var(--pad) + 128px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 20px;
+    padding-inline: calc(var(--pad) - 6px) 48px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+  }
+  .index > div { flex: none; white-space: nowrap; }
+  .index p { padding-left: 6px; }
+  .index button { display: inline-block; margin: 0; }
+
+  .controls { right: 0; left: 0; bottom: calc(var(--pad) - 6px + env(safe-area-inset-bottom)); justify-items: stretch; gap: 0; }
+  .controls > div { overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
+  .controls span { flex: none; width: 62px; margin-right: 2px; font-size: 12px; }
+  .controls button { flex: none; }
+
+  .clients { padding-top: 72px; }
+  .clients li,
+  .make { grid-template-columns: 1fr; }
+  .client p { max-width: none; }
+  .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 6px; }
+  .details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 6px; padding-top: 88px; }
+  .details figure:first-child { grid-column: 1 / -1; }
+  .details figcaption { padding-inline: 10px; }
+  .make { padding-top: 88px; }
+  .ways { grid-template-columns: 1fr; gap: 12px; }
+  .ways p { max-width: none; }
+  .contact { padding: 96px calc(var(--pad) - 6px) calc(var(--pad) + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .controls span { width: 56px; }
+  .stage button { padding-inline: 4px; }
+}

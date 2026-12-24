@@ -1,0 +1,72 @@
+import * as THREE from "three";
+import type { EnamelId, FinishId, StoneId } from "../types";
+
+export const STONES: Record<StoneId, { ior: number; dispersion: number; absorb: [number, number, number] }> = {
+  clear: { ior: 2.2, dispersion: 0.045, absorb: [0.004, 0.002, 0] },
+  garnet: { ior: 1.78, dispersion: 0.02, absorb: [0.05, 0.62, 0.5] },
+  peridot: { ior: 1.67, dispersion: 0.02, absorb: [0.17, 0.035, 0.42] },
+};
+
+/** Полосы отражения, как в Rhino: излом полосы выдаёт излом поверхности. */
+function createZebra(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); vV = -p.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `varying vec3 vN; varying vec3 vV;
+      void main(){
+        vec3 r = reflect(-normalize(vV), normalize(vN));
+        float a = atan(r.y, length(r.xz) * sign(r.z + 1e-5)) * 5.0;
+        float s = abs(fract(a) - 0.5) - 0.25; float w = fwidth(a) + 1e-4;
+        float v = w > 1.0 ? 0.5 : smoothstep(-w, w, s);
+        gl_FragColor = vec4(vec3(mix(0.02, 0.9, v)), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** Чернёное серебро: оксид остаётся во впадинах, а выступы отполированы до металла. */
+function createOxidized(): THREE.MeshPhysicalMaterial {
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xf1efeb, metalness: 1, roughness: 0.1, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "attribute float pit;\nvarying float vPit;\nvoid main() {\n  vPit = pit;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying float vPit;\nvoid main() {")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float oxide = smoothstep(0.05, 0.24, vPit);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.012, 0.014), oxide);`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.55, oxide);`);
+  };
+  return material;
+}
+
+export function createFinish(id: FinishId): THREE.Material {
+  switch (id) {
+    case "silver":
+      return new THREE.MeshPhysicalMaterial({ color: 0xf6f4f0, metalness: 1, roughness: 0.07, vertexColors: true });
+    case "gold":
+      return new THREE.MeshPhysicalMaterial({ color: 0xf6cd88, metalness: 1, roughness: 0.09, vertexColors: true });
+    case "black":
+      return createOxidized();
+    case "wax":
+      return new THREE.MeshPhysicalMaterial({
+        color: 0x1c56b8, metalness: 0, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3, vertexColors: true,
+      });
+    case "zebra":
+      return createZebra();
+  }
+}
+
+const ENAMEL_COLORS: Record<Exclude<EnamelId, "none">, number> = { red: 0xb80a12, blue: 0x0b2fae, black: 0x08080a };
+
+/** Горячая эмаль: цвет в глубине, сверху стекло. Слой в файлах местами открытый, поэтому две стороны. */
+export function createEnamel(): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    metalness: 0, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.04, vertexColors: true, side: THREE.DoubleSide,
+  });
+}
+
+export function paintEnamel(material: THREE.MeshPhysicalMaterial, id: EnamelId): void {
+  if (id !== "none") material.color.setHex(ENAMEL_COLORS[id]);
+}

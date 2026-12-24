@@ -1,0 +1,169 @@
+"""Rhino .3dm -> GLB для просмотрщика /jewelry.
+
+Берёт рендер-сетки Rhino (с родными нормалями), делит на материалы metal / gem / enamel,
+запекает затенение в цвет вершин. Запуск: python build_glb.py [имя ...]
+Модель должна быть хоть раз показана в Rhino в режиме Shaded или Rendered: иначе сеток в файле нет.
+"""
+import os, sys, numpy as np, rhino3dm as r, trimesh
+from trimesh.visual.material import PBRMaterial
+from trimesh.visual import TextureVisuals
+
+# Папки с исходными .3dm и для готовых .glb: переменные окружения JEWELRY_SRC и JEWELRY_OUT.
+SRC = os.path.join(os.environ.get("JEWELRY_SRC", os.path.expanduser("~/Downloads")), "")
+OUT = os.path.join(os.environ.get("JEWELRY_OUT", "."), "")
+# имя: файл, {материал: номера объектов}, поворот в градусах вокруг X (модель лицом к +Z)
+PIECES = {
+    "signet": ("ring - with logo - 14.4.3dm", {"metal": [26], "gem": [0], "enamel": [4]}, -90),
+    "signet-sizes": ("ring - size chart 2.3dm", {"metal": [94, 126, 142, 156, 173, 35], "setting": [55, 110, 127, 143, 157, 18]}, -90),
+    "pendant": ("pendant - final.3dm", {"metal": [58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
+    "choker": ("pendant - final.3dm", {"metal": [55, 58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
+    "rave-pendant": ("kchnrave - итог.stl", {"metal": [0], "chain": "loop"}, 0),
+    "cuff-slim": ("Итог 24.03.3dm", {"metal": [6]}, 0),
+    "cuff-bold": ("Итог 24.03.3dm", {"metal": [5]}, 0),
+    "cuff-pave": ("Итог 24.03.3dm", {"metal": [7]}, 0),
+    "studs": ("studs - final.3dm", {"metal": [7, 9, 10, 11, 12], "gem": [8], "enamel": [13]}, 0),
+}
+SHIFT = {("signet-sizes", 55): (69.8, 0, 0)}  # каст лежит у соседнего кольца
+
+
+def crease_normals(m, crease=35):
+    """Сглаживаем нормали, рёбра круче crease оставляем острыми."""
+    m.merge_vertices()
+    m = trimesh.graph.smooth_shade(m, angle=np.radians(crease))
+    return np.array(m.vertices), np.array(m.vertex_normals), np.array(m.faces)
+
+
+def smooth(g):
+    V = np.array([(p.X, p.Y, p.Z) for p in g.Vertices])
+    F = []
+    for i in range(g.Faces.Count):
+        a = g.Faces[i]
+        F.append((a[0], a[1], a[2]))
+        if a[2] != a[3]:
+            F.append((a[0], a[2], a[3]))
+    return crease_normals(trimesh.Trimesh(V, F, process=True))
+
+
+def brep(g):
+    if isinstance(g, r.Mesh):
+        return smooth(g)
+    V, N, F, n = [], [], [], 0
+    for k in range(len(g.Faces)):
+        m = g.Faces[k].GetMesh(r.MeshType.Any)
+        if m is None:
+            continue
+        V += [(p.X, p.Y, p.Z) for p in m.Vertices]
+        N += [(m.Normals[i].X, m.Normals[i].Y, m.Normals[i].Z) for i in range(len(m.Vertices))]
+        for i in range(m.Faces.Count):
+            a = m.Faces[i]
+            F.append((a[0] + n, a[1] + n, a[2] + n))
+            if a[2] != a[3]:
+                F.append((a[0] + n, a[2] + n, a[3] + n))
+        n = len(V)
+    return np.array(V), np.array(N), np.array(F)
+
+
+def ao(V, N, scene, size, rays=96, near=None):
+    """Доля закрытого неба над точкой. С near — ещё и впадины: преграды ближе near мм."""
+    rng = np.random.default_rng(1)
+    d = rng.normal(size=(rays, 3)); d /= np.linalg.norm(d, axis=1)[:, None]
+    hit = np.zeros(len(V)); pit = np.zeros(len(V)); w = np.zeros(len(V))
+    A, FN = scene.triangles[:, 0], scene.face_normals
+    for v in d:
+        c = N @ v; s = c > 0.02
+        o = V[s] + N[s] * size * 1.5e-3
+        i = scene.ray.intersects_first(o, np.repeat(v[None], len(o), 0))
+        h = i >= 0
+        hit[s] += h * c[s]; w[s] += c[s]
+        if near:
+            q = FN[i] @ v
+            t = ((A[i] - o) * FN[i]).sum(1) / np.where(np.abs(q) < 1e-9, 1e-9, q)
+            pit[s] += (h & (t < near)) * c[s]
+    w = np.maximum(w, 1e-6)
+    return (1 - hit / w, pit / w) if near else 1 - hit / w
+
+
+def chain(lug=(12.5, 17.06), wire=0.4, bend=0.95, half=1.3):
+    """Якорная цепь-петля через два ушка подвески. В исходном файле цепи нет, эта построена кодом."""
+    x, y = lug
+    t = np.linspace(0, 1, 2000)[:, None]
+    P = [np.array(p, float) for p in ((-x, y), (-x - 17, y + 42), (-x - 16, y + 88), (0, y + 92))]
+    left = (1 - t) ** 3 * P[0] + 3 * (1 - t) ** 2 * t * P[1] + 3 * (1 - t) * t ** 2 * P[2] + t ** 3 * P[3]
+    path = np.vstack([left, (left * [-1, 1])[::-1][1:]])
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    first = half + bend + 0.1
+    pitch = 2 * (half + bend) - 2 * wire
+    n = int(round((s[-1] - 2 * first) / pitch)); n += n % 2  # чётное число шагов: оба крайних звена стоят одинаково
+    at = np.linspace(first, s[-1] - first, n + 1)
+    # осевая звена: стадион
+    u = np.linspace(-np.pi / 2, np.pi / 2, 11)
+    arc = np.c_[bend * np.sin(u), half + bend * np.cos(u)]
+    ring = np.vstack([arc, -arc])
+    m, k = len(ring), 12
+    tan = np.roll(ring, -1, 0) - np.roll(ring, 1, 0); tan /= np.linalg.norm(tan, axis=1)[:, None]
+    out = np.c_[-tan[:, 1], tan[:, 0]]
+    th = np.linspace(0, 2 * np.pi, k, endpoint=False)
+    nrm = np.stack([out[:, None, 0] * np.cos(th), out[:, None, 1] * np.cos(th), np.broadcast_to(np.sin(th), (m, k))], -1)
+    pos = np.dstack([np.repeat(ring[:, None], k, 1), np.zeros((m, k))]) + wire * nrm
+    I = np.arange(m * k).reshape(m, k); J = np.roll(I, -1, 0)
+    quad = np.stack([I, J, np.roll(J, -1, 1), np.roll(I, -1, 1)], -1).reshape(-1, 4)
+    tri = np.vstack([quad[:, [0, 1, 2]], quad[:, [0, 2, 3]]])
+    p, q = pos.reshape(-1, 3), nrm.reshape(-1, 3)
+    if (np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]]) * q[tri[:, 0]]).sum() < 0:
+        tri = tri[:, ::-1]
+    VV, NN, FF = [], [], []
+    for i, d in enumerate(at):
+        c = np.array([np.interp(d, s, path[:, 0]), np.interp(d, s, path[:, 1]), 0])
+        e = np.array([np.interp(d + 1, s, path[:, 0]), np.interp(d + 1, s, path[:, 1]), 0]) - \
+            np.array([np.interp(d - 1, s, path[:, 0]), np.interp(d - 1, s, path[:, 1]), 0])
+        e /= np.linalg.norm(e); side = np.array([e[1], -e[0], 0]); z = np.array([0, 0, 1.0])
+        M = np.stack([z, e, -side] if i % 2 == 0 else [side, e, z])  # строки: оси звена в мире
+        VV.append(p @ M + c); NN.append(q @ M); FF.append(tri + i * len(p))
+    return np.vstack(VV), np.vstack(NN), np.vstack(FF)
+
+for name in sys.argv[1:] or PIECES:
+    f, groups, rx = PIECES[name]
+    stl = f.endswith(".stl")
+    objs = [] if stl else list(r.File3dm.Read(SRC + f).Objects)
+    parts = {}
+    for mat, ids in groups.items():
+        if mat == "chain":
+            parts[mat] = list(chain())
+            continue
+        VV, NN, FF, n = [], [], [], 0
+        for i in ids:
+            V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry)
+            V = V + np.array(SHIFT.get((name, i), (0, 0, 0)))
+            VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
+        parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
+    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel")])
+    if "enamel" in parts:
+        V, N, F = parts["enamel"]
+        coated = trimesh.util.concatenate([solid, trimesh.Trimesh(V, F, process=False)])
+        # Слой эмали в файлах бывает вывернут: верна та сторона, с которой он открыт свету.
+        size = np.linalg.norm(np.ptp(V, axis=0))
+        if ao(V, -N, coated, size, 24).mean() > ao(V, N, coated, size, 24).mean():
+            print(name, "эмаль вывернута, исправляю")
+            N, F = -N, F[:, ::-1]
+        n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        bad = (n * N[F[:, 0]]).sum(1) < 0  # обход треугольника должен совпадать с нормалью
+        F[bad] = F[bad][:, ::-1]
+        parts["enamel"] = [V, N, F]
+    allv = np.vstack([p[0] for k, p in parts.items() if k != "chain"])  # центр вращения — изделие, а не цепь
+    lo, hi = allv.min(0), allv.max(0); c = (lo + hi) / 2; size = np.linalg.norm(hi - lo)
+    if name in ("choker",): size = 25
+    a = np.radians(rx); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    sc = trimesh.Scene()
+    for mat, (V, N, F) in parts.items():
+        m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
+        if mat != "gem":
+            light, pit = ao(V, N, coated if mat == "enamel" else solid, size, near=size * 0.04)
+            k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))
+            col = np.c_[k, g, k * 0, np.full(len(k), 255)].astype(np.uint8)  # R — затенение, G — впадины
+            m.visual = TextureVisuals(material=PBRMaterial(name=mat, metallicFactor=1.0, roughnessFactor=0.1))
+            m.visual.vertex_attributes["color"] = col
+        else:
+            m.visual = TextureVisuals(material=PBRMaterial(name=mat))
+        sc.add_geometry(m, node_name=mat, geom_name=mat)
+    sc.export(OUT + name + ".glb", include_normals=True)
+    print(name, (hi - lo).round(1), {k: len(p[2]) for k, p in parts.items()}, flush=True)
