@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
+import { preload } from "react-dom";
 import { JewelryPage, modelUrls } from "@/features/jewelry";
 
 const mono = Geist_Mono({
@@ -17,9 +18,12 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
+  const models = modelUrls();
+  /* Первое изделие качаем вместе со страницей, не дожидаясь движка. */
+  preload(Object.values(models)[0], { as: "fetch", crossOrigin: "anonymous", fetchPriority: "high" });
   return (
     <div className={mono.variable}>
-      <JewelryPage models={modelUrls()} />
+      <JewelryPage models={models} />
     </div>
   );
 }

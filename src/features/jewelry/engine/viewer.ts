@@ -15,11 +15,11 @@ const IDLE_DELAY = 1800; // мс после жеста
 const STORE = "jewelry-models";
 
 /** Модель из постоянного кеша браузера, а если её там нет — из сети. Адрес меняется вместе с файлом. */
-async function fetchModel(url: string): Promise<ArrayBuffer> {
+async function fetchModel(url: string, priority: RequestPriority): Promise<ArrayBuffer> {
   const store = await globalThis.caches?.open(STORE).catch(() => undefined);
   const kept = await store?.match(url).catch(() => undefined);
   if (kept) return kept.arrayBuffer();
-  const response = await fetch(url);
+  const response = await fetch(url, { priority });
   if (!response.ok) throw new Error(`${response.status} ${url}`);
   await store?.put(url, response.clone()).catch(() => undefined);
   return response.arrayBuffer();
@@ -86,6 +86,7 @@ export class JewelryViewer {
   private studio: Studio;
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Promise<Loaded>>();
+  private wanted: Promise<Loaded> | null = null;
   private files = new Map<string, Promise<ArrayBuffer>>();
   private finishes = new Map<FinishId, THREE.Material>();
   private current: Loaded | null = null;
@@ -137,7 +138,8 @@ export class JewelryViewer {
 
   async setPiece(url: string, pose: PiecePose, seats?: number[][]): Promise<void> {
     const request = ++this.request;
-    const next = await this.load(url, seats);
+    this.wanted = this.load(url, seats);
+    const next = await this.wanted;
     if (this.disposed || request !== this.request) return;
     if (this.current) this.scene.remove(this.current.group);
     this.current = next;
@@ -155,26 +157,23 @@ export class JewelryViewer {
 
   /** Пока человек смотрит первое изделие, скачиваем и разбираем остальные: дальше они открываются сразу. */
   async preload(models: { url: string; seats?: number[][] }[]): Promise<void> {
-    const file = async (queue: typeof models) => {
-      for (let next = queue.shift(); next && !this.disposed; next = queue.shift()) await this.file(next.url).catch(() => undefined);
-    };
-    const queue = models.filter(({ url }) => !this.cache.has(url));
-    const downloads = Promise.all([file(queue), file(queue), file(queue)]);
+    /* По одной: выбранное изделие не должно делить канал с целой очередью. */
     for (const { url, seats } of models) {
       if (this.disposed) return;
+      if (!this.cache.has(url)) await this.file(url, "low").catch(() => undefined);
+      await this.wanted?.catch(() => undefined);
       await idle();
       const loaded = await this.load(url, seats).catch(() => undefined);
       if (this.disposed || !loaded) continue;
       for (const gem of loaded.gems) await this.renderer.compileAsync(gem, this.camera, this.scene);
     }
-    await downloads;
     await forgetOld(models.map(({ url }) => url)).catch(() => undefined);
   }
 
-  private file(url: string): Promise<ArrayBuffer> {
+  private file(url: string, priority: RequestPriority = "high"): Promise<ArrayBuffer> {
     let file = this.files.get(url);
     if (!file) {
-      file = fetchModel(url);
+      file = fetchModel(url, priority);
       file.catch(() => this.files.delete(url));
       this.files.set(url, file);
     }
