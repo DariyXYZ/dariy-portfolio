@@ -4,6 +4,7 @@ import type { EnamelColor, EnamelId, FinishId, StoneId } from "../types";
 export const STONES: Record<StoneId, { ior: number; dispersion: number; absorb: [number, number, number] }> = {
   clear: { ior: 2.2, dispersion: 0.045, absorb: [0.004, 0.002, 0] },
   garnet: { ior: 1.78, dispersion: 0.02, absorb: [0.05, 0.62, 0.5] },
+  topaz: { ior: 1.62, dispersion: 0.016, absorb: [0.2, 0.045, 0.014] },
   peridot: { ior: 1.67, dispersion: 0.02, absorb: [0.17, 0.035, 0.42] },
 };
 

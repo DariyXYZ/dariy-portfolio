@@ -1,7 +1,7 @@
 export type FinishId = "silver" | "gold" | "black" | "wax" | "zebra";
 export type EnamelColor = "burgundy" | "navy" | "brown" | "white" | "grey";
 export type EnamelId = EnamelColor | "none";
-export type StoneId = "clear" | "garnet" | "peridot";
+export type StoneId = "clear" | "garnet" | "peridot" | "topaz";
 
 export type Lang = "en" | "ru";
 /** Одна надпись на двух языках страницы. */
@@ -23,12 +23,16 @@ export type Client = {
   linkLabel?: string;
 };
 
+export type Look = { finish: FinishId; enamel: EnamelColor; stone: StoneId };
+
 export type Piece = {
   /** Он же якорь ссылки: /jewelry/#signet */
   id: string;
   client: ClientId;
   name: Text;
   pose: PiecePose;
+  /** Каким изделие показать, пока человек сам ничего не выбрал. */
+  look?: Partial<Look>;
   hasStone: boolean;
   /** Россыпь одинаковых камней: центр рундиста и направление площадки, [x, y, z, nx, ny, nz]. */
   seats?: number[][];

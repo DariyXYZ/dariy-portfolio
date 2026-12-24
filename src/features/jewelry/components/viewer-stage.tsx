@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
 import { clients, enamels, finishes, pieces, stones } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
-import type { EnamelColor, FinishId, Lang, StoneId, Text } from "../types";
+import type { Lang, Look, Text } from "../types";
 import styles from "./jewelry.module.css";
 
 const groups = clients
   .map((client) => ({ client, items: pieces.filter((p) => p.client === client.id) }))
   .filter((g) => g.items.length > 0);
+
+const plain: Look = { finish: "silver", enamel: "burgundy", stone: "clear" };
 
 const coating: { id: "off" | "on"; label: Text }[] = [
   { id: "off", label: copy.coatingOff },
@@ -27,13 +29,13 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const index = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
   const [activeId, setActiveId] = useState(pieces[0].id);
-  const [finish, setFinish] = useState<FinishId>("silver");
   const [coated, setCoated] = useState(true);
-  const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
-  const [stone, setStone] = useState<StoneId>("clear");
+  const [picked, setPicked] = useState<Partial<Look>>({});
   const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
   const [shown, setShown] = useState<string | null>(null);
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
+  /* Выбор человека важнее вида, заданного изделию. */
+  const { finish, enamel, stone }: Look = { ...plain, ...piece.look, ...picked };
 
   useEffect(() => {
     let cancelled = false;
@@ -173,11 +175,11 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
               disabled={!cast}
               onSelect={(id) => setCoated(id === "on")}
             />
-            <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
+            <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={(id) => setPicked({ ...picked, enamel: id })} />
           </>
         )}
-        {piece.hasStone && <Options lang={lang} label={copy.stone} options={stones} value={stone} disabled={!cast} onSelect={setStone} />}
-        <Options lang={lang} label={copy.material} options={finishes} value={finish} onSelect={setFinish} />
+        {piece.hasStone && <Options lang={lang} label={copy.stone} options={stones} value={stone} disabled={!cast} onSelect={(id) => setPicked({ ...picked, stone: id })} />}
+        <Options lang={lang} label={copy.material} options={finishes} value={finish} onSelect={(id) => setPicked({ ...picked, finish: id })} />
       </div>
     </div>
   );

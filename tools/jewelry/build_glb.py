@@ -15,10 +15,11 @@ SIZES = ("ring - size chart 2.3dm", [94, 126, 142, 156, 173, 35])  # печат�
 # имя: файл, {материал: номера объектов}, поворот в градусах вокруг X (модель лицом к +Z)
 PIECES = {
     "signet": ("ring - no logo - 14.4.3dm", {"metal": [25], "gem": [0], "enamel": [4]}, -90),
+    "bonbon": ("Правки 10 06 2026.3dm", {"metal": [348], "gem": [350], "enamel": [351]}, -90),
     "pendant": ("pendant - final.3dm", {"metal": [58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
     "choker": ("pendant - final.3dm", {"metal": [55, 58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
     "rave-pendant": ("kchnrave - итог.stl", {"metal": [0], "chain": "loop"}, 0),
-    "cuff-slim": ("Итог 24.03.3dm", {"metal": [6]}, 0),
+    "cuff-slim": ("cuffs - 19.05.3dm", {"metal": [8]}, 0),
     "cuff-bold": ("Итог 24.03.3dm", {"metal": [5]}, 0),
     "cuff-pave": ("Итог 24.03.3dm", {"metal": [7], "gem": "seats"}, 0),
     "studs": ("studs - final.3dm", {"metal": [7, 9, 10, 11, 12], "gem": [8], "enamel": [13]}, 0),

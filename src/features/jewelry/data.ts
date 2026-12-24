@@ -7,7 +7,7 @@ export const clients: Client[] = [
     id: "copine",
     name: "Copine Jewelry",
     role: { en: "Brand", ru: "Бренд" },
-    work: { en: "Seven pieces. An enamel signet in six sizes", ru: "Семь изделий. Печатка под эмаль в шести размерах" },
+    work: { en: "Eight pieces. An enamel signet in six sizes", ru: "Восемь изделий. Печатка под эмаль в шести размерах" },
     href: "https://copinejewelry.com/",
     linkLabel: "copinejewelry.com",
   },
@@ -35,6 +35,18 @@ export const pieces: Piece[] = [
     size: [19.8, 10.2, 22.5],
     weight: 8.0,
     note: { en: "Stone 8 × 6 mm, enamel 0.2 mm", ru: "Камень 8 × 6 мм, эмаль 0,2 мм" },
+  },
+  {
+    id: "bonbon",
+    client: "copine",
+    name: { en: "Bonbon ring", ru: "Кольцо Bonbon" },
+    pose: { rotation: [0.75, -0.6, 0], fit: 0.92 },
+    look: { finish: "gold", enamel: "brown", stone: "topaz" },
+    hasStone: true,
+    hasEnamel: true,
+    size: [19.4, 10.5, 22.8],
+    weight: 4.7,
+    note: { en: "Stone 7 × 5 mm, size 45", ru: "Камень 7 × 5 мм, размер 45" },
   },
   {
     id: "pendant",
@@ -76,8 +88,8 @@ export const pieces: Piece[] = [
     pose: { rotation: [-0.6, 0.55, 0], fit: 0.85 },
     hasStone: false,
     hasEnamel: false,
-    size: [19.2, 18.5, 3.2],
-    weight: 3.7,
+    size: [19.6, 19.0, 3.6],
+    weight: 4.7,
     note: { en: "Plain", ru: "Гладкая" },
   },
   {
@@ -129,6 +141,7 @@ export const stones: { id: StoneId; label: Text }[] = [
   { id: "clear", label: { en: "White", ru: "Белый" } },
   { id: "garnet", label: { en: "Garnet", ru: "Гранат" } },
   { id: "peridot", label: { en: "Peridot", ru: "Хризолит" } },
+  { id: "topaz", label: { en: "Topaz", ru: "Топаз" } },
 ];
 
 /** Палитра колец Bonbon Pinky на copinejewelry.com: Burgundy, Navy, Brown, White, Blue Grey. */
