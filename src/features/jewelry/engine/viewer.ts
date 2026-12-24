@@ -272,7 +272,7 @@ export class JewelryViewer {
   private applyFinish(): void {
     if (!this.current) return;
     let material = this.finishes.get(this.finish);
-    if (!material) this.finishes.set(this.finish, (material = createFinish(this.finish)));
+    if (!material) this.finishes.set(this.finish, (material = createFinish(this.finish, this.studio.gold)));
     this.current.metal.forEach((m) => (m.material = material));
     const cast = this.finish !== "wax" && this.finish !== "zebra";
     this.current.chain.forEach((m) => {

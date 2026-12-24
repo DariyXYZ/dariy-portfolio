@@ -41,12 +41,15 @@ function createOxidized(): THREE.MeshPhysicalMaterial {
   return material;
 }
 
-export function createFinish(id: FinishId): THREE.Material {
+/** goldLight — своя карта отражений золота, остальные материалы берут общую из сцены. */
+export function createFinish(id: FinishId, goldLight: THREE.Texture): THREE.Material {
   switch (id) {
     case "silver":
       return new THREE.MeshPhysicalMaterial({ color: 0xf6f4f0, metalness: 1, roughness: 0.07, vertexColors: true });
     case "gold":
-      return new THREE.MeshPhysicalMaterial({ color: 0xf6cd88, metalness: 1, roughness: 0.09, vertexColors: true });
+      return new THREE.MeshPhysicalMaterial({
+        color: 0xffd47c, metalness: 1, roughness: 0.06, vertexColors: true, envMap: goldLight,
+      });
     case "black":
       return createOxidized();
     case "wax":
