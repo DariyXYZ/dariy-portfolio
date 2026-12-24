@@ -11,10 +11,10 @@ from trimesh.visual import TextureVisuals
 # Папки с исходными .3dm и для готовых .glb: переменные окружения JEWELRY_SRC и JEWELRY_OUT.
 SRC = os.path.join(os.environ.get("JEWELRY_SRC", os.path.expanduser("~/Downloads")), "")
 OUT = os.path.join(os.environ.get("JEWELRY_OUT", "."), "")
+SIZES = ("ring - size chart 2.3dm", [94, 126, 142, 156, 173, 35])  # печатка, размеры 45–58: python build_glb.py sizes
 # имя: файл, {материал: номера объектов}, поворот в градусах вокруг X (модель лицом к +Z)
 PIECES = {
     "signet": ("ring - no logo - 14.4.3dm", {"metal": [25], "gem": [0], "enamel": [4]}, -90),
-    "signet-sizes": ("ring - size chart 2.3dm", {"metal": [94, 126, 142, 156, 173, 35], "setting": [55, 110, 127, 143, 157, 18]}, -90),
     "pendant": ("pendant - final.3dm", {"metal": [58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
     "choker": ("pendant - final.3dm", {"metal": [55, 58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
     "rave-pendant": ("kchnrave - итог.stl", {"metal": [0], "chain": "loop"}, 0),
@@ -23,7 +23,6 @@ PIECES = {
     "cuff-pave": ("Итог 24.03.3dm", {"metal": [7], "gem": "seats"}, 0),
     "studs": ("studs - final.3dm", {"metal": [7, 9, 10, 11, 12], "gem": [8], "enamel": [13]}, 0),
 }
-SHIFT = {("signet-sizes", 55): (69.8, 0, 0)}  # каст лежит у соседнего кольца
 
 
 def crease_normals(m, crease=35):
@@ -171,11 +170,38 @@ def seats(V, F, r_hole=0.343, up=0.813):
     return np.array(out)
 
 
-for name in sys.argv[1:] or PIECES:
-    f, groups, rx = PIECES[name]
+def sized(k):
+    """Печатка размера k: металл из размерной сетки, камень из signet, эмаль — слой 0,2 мм поверх металла."""
+    V, N, F = brep(list(r.File3dm.Read(SRC + SIZES[0]).Objects)[SIZES[1][k]].Geometry)
+    ref = list(r.File3dm.Read(SRC + PIECES["signet"][0]).Objects)
+    gem, body = brep(ref[0].Geometry), brep(ref[25].Geometry)[0]
+    seat = lambda P: np.array([(P[:, 0].min() + P[:, 0].max()) / 2, 0, P[:, 2].max()])
+    at = seat(V)
+    EV, EN, EF = crease_normals(trimesh.Trimesh(V, F, process=True), 60)
+    for _ in range(4):  # у площадки сетку мельчим, чтобы край эмали вокруг камня был ровным
+        T = EV[EF]
+        c = np.linalg.norm((T.mean(1) - at) / [4.7, 3.7, 1.2], axis=1)
+        edge = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1)
+        near = np.where((c < 1.35) & (edge > 0.08))[0]
+        if not len(near):
+            break
+        EV, EF, more = trimesh.remesh.subdivide(EV, EF, face_index=near, vertex_attributes={"n": EN})
+        EN = more["n"] / np.linalg.norm(more["n"], axis=1)[:, None]
+    d = (EV - at) / [4.55, 3.55, 1]
+    inside = (np.hypot(d[:, 0], d[:, 1]) < 1) & (d[:, 2] > -1.2)
+    EV = EV + EN * np.where(inside, -0.15, 0.19)[:, None]
+    return {"metal": [V, N, F], "gem": [gem[0] - seat(body) + at, gem[1], gem[2]], "enamel": [EV, EN, EF]}
+
+
+names = sys.argv[1:] or list(PIECES)
+if "sizes" in names:
+    names = [n for n in names if n != "sizes"] + [f"size-{k}" for k in range(6)]
+
+for name in names:
+    f, groups, rx = PIECES.get(name, ("", {}, -90))
     stl = f.endswith(".stl")
-    objs = [] if stl else list(r.File3dm.Read(SRC + f).Objects)
-    parts = {}
+    objs = [] if stl or not f else list(r.File3dm.Read(SRC + f).Objects)
+    parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
         if mat == "chain":
             parts[mat] = list(chain())
@@ -185,7 +211,6 @@ for name in sys.argv[1:] or PIECES:
         VV, NN, FF, n = [], [], [], 0
         for i in ids:
             V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry)
-            V = V + np.array(SHIFT.get((name, i), (0, 0, 0)))
             VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
         parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
     solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel")])

@@ -12,6 +12,29 @@ const FOV = 22;
 const IDLE_SPEED = 0.22; // рад/с
 const IDLE_DELAY = 1800; // мс после жеста
 
+const STORE = "jewelry-models";
+
+/** Модель из постоянного кеша браузера, а если её там нет — из сети. Адрес меняется вместе с файлом. */
+async function fetchModel(url: string): Promise<ArrayBuffer> {
+  const store = await globalThis.caches?.open(STORE).catch(() => undefined);
+  const kept = await store?.match(url).catch(() => undefined);
+  if (kept) return kept.arrayBuffer();
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  await store?.put(url, response.clone()).catch(() => undefined);
+  return response.arrayBuffer();
+}
+
+/** Прежние версии моделей из кеша убираем. */
+async function forgetOld(urls: string[]): Promise<void> {
+  const store = await globalThis.caches?.open(STORE);
+  const keep = new Set(urls.map((url) => new URL(url, location.href).href));
+  for (const request of (await store?.keys()) ?? []) if (!keep.has(request.url)) await store?.delete(request);
+}
+
+const idle = () =>
+  new Promise<void>((done) => ("requestIdleCallback" in window ? requestIdleCallback(() => done(), { timeout: 1500 }) : setTimeout(done, 200)));
+
 /** Ставит один и тот же камень во все гнёзда: рундист в центр гнезда, площадка наружу. */
 function scatter(geometry: THREE.BufferGeometry, seats: number[][]): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(geometry, undefined, seats.length);
@@ -63,6 +86,7 @@ export class JewelryViewer {
   private studio: Studio;
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Promise<Loaded>>();
+  private files = new Map<string, Promise<ArrayBuffer>>();
   private finishes = new Map<FinishId, THREE.Material>();
   private current: Loaded | null = null;
   private pose: PiecePose = { rotation: [0, 0, 0], fit: 1 };
@@ -129,6 +153,34 @@ export class JewelryViewer {
     this.wake();
   }
 
+  /** Пока человек смотрит первое изделие, скачиваем и разбираем остальные: дальше они открываются сразу. */
+  async preload(models: { url: string; seats?: number[][] }[]): Promise<void> {
+    const file = async (queue: typeof models) => {
+      for (let next = queue.shift(); next && !this.disposed; next = queue.shift()) await this.file(next.url).catch(() => undefined);
+    };
+    const queue = models.filter(({ url }) => !this.cache.has(url));
+    const downloads = Promise.all([file(queue), file(queue), file(queue)]);
+    for (const { url, seats } of models) {
+      if (this.disposed) return;
+      await idle();
+      const loaded = await this.load(url, seats).catch(() => undefined);
+      if (this.disposed || !loaded) continue;
+      for (const gem of loaded.gems) await this.renderer.compileAsync(gem, this.camera, this.scene);
+    }
+    await downloads;
+    await forgetOld(models.map(({ url }) => url)).catch(() => undefined);
+  }
+
+  private file(url: string): Promise<ArrayBuffer> {
+    let file = this.files.get(url);
+    if (!file) {
+      file = fetchModel(url);
+      file.catch(() => this.files.delete(url));
+      this.files.set(url, file);
+    }
+    return file;
+  }
+
   setFinish(finish: FinishId): void {
     this.finish = finish;
     this.applyFinish();
@@ -189,7 +241,8 @@ export class JewelryViewer {
   private load(url: string, seats?: number[][]): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
-    const promise = this.loader.loadAsync(url).then((gltf) => {
+    const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then((gltf) => {
+      this.files.delete(url);
       gltf.scene.updateMatrixWorld(true);
       const group = new THREE.Group();
       const metal: THREE.Mesh[] = [];

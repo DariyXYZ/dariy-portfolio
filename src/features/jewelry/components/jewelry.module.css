@@ -19,6 +19,7 @@ body:has(.page) footer { display: none; }
   background: var(--bg);
   font: 400 12px/1.4 var(--font-jewelry), ui-monospace, Consolas, monospace;
 }
+.page[lang="en"] { --options: 258px; }
 .page :is(h1, h2, h3, p, ul, dl, dd, figure) { margin: 0; padding: 0; font: inherit; letter-spacing: 0; }
 .page ul { list-style: none; }
 
@@ -69,7 +70,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   pointer-events: none;
 }
 .top h1 span { display: block; color: var(--soft); }
-.top a { pointer-events: auto; margin: -5px -7px 0 0; }
+.menu { display: flex; gap: 14px; margin: -5px -7px 0 0; pointer-events: auto; }
+.langs { --hover: var(--other); display: flex; }
 
 .stage { position: absolute; inset: 0; }
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
@@ -77,9 +79,10 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .canvas:active { cursor: grabbing; }
 .status { position: absolute; inset: auto 0 50%; text-align: center; color: var(--soft); pointer-events: none; }
 
-.index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; gap: 14px; }
-.index p { color: var(--soft); }
-.index button { display: block; margin-left: -7px; }
+.index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; gap: 30px; }
+/* Заказчик стоит у края, его изделия сдвинуты вправо. */
+.index p { margin-bottom: 7px; color: var(--soft); }
+.index button { display: block; margin-left: 11px; padding-block: 3px; }
 
 .specs { position: absolute; right: var(--pad); top: 50%; width: calc(var(--options) - 14px); display: grid; gap: 14px; transform: translateY(-50%); pointer-events: none; }
 .specs dt { color: var(--soft); }
@@ -109,8 +112,17 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .details img,
 .make img { display: block; width: 100%; height: auto; }
 .details figcaption { padding: 8px 14px 0; }
+.casting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 20px; align-items: start; padding: 120px var(--pad) 0; }
+.about h2 { color: var(--soft); }
+.about p { max-width: 36ch; margin-top: 16px; }
+.about a { margin: 8px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
+.maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 20px; }
+.maps img { display: block; width: 100%; height: auto; }
+.maps figcaption { margin-top: 10px; }
 .make { padding: 120px var(--pad) 0; }
-.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
+.sizes figcaption { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; text-align: center; }
+.sizes small { display: block; font-size: inherit; color: var(--soft); }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 56px; }
 .ways p { max-width: 36ch; }
 
 .contact { display: flex; justify-content: space-between; padding: 160px calc(var(--pad) - 7px) var(--pad); }
@@ -122,10 +134,10 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .page { --pad: 16px; font-size: 13px; }
   /* Зона нажатия 40px, а чёрная плашка ниже: соседние ряды не слипаются. */
   .stage button,
-  .page .top a,
+  .page .top :is(a, button),
   .page .client a,
   .page .contact a { padding: 5px 6px; border-block: 6px solid transparent; background-clip: padding-box; }
-  .page .top a { margin: -11px -6px 0 0; }
+  .menu { gap: 8px; margin: -11px -6px 0 0; }
   .page .client a { margin: 0 0 0 -6px; }
 
   .hero { min-height: 520px; }
@@ -147,7 +159,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
     mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
   }
   .index > div { flex: none; white-space: nowrap; }
-  .index p { padding-left: 6px; }
+  .index p { margin: 0; padding-left: 6px; }
   .index button { display: inline-block; margin: 0; }
 
   .controls { right: 0; left: 0; bottom: calc(var(--pad) - 6px + env(safe-area-inset-bottom)); height: 160px; align-content: start; gap: 0; }
@@ -157,13 +169,18 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 
   .clients { padding-top: 72px; }
   .clients li,
+  .casting,
   .make { grid-template-columns: 1fr; }
   .client p { max-width: none; }
   .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 6px; }
   .details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 6px; padding-top: 88px; }
   .details figure:first-child { grid-column: 1 / -1; }
   .details figcaption { padding-inline: 10px; }
+  .casting { padding-top: 88px; }
+  .about p { max-width: 48ch; }
+  .maps { gap: 24px 12px; margin-top: 12px; }
   .make { padding-top: 88px; }
+  .ways { margin-top: 36px; }
   .ways { grid-template-columns: 1fr; gap: 12px; }
   .ways p { max-width: none; }
   .contact { padding: 96px calc(var(--pad) - 6px) calc(var(--pad) + env(safe-area-inset-bottom)); }

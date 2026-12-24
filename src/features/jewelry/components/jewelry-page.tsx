@@ -1,41 +1,55 @@
+"use client";
+
 import Image from "next/image";
 import { site } from "@/config/site";
-import { typo } from "@/lib/typo";
+import { castingCase, castings, copy, decimal, details, ringSizes, say, ways } from "../copy";
 import { clients, pieces } from "../data";
+import type { Lang } from "../types";
+import { useLang } from "../use-lang";
 import { ViewerStage } from "./viewer-stage";
 import styles from "./jewelry.module.css";
 
-const details = [
-  { src: "/jewelry/detail-stone.webp", alt: "Камень кулона в крапанах крупным планом", text: "Посадка камня и крапаны" },
-  { src: "/jewelry/detail-back.webp", alt: "Пуссета со стороны застёжки", text: "Застёжка пуссеты" },
-  { src: "/jewelry/detail-zebra.webp", alt: "Печатка с полосами проверки поверхности", text: "Проверка поверхности зеброй" },
+const langs: { id: Lang; label: string; name: string }[] = [
+  { id: "en", label: "EN", name: "English" },
+  { id: "ru", label: "RU", name: "Русский" },
 ];
 
-export function JewelryPage() {
+export function JewelryPage({ models }: { models: Record<string, string> }) {
+  const [lang, setLang] = useLang();
+
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={lang}>
       <section className={styles.hero}>
         <div className={styles.top}>
           <h1>
-            {site.name}
-            <span>{typo("3D-модели украшений")}</span>
+            {say(copy.author, lang)}
+            <span>{say(copy.title, lang)}</span>
           </h1>
-          <a href={site.telegram} target="_blank" rel="noreferrer">
-            Написать
-          </a>
+          <div className={styles.menu}>
+            <div className={styles.langs} role="group" aria-label={say(copy.language, lang)}>
+              {langs.map(({ id, label, name }) => (
+                <button key={id} type="button" lang={id} aria-label={name} aria-pressed={id === lang} onClick={() => setLang(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <a href={site.telegram} target="_blank" rel="noreferrer">
+              {say(copy.contact, lang)}
+            </a>
+          </div>
         </div>
-        <ViewerStage />
+        <ViewerStage lang={lang} models={models} />
       </section>
 
       <section className={styles.clients} aria-labelledby="clients">
-        <h2 id="clients">С кем работал и что в работе</h2>
+        <h2 id="clients">{say(copy.clients, lang)}</h2>
         <ul>
           {clients.map((client) => (
             <li key={client.id}>
               <div className={styles.client}>
                 <h3>{client.name}</h3>
-                <p>{client.role}</p>
-                <p>{typo(client.work)}</p>
+                <p>{say(client.role, lang)}</p>
+                <p>{say(client.work, lang)}</p>
                 {client.href && (
                   <a href={client.href} target="_blank" rel="noreferrer">
                     {client.linkLabel}
@@ -48,7 +62,7 @@ export function JewelryPage() {
                   .map((p) => (
                     <a key={p.id} href={"#" + p.id}>
                       <Image src={`/jewelry/thumbs/${p.id}.webp`} alt="" width={480} height={480} />
-                      {p.name}
+                      {say(p.name, lang)}
                     </a>
                   ))}
               </div>
@@ -57,28 +71,56 @@ export function JewelryPage() {
         </ul>
       </section>
 
-      <section className={styles.details} aria-label="Детали моделей">
-        {details.map((d) => (
-          <figure key={d.src}>
-            <Image src={d.src} alt={d.alt} width={1000} height={1250} />
-            <figcaption>{d.text}</figcaption>
+      <section className={styles.details} aria-label={say(copy.details, lang)}>
+        {details.map(({ src, text }) => (
+          <figure key={src}>
+            <Image src={src} alt="" width={1000} height={1250} />
+            <figcaption>{say(text, lang)}</figcaption>
           </figure>
         ))}
       </section>
 
+      <section className={styles.casting} aria-labelledby="casting">
+        <div className={styles.about}>
+          <h2 id="casting">{say(copy.casting, lang)}</h2>
+          <p>{say(copy.castingText, lang)}</p>
+          <a href={castingCase} target="_blank" rel="noreferrer">
+            {say(copy.castingLink, lang)}
+          </a>
+        </div>
+        <div className={styles.maps}>
+          {castings.map(({ src, text }) => (
+            <figure key={src}>
+              <Image src={src} alt="" width={1200} height={750} />
+              <figcaption>{say(text, lang)}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
       <section className={styles.make} aria-labelledby="make">
-        <h2 id="make">Производство</h2>
+        <h2 id="make">{say(copy.production, lang)}</h2>
         <div>
-          <Image src="/jewelry/signet-sizes.webp" alt="Шесть печаток от меньшего размера к большему" width={2000} height={480} />
+          <figure className={styles.sizes}>
+            <Image src="/jewelry/signet-sizes.webp" alt={say(copy.sizes, lang)} width={2400} height={460} />
+            <figcaption>
+              {ringSizes.map(([size, diameter]) => (
+                <span key={size}>
+                  {size}
+                  <small>⌀ {decimal(diameter, lang)}</small>
+                </span>
+              ))}
+            </figcaption>
+          </figure>
           <div className={styles.ways}>
-            <p>{typo("Моделирую в Rhino. Отдаю .3dm и .stl, при необходимости весь размерный ряд.")}</p>
-            <p>{typo("Есть производство: подключусь к вашим мастерам и подготовлю модель под их требования.")}</p>
-            <p>{typo("Нет производства: подключу своё, от эскиза до готового изделия.")}</p>
+            {ways.map((way) => (
+              <p key={way.en}>{say(way, lang)}</p>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className={styles.contact} aria-label="Контакты">
+      <section className={styles.contact} aria-label={say(copy.contact, lang)}>
         <a href={site.telegram} target="_blank" rel="noreferrer">
           Telegram
         </a>

@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { typo } from "@/lib/typo";
 import type { JewelryViewer } from "../engine/viewer";
 import { clients, enamels, finishes, pieces, stones } from "../data";
-import type { EnamelColor, FinishId, StoneId } from "../types";
+import { copy, pieceSize, pieceWeight, say } from "../copy";
+import type { EnamelColor, FinishId, Lang, StoneId, Text } from "../types";
 import styles from "./jewelry.module.css";
 
 const groups = clients
   .map((client) => ({ client, items: pieces.filter((p) => p.client === client.id) }))
   .filter((g) => g.items.length > 0);
 
-const coating: { id: "off" | "on"; label: string }[] = [
-  { id: "off", label: "Без эмали" },
-  { id: "on", label: "С эмалью" },
+const coating: { id: "off" | "on"; label: Text }[] = [
+  { id: "off", label: copy.coatingOff },
+  { id: "on", label: copy.coatingOn },
 ];
 
 /** #signet открывает изделие, #copine — первое изделие заказчика. */
@@ -22,7 +22,7 @@ function pieceFromHash(): string | undefined {
   return pieces.find((p) => p.id === hash || p.client === hash)?.id;
 }
 
-export function ViewerStage() {
+export function ViewerStage({ lang, models }: { lang: Lang; models: Record<string, string> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const index = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
@@ -68,13 +68,21 @@ export function ViewerStage() {
     if (engine !== "ready") return;
     let cancelled = false;
     viewer.current
-      ?.setPiece(piece.model, piece.pose, piece.seats)
+      ?.setPiece(models[piece.id], piece.pose, piece.seats)
       .then(() => !cancelled && setShown(piece.id))
       .catch(() => !cancelled && setEngine("failed"));
     return () => {
       cancelled = true;
     };
-  }, [engine, piece]);
+  }, [engine, models, piece]);
+
+  /* Первое изделие показано: остальные грузим в фоне, если человек не просил беречь трафик. */
+  const warm = shown !== null;
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (!warm || connection?.saveData) return;
+    void viewer.current?.preload(pieces.map(({ id, seats }) => ({ url: models[id], seats })));
+  }, [warm, models]);
 
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
   useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
@@ -87,10 +95,12 @@ export function ViewerStage() {
     if (!list || !button || list.scrollWidth <= list.clientWidth) return;
     const shift = button.getBoundingClientRect().left - list.getBoundingClientRect().left;
     list.scrollTo({ left: list.scrollLeft + shift - (list.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
-  }, [activeId]);
+  }, [activeId, lang]);
 
+  /* Каждое изделие сначала показываем с эмалью. */
   const select = (id: string) => {
     setActiveId(id);
+    setCoated(true);
     history.replaceState(history.state, "", "#" + id);
   };
 
@@ -110,10 +120,10 @@ export function ViewerStage() {
   /* В воске и на проверке поверхности изделие показано до закрепки и эмали: их ряды бледнеют, но остаются на месте. */
   const cast = finish !== "wax" && finish !== "zebra";
   const specs = [
-    ["Габарит", piece.size],
-    ["Серебро 925", piece.weight],
-    ["Модель", piece.note],
-  ].filter((row): row is [string, string] => Boolean(row[1]));
+    [copy.size, pieceSize(piece, lang)],
+    [copy.weight, pieceWeight(piece, lang)],
+    [copy.model, say(piece.note, lang)],
+  ] as const;
 
   return (
     <div className={styles.stage}>
@@ -123,11 +133,11 @@ export function ViewerStage() {
         data-shown={shown ?? undefined}
         tabIndex={0}
         role="img"
-        aria-label={`${piece.name}: 3D-модель. Крутите мышью, пальцем или стрелками`}
+        aria-label={`${say(piece.name, lang)}: ${say(copy.turn, lang)}`}
         onKeyDown={onKeyDown}
       />
       <p className={styles.status} role="status">
-        {engine === "failed" ? "3D не запустилось в этом браузере" : shown !== piece.id ? "Загружаю модель" : ""}
+        {engine === "failed" ? say(copy.failed, lang) : shown !== piece.id ? say(copy.loading, lang) : ""}
       </p>
 
       <div ref={index} className={styles.index}>
@@ -136,7 +146,7 @@ export function ViewerStage() {
             <p>{client.name}</p>
             {items.map((item) => (
               <button key={item.id} type="button" aria-pressed={item.id === piece.id} onClick={() => select(item.id)}>
-                {item.name}
+                {say(item.name, lang)}
               </button>
             ))}
           </div>
@@ -145,9 +155,9 @@ export function ViewerStage() {
 
       <dl className={styles.specs}>
         {specs.map(([term, value]) => (
-          <div key={term}>
-            <dt>{term}</dt>
-            <dd>{typo(value)}</dd>
+          <div key={term.en}>
+            <dt>{say(term, lang)}</dt>
+            <dd>{value}</dd>
           </div>
         ))}
       </dl>
@@ -156,34 +166,36 @@ export function ViewerStage() {
         {piece.hasEnamel && (
           <>
             <Options
-              label="Эмаль"
+              lang={lang}
+              label={copy.enamel}
               options={coating}
               value={coated ? "on" : "off"}
               disabled={!cast}
               onSelect={(id) => setCoated(id === "on")}
             />
-            <Options label="Цвет" options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
+            <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
           </>
         )}
-        {piece.hasStone && <Options label="Камень" options={stones} value={stone} disabled={!cast} onSelect={setStone} />}
-        <Options label="Материал" options={finishes} value={finish} onSelect={setFinish} />
+        {piece.hasStone && <Options lang={lang} label={copy.stone} options={stones} value={stone} disabled={!cast} onSelect={setStone} />}
+        <Options lang={lang} label={copy.material} options={finishes} value={finish} onSelect={setFinish} />
       </div>
     </div>
   );
 }
 
 type OptionsProps<T extends string> = {
-  label: string;
-  options: { id: T; label: string }[];
+  lang: Lang;
+  label: Text;
+  options: { id: T; label: Text }[];
   value: T;
   disabled?: boolean;
   onSelect: (id: T) => void;
 };
 
-function Options<T extends string>({ label, options, value, disabled = false, onSelect }: OptionsProps<T>) {
+function Options<T extends string>({ lang, label, options, value, disabled = false, onSelect }: OptionsProps<T>) {
   return (
-    <div role="group" aria-label={label} data-off={disabled || undefined}>
-      <span aria-hidden="true">{label}</span>
+    <div role="group" aria-label={say(label, lang)} data-off={disabled || undefined}>
+      <span aria-hidden="true">{say(label, lang)}</span>
       {options.map((option) => (
         <button
           key={option.id}
@@ -192,7 +204,7 @@ function Options<T extends string>({ label, options, value, disabled = false, on
           disabled={disabled}
           onClick={() => onSelect(option.id)}
         >
-          {option.label}
+          {say(option.label, lang)}
         </button>
       ))}
     </div>

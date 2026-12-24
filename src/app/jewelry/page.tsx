@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
-import { JewelryPage } from "@/features/jewelry";
+import { JewelryPage, modelUrls } from "@/features/jewelry";
 
 const mono = Geist_Mono({
   subsets: ["latin", "cyrillic"],
@@ -10,8 +10,8 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "3D-модели украшений",
-  description: "Моделирую кольца, кулоны и серьги под производство.",
+  title: "Dariy Nazarov: jewelry 3D models",
+  description: "Rings, pendants and earrings modelled for production.",
   /** Ссылку даём сами, в поиск страницу не отдаём. */
   robots: { index: false, follow: false },
 };
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <div className={mono.variable}>
-      <JewelryPage />
+      <JewelryPage models={modelUrls()} />
     </div>
   );
 }

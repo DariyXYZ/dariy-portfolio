@@ -3,6 +3,10 @@ export type EnamelColor = "burgundy" | "navy" | "brown" | "white" | "grey";
 export type EnamelId = EnamelColor | "none";
 export type StoneId = "clear" | "garnet" | "peridot";
 
+export type Lang = "en" | "ru";
+/** Одна надпись на двух языках страницы. */
+export type Text = Record<Lang, string>;
+
 /** rotation — углы Эйлера в радианах, fit — масштаб: 1 вписывает изделие целиком. */
 export type PiecePose = { rotation: [number, number, number]; fit: number };
 
@@ -12,9 +16,9 @@ export type Client = {
   id: ClientId;
   name: string;
   /** Кем был заказчик: бренд, мерч, свой проект, концепт. */
-  role: string;
+  role: Text;
   /** Что сделано, одной фразой. */
-  work: string;
+  work: Text;
   href?: string;
   linkLabel?: string;
 };
@@ -23,14 +27,17 @@ export type Piece = {
   /** Он же якорь ссылки: /jewelry/#signet */
   id: string;
   client: ClientId;
-  name: string;
-  model: string;
+  name: Text;
   pose: PiecePose;
   hasStone: boolean;
   /** Россыпь одинаковых камней: центр рундиста и направление площадки, [x, y, z, nx, ny, nz]. */
   seats?: number[][];
   hasEnamel: boolean;
-  size?: string;
-  weight?: string;
-  note: string;
+  /** Габарит, мм. */
+  size: number[];
+  /** Вес в серебре 925 без камней, г. */
+  weight: number;
+  /** Вес приблизительный: сетка модели не замкнута. */
+  approx?: boolean;
+  note: Text;
 };
