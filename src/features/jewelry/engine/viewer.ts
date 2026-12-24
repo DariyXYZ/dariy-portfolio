@@ -12,6 +12,18 @@ const FOV = 22;
 const IDLE_SPEED = 0.22; // рад/с
 const IDLE_DELAY = 1800; // мс после жеста
 
+/** Ставит один и тот же камень во все гнёзда: рундист в центр гнезда, площадка наружу. */
+function scatter(geometry: THREE.BufferGeometry, seats: number[][]): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(geometry, undefined, seats.length);
+  const up = new THREE.Vector3(0, 0, 1);
+  const one = new THREE.Vector3(1, 1, 1);
+  seats.forEach(([x, y, z, nx, ny, nz], i) => {
+    const turn = new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(nx, ny, nz).normalize());
+    mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), turn, one));
+  });
+  return mesh;
+}
+
 /** gltfpack хранит числа сжато: разворачиваем в float и сразу применяем матрицу узла. */
 function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
   const source = mesh.geometry;
@@ -99,9 +111,9 @@ export class JewelryViewer {
     this.resize();
   }
 
-  async setPiece(url: string, pose: PiecePose): Promise<void> {
+  async setPiece(url: string, pose: PiecePose, seats?: number[][]): Promise<void> {
     const request = ++this.request;
-    const next = await this.load(url);
+    const next = await this.load(url, seats);
     if (this.disposed || request !== this.request) return;
     if (this.current) this.scene.remove(this.current.group);
     this.current = next;
@@ -165,7 +177,7 @@ export class JewelryViewer {
     this.cache.forEach((promise) =>
       promise.then(({ metal, gems, enamel, chain }) => {
         [...metal, ...enamel, ...chain].forEach((m) => m.geometry.dispose());
-        gems.forEach((m) => { m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+        gems.forEach((m) => { if (m instanceof THREE.InstancedMesh) m.dispose(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
       }).catch(() => undefined),
     );
     this.finishes.forEach((m) => m.dispose());
@@ -174,7 +186,7 @@ export class JewelryViewer {
     this.renderer.dispose();
   }
 
-  private load(url: string): Promise<Loaded> {
+  private load(url: string, seats?: number[][]): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.loader.loadAsync(url).then((gltf) => {
@@ -188,7 +200,7 @@ export class JewelryViewer {
         if (!(node instanceof THREE.Mesh)) return;
         const kind = (node.material as THREE.Material).name;
         const geometry = bake(node);
-        const mesh = new THREE.Mesh(geometry);
+        const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
         ({ gem: gems, enamel, chain }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
@@ -223,7 +235,8 @@ export class JewelryViewer {
       const u = (m.material as THREE.ShaderMaterial).uniforms;
       u.uIor.value = ior;
       u.uDispersion.value = dispersion;
-      u.uAbsorb.value.set(...absorb);
+      /* В мелком камне луч проходит меньше: сырьё для россыпи берут гуще цветом. */
+      u.uAbsorb.value.set(...absorb).multiplyScalar(m instanceof THREE.InstancedMesh ? 3.5 : 1);
     });
   }
 

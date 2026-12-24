@@ -27,6 +27,8 @@ export type Piece = {
   model: string;
   pose: PiecePose;
   hasStone: boolean;
+  /** Россыпь одинаковых камней: центр рундиста и направление площадки, [x, y, z, nx, ny, nz]. */
+  seats?: number[][];
   hasEnamel: boolean;
   size?: string;
   weight?: string;

@@ -68,7 +68,7 @@ export function ViewerStage() {
     if (engine !== "ready") return;
     let cancelled = false;
     viewer.current
-      ?.setPiece(piece.model, piece.pose)
+      ?.setPiece(piece.model, piece.pose, piece.seats)
       .then(() => !cancelled && setShown(piece.id))
       .catch(() => !cancelled && setEngine("failed"));
     return () => {

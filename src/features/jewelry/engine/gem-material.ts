@@ -45,15 +45,26 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       uEye: { value: new THREE.Vector3() },
     },
     vertexShader: `
-      varying vec3 vP; varying vec3 vN;
-      void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      uniform vec3 uEye;
+      varying vec3 vP; varying vec3 vN; varying vec3 vEye; varying mat3 vTurn;
+      void main(){
+        vP = position; vN = normal; vEye = uEye; vTurn = mat3(1.0);
+        vec4 p = vec4(position, 1.0);
+        /* Россыпь: у каждого камня свой поворот, луч считаем в его координатах. */
+        #ifdef USE_INSTANCING
+          vTurn = mat3(instanceMatrix);
+          vEye = transpose(vTurn) * (uEye - instanceMatrix[3].xyz);
+          p = instanceMatrix * p;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * p;
+      }`,
     fragmentShader: `
       uniform vec4 uPlanes[PLANES]; uniform samplerCube uEnv; uniform float uIor; uniform float uDispersion;
-      uniform vec3 uAbsorb; uniform vec3 uEye; uniform mat4 modelMatrix;
-      varying vec3 vP; varying vec3 vN;
+      uniform vec3 uAbsorb; uniform mat4 modelMatrix;
+      varying vec3 vP; varying vec3 vN; varying vec3 vEye; varying mat3 vTurn;
 
       vec3 env(vec3 d){
-        vec3 w = normalize(mat3(modelMatrix) * d);
+        vec3 w = normalize(mat3(modelMatrix) * vTurn * d);
         return min(textureCube(uEnv, vec3(-w.x, w.yz)).rgb, vec3(9.0));
       }
       /* Вниз камень видит дно каста, а не студию. */
@@ -84,7 +95,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       }
 
       void main(){
-        vec3 n = normalize(vN); vec3 rd = normalize(vP - uEye);
+        vec3 n = normalize(vN); vec3 rd = normalize(vP - vEye);
         if (dot(n, rd) > 0.0) n = -n;
         float r0 = pow((uIor - 1.0) / (uIor + 1.0), 2.0);
         float f = fresnel(-dot(n, rd), r0);

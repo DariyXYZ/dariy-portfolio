@@ -1,3 +1,4 @@
+import cuffPaveStones from "./cuff-pave-stones.json";
 import type { Client, EnamelColor, FinishId, Piece, StoneId } from "./types";
 
 const model = (id: string) => `/jewelry/models/${id}.glb`;
@@ -101,14 +102,15 @@ export const pieces: Piece[] = [
   {
     id: "cuff-pave",
     client: "copine",
-    name: "Каффа под камни",
+    name: "Каффа с камнями",
     model: model("cuff-pave"),
     pose: { rotation: [0.5, 0.5, 0], fit: 0.95 },
-    hasStone: false,
+    hasStone: true,
+    seats: cuffPaveStones,
     hasEnamel: false,
     size: "23,3 × 22,5 × 5,8 мм",
     weight: "10,6 г",
-    note: "Гнёзда с крапанами под мелкие камни",
+    note: "40 камней 1,5 мм, у каждого четыре крапана, вес без камней",
   },
   {
     id: "rave-pendant",

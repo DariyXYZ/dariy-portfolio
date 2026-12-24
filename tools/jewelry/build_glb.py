@@ -4,7 +4,7 @@
 запекает затенение в цвет вершин. Запуск: python build_glb.py [имя ...]
 Модель должна быть хоть раз показана в Rhino в режиме Shaded или Rendered: иначе сеток в файле нет.
 """
-import os, sys, numpy as np, rhino3dm as r, trimesh
+import json, os, sys, numpy as np, rhino3dm as r, trimesh
 from trimesh.visual.material import PBRMaterial
 from trimesh.visual import TextureVisuals
 
@@ -20,7 +20,7 @@ PIECES = {
     "rave-pendant": ("kchnrave - итог.stl", {"metal": [0], "chain": "loop"}, 0),
     "cuff-slim": ("Итог 24.03.3dm", {"metal": [6]}, 0),
     "cuff-bold": ("Итог 24.03.3dm", {"metal": [5]}, 0),
-    "cuff-pave": ("Итог 24.03.3dm", {"metal": [7]}, 0),
+    "cuff-pave": ("Итог 24.03.3dm", {"metal": [7], "gem": "seats"}, 0),
     "studs": ("studs - final.3dm", {"metal": [7, 9, 10, 11, 12], "gem": [8], "enamel": [13]}, 0),
 }
 SHIFT = {("signet-sizes", 55): (69.8, 0, 0)}  # каст лежит у соседнего кольца
@@ -121,6 +121,56 @@ def chain(lug=(12.5, 17.06), wire=0.4, bend=0.95, half=1.3):
         VV.append(p @ M + c); NN.append(q @ M); FF.append(tri + i * len(p))
     return np.vstack(VV), np.vstack(NN), np.vstack(FF)
 
+def brilliant(d):
+    """Круглая бриллиантовая огранка, 57 граней, диаметр d. Рундист в z = 0, площадка смотрит в +Z."""
+    from scipy.spatial import HalfspaceIntersection
+    h, top, P = 0.02, 0.02 + 0.43 * np.tan(np.radians(34.5)), []
+    def ring(n, shift, angle, rad, z, side):
+        for k in range(n):
+            f, t = 2 * np.pi * (k + shift) / n, np.radians(angle)
+            q = np.array([np.sin(t) * np.cos(f), np.sin(t) * np.sin(f), side * np.cos(t)])
+            P.append([*q, -(np.sin(t) * rad + abs(z) * np.cos(t))])
+    P.append([0, 0, 1, -top])           # площадка
+    ring(8, 0, 34.5, 1, h, 1)           # главные грани короны
+    ring(16, 0.5, 38.5, 1, h, 1)        # верхние клинья
+    ring(8, 0.5, 21, 0.58, top, 1)      # звезда
+    ring(8, 0, 40.75, 1, h, -1)         # павильон
+    ring(16, 0.5, 41.8, 1, h, -1)       # нижние клинья
+    ring(16, 0.5, 90, 1, 0, 1)          # рундист
+    P = np.array(P)
+    pts = np.unique(HalfspaceIntersection(P, np.zeros(3)).intersections.round(9), axis=0)
+    V, N, F = [], [], []
+    for *q, w in P:
+        q = np.array(q); f = pts[np.abs(pts @ q + w) < 1e-6]
+        if len(f) < 3:
+            continue
+        c = f.mean(0); u = f[0] - c; u /= np.linalg.norm(u); v = np.cross(q, u)
+        f = f[np.argsort(np.arctan2((f - c) @ v, (f - c) @ u))]
+        n = sum(map(len, V)); V.append(f); N.append(np.repeat(q[None], len(f), 0))
+        F += [(n, n + i, n + i + 1) for i in range(1, len(f) - 1)]
+    return np.vstack(V) * d / 2, np.vstack(N), np.array(F)
+
+
+def seats(V, F, r_hole=0.343, up=0.813):
+    """Гнёзда под камни 1,5 мм: ищем круглое дно отверстия, от него up мм по оси до рундиста."""
+    m = trimesh.Trimesh(V, F, process=True)
+    out = []
+    for f, n in zip(m.facets, m.facets_normal):
+        p = m.vertices[np.unique(m.faces[f])]
+        if len(p) < 12:
+            continue
+        u = np.cross(n, [0.3, 0.5, 0.8]); u /= np.linalg.norm(u); v = np.cross(n, u)
+        A = np.c_[p @ u, p @ v]; o = A.mean(0); q = A - o
+        x = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q ** 2).sum(1), rcond=None)[0]
+        rad = np.sqrt(max(x[2] + x[0] ** 2 + x[1] ** 2, 0))
+        on = np.abs(np.linalg.norm(q - x[:2], axis=1) - r_hole) < 0.012
+        if abs(rad - r_hole) > 0.012 or on.mean() < 0.8:
+            continue
+        c = u * (o[0] + x[0]) + v * (o[1] + x[1]) + n * (p @ n).mean()
+        out.append(np.r_[c + n * up, n])
+    return np.array(out)
+
+
 for name in sys.argv[1:] or PIECES:
     f, groups, rx = PIECES[name]
     stl = f.endswith(".stl")
@@ -129,6 +179,8 @@ for name in sys.argv[1:] or PIECES:
     for mat, ids in groups.items():
         if mat == "chain":
             parts[mat] = list(chain())
+            continue
+        if ids == "seats":  # один камень в начале координат, места остальных уходят в .json
             continue
         VV, NN, FF, n = [], [], [], 0
         for i in ids:
@@ -152,6 +204,14 @@ for name in sys.argv[1:] or PIECES:
     allv = np.vstack([p[0] for k, p in parts.items() if k != "chain"])  # центр вращения — изделие, а не цепь
     lo, hi = allv.min(0), allv.max(0); c = (lo + hi) / 2; size = np.linalg.norm(hi - lo)
     if name in ("choker",): size = 25
+    if groups.get("gem") == "seats":
+        S = seats(*[parts["metal"][i] for i in (0, 2)])
+        S[:, :3] -= c
+        json.dump(S.round(4).tolist(), open(OUT + name + ".json", "w"))
+        gap = np.linalg.norm(S[:, None, :3] - S[None, :, :3], axis=2) + np.eye(len(S)) * 9
+        print(name, "камней", len(S), "ближайшие центры, мм", gap.min().round(2))
+        V, N, F = brilliant(1.48)
+        parts["gem"] = [V + c, N, F]
     a = np.radians(rx); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
     sc = trimesh.Scene()
     for mat, (V, N, F) in parts.items():
