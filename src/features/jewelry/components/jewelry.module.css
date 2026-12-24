@@ -14,6 +14,7 @@ body:has(.page) footer { display: none; }
   --other: #ff1493;
   --pad: 20px;
   --hit: 5px 7px;
+  --options: 286px; /* самый длинный ряд, «Материал» */
   color: var(--fg);
   background: var(--bg);
   font: 400 12px/1.4 var(--font-jewelry), ui-monospace, Consolas, monospace;
@@ -80,13 +81,14 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .index p { color: var(--soft); }
 .index button { display: block; margin-left: -7px; }
 
-.specs { position: absolute; right: var(--pad); top: 50%; width: 176px; display: grid; gap: 14px; transform: translateY(-50%); pointer-events: none; }
+.specs { position: absolute; right: var(--pad); top: 50%; width: calc(var(--options) - 14px); display: grid; gap: 14px; transform: translateY(-50%); pointer-events: none; }
 .specs dt { color: var(--soft); }
 
-.controls { position: absolute; right: calc(var(--pad) - 7px); bottom: var(--pad); display: grid; justify-items: end; gap: 6px; }
-.controls > div { display: flex; align-items: center; }
-.controls span { margin-right: 9px; color: var(--soft); }
-.controls [data-hidden] { visibility: hidden; }
+.controls { position: absolute; right: calc(var(--pad) - 7px); bottom: var(--pad); display: grid; gap: 6px; }
+.controls > div { display: flex; align-items: center; width: calc(72px + var(--options)); }
+.controls span { width: 72px; color: var(--soft); }
+.page .controls [data-off] button { background-color: transparent; color: var(--soft); cursor: default; }
+.controls [data-off] { opacity: 0.4; }
 
 /* --- Заказчики ------------------------------------------- */
 .clients { padding: 120px var(--pad) 0; }
@@ -113,6 +115,9 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 
 .contact { display: flex; justify-content: space-between; padding: 160px calc(var(--pad) - 7px) var(--pad); }
 
+@media (max-width: 1100px) {
+  .specs { width: 176px; }
+}
 @media (max-width: 860px) {
   .page { --pad: 16px; font-size: 13px; }
   /* Зона нажатия 40px, а чёрная плашка ниже: соседние ряды не слипаются. */
@@ -124,7 +129,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .page .client a { margin: 0 0 0 -6px; }
 
   .hero { min-height: 520px; }
-  .canvas { inset: 104px 0 auto; height: calc(100% - 104px - 190px - env(safe-area-inset-bottom)); mask-image: linear-gradient(transparent, #000 44px); }
+  .canvas { inset: 104px 0 auto; height: calc(100% - 104px - 230px - env(safe-area-inset-bottom)); mask-image: linear-gradient(transparent, #000 44px); }
   .status { bottom: 60%; }
   .specs { top: 66px; right: var(--pad); left: var(--pad); width: auto; grid-auto-flow: column; justify-content: start; gap: 22px; transform: none; }
   .specs div:nth-child(3) { display: none; }
@@ -132,7 +137,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .index {
     right: 0;
     left: 0;
-    bottom: calc(var(--pad) + 128px + env(safe-area-inset-bottom));
+    bottom: calc(var(--pad) + 168px + env(safe-area-inset-bottom));
     display: flex;
     gap: 20px;
     padding-inline: calc(var(--pad) - 6px) 48px;
@@ -145,8 +150,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .index p { padding-left: 6px; }
   .index button { display: inline-block; margin: 0; }
 
-  .controls { right: 0; left: 0; bottom: calc(var(--pad) - 6px + env(safe-area-inset-bottom)); justify-items: stretch; gap: 0; }
-  .controls > div { overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
+  .controls { right: 0; left: 0; bottom: calc(var(--pad) - 6px + env(safe-area-inset-bottom)); height: 160px; align-content: start; gap: 0; }
+  .controls > div { width: auto; overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
   .controls span { flex: none; width: 62px; margin-right: 2px; font-size: 12px; }
   .controls button { flex: none; }
 

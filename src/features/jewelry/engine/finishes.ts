@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { EnamelId, FinishId, StoneId } from "../types";
+import type { EnamelColor, EnamelId, FinishId, StoneId } from "../types";
 
 export const STONES: Record<StoneId, { ior: number; dispersion: number; absorb: [number, number, number] }> = {
   clear: { ior: 2.2, dispersion: 0.045, absorb: [0.004, 0.002, 0] },
@@ -58,13 +58,24 @@ export function createFinish(id: FinishId): THREE.Material {
   }
 }
 
-const ENAMEL_COLORS: Record<Exclude<EnamelId, "none">, number> = { red: 0xb80a12, blue: 0x0b2fae, black: 0x08080a };
+/** Подобраны так, чтобы в свете этой студии эмаль совпала с фотографиями Copine. */
+const ENAMEL_COLORS: Record<EnamelColor, number> = {
+  burgundy: 0x682e36, navy: 0x2e3b5d, brown: 0x4a3431, white: 0xededea, grey: 0x99a7ae,
+};
 
 /** Горячая эмаль: цвет в глубине, сверху стекло. Слой в файлах местами открытый, поэтому две стороны. */
 export function createEnamel(): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({
-    metalness: 0, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.04, vertexColors: true, side: THREE.DoubleSide,
+  const material = new THREE.MeshPhysicalMaterial({
+    metalness: 0, roughness: 0.35, specularIntensity: 0, clearcoat: 1, clearcoatRoughness: 0.04,
+    vertexColors: true, side: THREE.DoubleSide,
   });
+  /* Серые стены студии отбеливали бы тёмные цвета, в стекле отражаются только софтбоксы. */
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
+      float lamp = max(clearcoatRadiance.r, max(clearcoatRadiance.g, clearcoatRadiance.b));
+      clearcoatRadiance *= mix(0.12, 1.0, smoothstep(0.8, 2.4, lamp));`);
+  };
+  return material;
 }
 
 export function paintEnamel(material: THREE.MeshPhysicalMaterial, id: EnamelId): void {

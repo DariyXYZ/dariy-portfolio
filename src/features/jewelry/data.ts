@@ -1,4 +1,4 @@
-import type { Client, EnamelId, FinishId, Piece, StoneId } from "./types";
+import type { Client, EnamelColor, FinishId, Piece, StoneId } from "./types";
 
 const model = (id: string) => `/jewelry/models/${id}.glb`;
 
@@ -138,10 +138,11 @@ export const stones: { id: StoneId; label: string }[] = [
   { id: "peridot", label: "Хризолит" },
 ];
 
-/** Красный задан в исходных моделях, остальные цвета для примера. */
-export const enamels: { id: EnamelId; label: string }[] = [
-  { id: "none", label: "Без эмали" },
-  { id: "red", label: "Красная" },
-  { id: "blue", label: "Синяя" },
-  { id: "black", label: "Чёрная" },
+/** Палитра колец Bonbon Pinky на copinejewelry.com: Burgundy, Navy, Brown, White, Blue Grey. */
+export const enamels: { id: EnamelColor; label: string }[] = [
+  { id: "burgundy", label: "Бордо" },
+  { id: "navy", label: "Синий" },
+  { id: "brown", label: "Коричневый" },
+  { id: "white", label: "Белый" },
+  { id: "grey", label: "Серый" },
 ];

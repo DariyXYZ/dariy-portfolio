@@ -4,12 +4,17 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { typo } from "@/lib/typo";
 import type { JewelryViewer } from "../engine/viewer";
 import { clients, enamels, finishes, pieces, stones } from "../data";
-import type { EnamelId, FinishId, StoneId } from "../types";
+import type { EnamelColor, FinishId, StoneId } from "../types";
 import styles from "./jewelry.module.css";
 
 const groups = clients
   .map((client) => ({ client, items: pieces.filter((p) => p.client === client.id) }))
   .filter((g) => g.items.length > 0);
+
+const coating: { id: "off" | "on"; label: string }[] = [
+  { id: "off", label: "Без эмали" },
+  { id: "on", label: "С эмалью" },
+];
 
 /** #signet открывает изделие, #copine — первое изделие заказчика. */
 function pieceFromHash(): string | undefined {
@@ -23,7 +28,8 @@ export function ViewerStage() {
   const viewer = useRef<JewelryViewer | null>(null);
   const [activeId, setActiveId] = useState(pieces[0].id);
   const [finish, setFinish] = useState<FinishId>("silver");
-  const [enamel, setEnamel] = useState<EnamelId>("red");
+  const [coated, setCoated] = useState(true);
+  const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
   const [stone, setStone] = useState<StoneId>("clear");
   const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
   const [shown, setShown] = useState<string | null>(null);
@@ -71,7 +77,7 @@ export function ViewerStage() {
   }, [engine, piece]);
 
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
-  useEffect(() => viewer.current?.setEnamel(enamel), [engine, enamel]);
+  useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
   useEffect(() => viewer.current?.setStone(stone), [engine, stone]);
 
   /* На телефоне список едет вбок: выбранное изделие держим в кадре. */
@@ -101,10 +107,8 @@ export function ViewerStage() {
     viewer.current?.nudge(...turn[e.key]);
   };
 
-  /* В воске и на проверке поверхности изделие показано до закрепки и эмали. */
+  /* В воске и на проверке поверхности изделие показано до закрепки и эмали: их ряды бледнеют, но остаются на месте. */
   const cast = finish !== "wax" && finish !== "zebra";
-  const stoneShown = piece.hasStone && cast;
-  const enamelShown = piece.hasEnamel && cast;
   const specs = [
     ["Габарит", piece.size],
     ["Серебро 925", piece.weight],
@@ -149,31 +153,48 @@ export function ViewerStage() {
       </dl>
 
       <div className={styles.controls}>
-        <div role="group" aria-label="Эмаль" data-hidden={!enamelShown || undefined}>
-          <span aria-hidden="true">Эмаль</span>
-          {enamels.map(({ id, label }) => (
-            <button key={id} type="button" aria-pressed={enamel === id} disabled={!enamelShown} onClick={() => setEnamel(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div role="group" aria-label="Камень" data-hidden={!stoneShown || undefined}>
-          <span aria-hidden="true">Камень</span>
-          {stones.map(({ id, label }) => (
-            <button key={id} type="button" aria-pressed={stone === id} disabled={!stoneShown} onClick={() => setStone(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div role="group" aria-label="Материал">
-          <span aria-hidden="true">Материал</span>
-          {finishes.map(({ id, label }) => (
-            <button key={id} type="button" aria-pressed={finish === id} onClick={() => setFinish(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        {piece.hasEnamel && (
+          <>
+            <Options
+              label="Эмаль"
+              options={coating}
+              value={coated ? "on" : "off"}
+              disabled={!cast}
+              onSelect={(id) => setCoated(id === "on")}
+            />
+            <Options label="Цвет" options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
+          </>
+        )}
+        {piece.hasStone && <Options label="Камень" options={stones} value={stone} disabled={!cast} onSelect={setStone} />}
+        <Options label="Материал" options={finishes} value={finish} onSelect={setFinish} />
       </div>
+    </div>
+  );
+}
+
+type OptionsProps<T extends string> = {
+  label: string;
+  options: { id: T; label: string }[];
+  value: T;
+  disabled?: boolean;
+  onSelect: (id: T) => void;
+};
+
+function Options<T extends string>({ label, options, value, disabled = false, onSelect }: OptionsProps<T>) {
+  return (
+    <div role="group" aria-label={label} data-off={disabled || undefined}>
+      <span aria-hidden="true">{label}</span>
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          aria-pressed={option.id === value}
+          disabled={disabled}
+          onClick={() => onSelect(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }

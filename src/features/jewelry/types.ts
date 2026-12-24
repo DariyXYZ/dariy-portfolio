@@ -1,5 +1,6 @@
 export type FinishId = "silver" | "gold" | "black" | "wax" | "zebra";
-export type EnamelId = "none" | "red" | "blue" | "black";
+export type EnamelColor = "burgundy" | "navy" | "brown" | "white" | "grey";
+export type EnamelId = EnamelColor | "none";
 export type StoneId = "clear" | "garnet" | "peridot";
 
 /** rotation — углы Эйлера в радианах, fit — масштаб: 1 вписывает изделие целиком. */

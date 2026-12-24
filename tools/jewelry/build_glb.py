@@ -13,7 +13,7 @@ SRC = os.path.join(os.environ.get("JEWELRY_SRC", os.path.expanduser("~/Downloads
 OUT = os.path.join(os.environ.get("JEWELRY_OUT", "."), "")
 # имя: файл, {материал: номера объектов}, поворот в градусах вокруг X (модель лицом к +Z)
 PIECES = {
-    "signet": ("ring - with logo - 14.4.3dm", {"metal": [26], "gem": [0], "enamel": [4]}, -90),
+    "signet": ("ring - no logo - 14.4.3dm", {"metal": [25], "gem": [0], "enamel": [4]}, -90),
     "signet-sizes": ("ring - size chart 2.3dm", {"metal": [94, 126, 142, 156, 173, 35], "setting": [55, 110, 127, 143, 157, 18]}, -90),
     "pendant": ("pendant - final.3dm", {"metal": [58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
     "choker": ("pendant - final.3dm", {"metal": [55, 58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
