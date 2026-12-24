@@ -4,14 +4,12 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
 import { clients, enamels, finishes, pieces, stones } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
-import type { Lang, Look, Text } from "../types";
+import type { EnamelColor, FinishId, Lang, StoneId, Text } from "../types";
 import styles from "./jewelry.module.css";
 
 const groups = clients
   .map((client) => ({ client, items: pieces.filter((p) => p.client === client.id) }))
   .filter((g) => g.items.length > 0);
-
-const plain: Look = { finish: "silver", enamel: "burgundy", stone: "clear" };
 
 const coating: { id: "off" | "on"; label: Text }[] = [
   { id: "off", label: copy.coatingOff },
@@ -29,20 +27,27 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const index = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
   const [activeId, setActiveId] = useState(pieces[0].id);
+  const [finish, setFinish] = useState<FinishId>("silver");
   const [coated, setCoated] = useState(true);
-  const [picked, setPicked] = useState<Partial<Look>>({});
+  const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
+  const [stone, setStone] = useState<StoneId>("clear");
   const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
   const [shown, setShown] = useState<string | null>(null);
+  const [missed, setMissed] = useState<string | null>(null); // это изделие не загрузилось
+  const [attempt, setAttempt] = useState(0);
+  const [epoch, setEpoch] = useState(0); // новый холст, если видеокарта сбросила старый
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
-  /* Выбор человека важнее вида, заданного изделию. */
-  const { finish, enamel, stone }: Look = { ...plain, ...piece.look, ...picked };
 
   useEffect(() => {
     let cancelled = false;
     import("../engine/viewer")
       .then(({ JewelryViewer }) => {
         if (cancelled || !canvas.current) return;
-        viewer.current = new JewelryViewer(canvas.current);
+        viewer.current = new JewelryViewer(canvas.current, () => {
+          setShown(null);
+          setEngine(epoch < 3 ? "loading" : "failed");
+          if (epoch < 3) setEpoch(epoch + 1);
+        });
         if (process.env.NODE_ENV === "development") Object.assign(window, { jewelryViewer: viewer.current });
         const linked = pieceFromHash();
         if (linked) setActiveId(linked);
@@ -54,29 +59,41 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
       const linked = pieceFromHash();
       if (!linked) return;
       setActiveId(linked);
+      setCoated(true);
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
     };
+    /* Ссылка на уже открытое изделие адрес не меняет, но к просмотру поднять всё равно должна. */
+    const onLink = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+      if (link && link.hash === location.hash) onHash();
+    };
     window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onLink);
     return () => {
       cancelled = true;
       window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onLink);
       viewer.current?.dispose();
       viewer.current = null;
     };
-  }, []);
+  }, [epoch]);
 
   useEffect(() => {
     if (engine !== "ready") return;
     let cancelled = false;
     viewer.current
       ?.setPiece(models[piece.id], piece.pose, piece.seats)
-      .then(() => !cancelled && setShown(piece.id))
-      .catch(() => !cancelled && setEngine("failed"));
+      .then(() => {
+        if (cancelled) return;
+        setShown(piece.id);
+        setMissed(null);
+      })
+      .catch(() => !cancelled && setMissed(piece.id));
     return () => {
       cancelled = true;
     };
-  }, [engine, models, piece]);
+  }, [engine, models, piece, attempt]);
 
   /* Первое изделие показано: остальные грузим в фоне, если человек не просил беречь трафик. */
   const warm = shown !== null;
@@ -84,7 +101,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (!warm || connection?.saveData) return;
     void viewer.current?.preload(pieces.map(({ id, seats }) => ({ url: models[id], seats })));
-  }, [warm, models]);
+  }, [warm, models, epoch]);
 
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
   useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
@@ -103,6 +120,10 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const select = (id: string) => {
     setActiveId(id);
     setCoated(true);
+    if (missed === id) {
+      setMissed(null);
+      setAttempt(attempt + 1);
+    }
     history.replaceState(history.state, "", "#" + id);
   };
 
@@ -121,6 +142,8 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
 
   /* В воске и на проверке поверхности изделие показано до закрепки и эмали: их ряды бледнеют, но остаются на месте. */
   const cast = finish !== "wax" && finish !== "zebra";
+  const failed = engine === "failed" || missed === piece.id;
+  const busy = !failed && shown !== piece.id;
   const specs = [
     [copy.size, pieceSize(piece, lang)],
     [copy.weight, pieceWeight(piece, lang)],
@@ -130,16 +153,19 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   return (
     <div className={styles.stage}>
       <canvas
+        key={epoch}
         ref={canvas}
         className={styles.canvas}
         data-shown={shown ?? undefined}
+        data-busy={busy || failed || undefined}
+        aria-busy={busy}
         tabIndex={0}
         role="img"
         aria-label={`${say(piece.name, lang)}: ${say(copy.turn, lang)}`}
         onKeyDown={onKeyDown}
       />
-      <p className={styles.status} role="status">
-        {engine === "failed" ? say(copy.failed, lang) : shown !== piece.id ? say(copy.loading, lang) : ""}
+      <p className={styles.status} role="status" data-busy={busy || undefined}>
+        {failed ? say(engine === "failed" ? copy.failed : copy.missed, lang) : busy ? say(copy.loading, lang) : ""}
       </p>
 
       <div ref={index} className={styles.index}>
@@ -175,11 +201,11 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
               disabled={!cast}
               onSelect={(id) => setCoated(id === "on")}
             />
-            <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={(id) => setPicked({ ...picked, enamel: id })} />
+            <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
           </>
         )}
-        {piece.hasStone && <Options lang={lang} label={copy.stone} options={stones} value={stone} disabled={!cast} onSelect={(id) => setPicked({ ...picked, stone: id })} />}
-        <Options lang={lang} label={copy.material} options={finishes} value={finish} onSelect={(id) => setPicked({ ...picked, finish: id })} />
+        {piece.hasStone && <Options lang={lang} label={copy.stone} options={stones} value={stone} disabled={!cast} onSelect={setStone} />}
+        <Options lang={lang} label={copy.material} options={finishes} value={finish} onSelect={setFinish} />
       </div>
     </div>
   );

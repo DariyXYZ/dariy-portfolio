@@ -9,6 +9,7 @@ export const copy = {
   language: { en: "Language", ru: "Язык" },
   loading: { en: "Loading the model", ru: "Загружаю модель" },
   failed: { en: "3D could not start in this browser", ru: "3D не запустилось в этом браузере" },
+  missed: { en: "The model did not load. Select it again", ru: "Модель не загрузилась. Выберите её ещё раз" },
   turn: { en: "3D model. Rotate with a mouse, finger or arrow keys", ru: "3D-модель. Крутите мышью, пальцем или стрелками" },
   size: { en: "Dimensions", ru: "Габарит" },
   weight: { en: "Silver 925", ru: "Серебро 925" },

@@ -62,7 +62,7 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
                   .map((p) => (
                     <a key={p.id} href={"#" + p.id}>
                       <Image src={`/jewelry/thumbs/${p.id}.webp`} alt="" width={480} height={480} />
-                      {say(p.name, lang)}
+                      <span>{say(p.name, lang)}</span>
                     </a>
                   ))}
               </div>

@@ -34,6 +34,7 @@ body:has(.page) footer { display: none; }
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .page button[aria-pressed="true"] { background-color: var(--fg); color: #fff; }
 .page a:active,
@@ -74,10 +75,14 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .langs { --hover: var(--other); display: flex; }
 
 .stage { position: absolute; inset: 0; }
-.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
+/* Отклик на выбор сразу: прежнее изделие бледнеет. Готовое из кеша успевает раньше задержки и не мигает. */
+.canvas[data-busy] { opacity: 0.25; transition-delay: 0.12s; }
 .page .canvas:focus-visible { outline-offset: -4px; }
 .canvas:active { cursor: grabbing; }
-.status { position: absolute; inset: auto 0 50%; text-align: center; color: var(--soft); pointer-events: none; }
+.status { position: absolute; inset: auto 0 50%; text-align: center; color: var(--fg); pointer-events: none; }
+.status[data-busy] { animation: appear 0.18s 0.12s both; }
+@keyframes appear { from { opacity: 0; } }
 
 .index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; gap: 30px; }
 /* Заказчик стоит у края, его изделия сдвинуты вправо. */
@@ -104,7 +109,11 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .client a { margin: 6px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
 .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .page .thumbs a { padding: 0 0 7px; }
-.thumbs a { text-indent: 7px; }
+/* Нажатие чернит только подпись: на чёрной плитке изделия не видно. */
+.page .thumbs a:active { background-color: transparent; color: inherit; }
+.thumbs span { display: inline-block; padding: 3px 7px; }
+.thumbs a:active span { background-color: var(--fg); color: #fff; }
+.thumbs a:active img { opacity: 0.6; }
 .thumbs img { display: block; width: 100%; height: auto; margin-bottom: 6px; }
 
 /* --- Детали и производство ------------------------------- */

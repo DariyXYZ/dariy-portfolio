@@ -15,7 +15,7 @@ SIZES = ("ring - size chart 2.3dm", [94, 126, 142, 156, 173, 35])  # печат�
 # имя: файл, {материал: номера объектов}, поворот в градусах вокруг X (модель лицом к +Z)
 PIECES = {
     "signet": ("ring - no logo - 14.4.3dm", {"metal": [25], "gem": [0], "enamel": [4]}, -90),
-    "bonbon": ("Правки 10 06 2026.3dm", {"metal": [348], "gem": [350], "enamel": [351]}, -90),
+    "bonbon": ("Итог 05052026.3dm", {"metal": [3], "gem": [0], "enamel": [1]}, -90),
     "pendant": ("pendant - final.3dm", {"metal": [58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
     "choker": ("pendant - final.3dm", {"metal": [55, 58, 56, 60, 61, 62, 63], "gem": [50], "enamel": [59]}, 0),
     "rave-pendant": ("kchnrave - итог.stl", {"metal": [0], "chain": "loop"}, 0),
@@ -42,6 +42,112 @@ def smooth(g):
         if a[2] != a[3]:
             F.append((a[0], a[2], a[3]))
     return crease_normals(trimesh.Trimesh(V, F, process=True))
+
+
+def polish(g, tol=0.13, reach=1.25):
+    """Каффа с камнями в файле — сетка с волнами и рваными треугольниками, на зеркале это видно.
+    Ищем гладкую трубку под крапанами и гнёздами, кладём на неё тело каффы, нормали берём с трубки."""
+    V = np.array([(p.X, p.Y, p.Z) for p in g.Vertices])
+    F = np.array([t for i in range(g.Faces.Count) for a in [g.Faces[i]]
+                  for t in ([(a[0], a[1], a[2])] + ([(a[0], a[2], a[3])] if a[2] != a[3] else []))])
+    m = trimesh.Trimesh(V, F, process=True); m.merge_vertices()
+    V, F = np.array(m.vertices), np.array(m.faces)
+    cx, cy, cz, ring = 35.625, 0.677, 0.0, 8.65  # окружность осевой, подобрана по сетке
+
+    def basis(X):
+        x, y = X[:, 0] - cx, X[:, 1] - cy
+        out = np.hypot(x, y) - ring
+        a = (np.mod(np.arctan2(y, x), 2 * np.pi) - np.pi)  # по длине каффы
+        b = np.arctan2(X[:, 2] - cz, out)                  # вокруг сечения
+        A = [f(k * a) for k in range(6) for f in ((np.cos, np.sin) if k else (np.cos,))]
+        B = [f(k * b) for k in range(5) for f in ((np.cos, np.sin) if k else (np.cos,))]
+        return np.stack([p * q for p in A for q in B], 1), np.hypot(out, X[:, 2] - cz)
+
+    # точки равномерно по площади, выбросы (крапаны, гнёзда, торцы) теряют вес
+    P, fi = trimesh.sample.sample_surface(m, 60000, seed=1)
+    M, t = basis(P)
+    ref = np.full(len(P), 2.56); k = np.zeros(M.shape[1])
+    for step in range(40):
+        lim = max(0.5 * 0.88 ** step, 0.05)
+        w = np.clip(1 - ((t - ref) / lim) ** 2, 0, None) ** 2
+        k = np.linalg.solve((M * w[:, None]).T @ M + np.eye(len(k)) * 1e-2, (M * w[:, None]).T @ t)
+        ref = M @ k
+
+    def off(X):
+        M, t = basis(X)
+        return t - M @ k
+
+    def slope(X, h=1e-3):
+        n = np.stack([(off(X + e) - off(X - e)) for e in np.eye(3) * h], 1)
+        return n / np.linalg.norm(n, axis=1)[:, None]
+
+    d, n = off(V), slope(V)
+    fn, mid = m.face_normals, m.triangles_center
+    flat = (fn * n[F].mean(1)).sum(1)
+    # рядом с камнем оставляем крапаны и гнездо, вдали от камней всё лежит на трубке, кроме торцов
+    S = seats(V, F)
+    q = mid[:, None] - S[None, :, :3]; along = (q * S[None, :, 3:]).sum(2)
+    near = (np.sqrt(np.clip((q ** 2).sum(2) - along ** 2, 0, None)) + 9 * (np.abs(along) > 2)).min(1) < reach
+    small = np.abs(d[F]).max(1)
+    face = np.where(near, (small < tol) & (flat > 0.8), (small < 0.45) & (flat > 0.45))
+    # торцы: ровная плоскость, ребро — точное пересечение плоскости с трубкой
+    caps, taken = [], np.zeros(len(F), bool)
+    for i in np.argsort(-m.area_faces * (~near & (np.abs(flat) < 0.3)))[:4000]:
+        if len(caps) == 2:
+            break
+        if taken[i] or near[i] or abs(flat[i]) > 0.3:
+            continue
+        e = fn[i]; w = mid[i] @ e
+        on = (fn @ e > 0.95) & (np.abs(mid @ e - w) < 0.12) & (np.linalg.norm(mid - mid[i], axis=1) < 6)
+        if m.area_faces[on].sum() < 6:
+            continue
+        w = np.average(mid[on] @ e, weights=m.area_faces[on]); taken |= on; caps.append((e, w, on))
+    face &= ~taken
+    body = np.zeros(len(V), bool); body[F[face]] = True
+    print("гладкая трубка: тело", round(m.area_faces[face].sum() / m.area, 2), "торцов", len(caps), "сдвиг, мм", np.quantile(np.abs(d[body]), [.5, .9, 1]).round(3))
+    V = V - n * (d * body)[:, None]
+    for e, w, on in caps:
+        side = np.linalg.norm(V - V[F[on]].mean((0, 1)), axis=1) < 4
+        edge = side & (np.abs(V @ e - w) < 0.25) & (np.abs(off(V)) < 0.3)  # рваная кромка стягивается в ребро
+        for _ in range(8):
+            V[edge] -= np.outer(V[edge] @ e - w, e)
+            V[edge] -= slope(V[edge]) * off(V[edge])[:, None]
+        rim = np.zeros(len(V), bool); rim[F[on]] = True; rim &= ~edge
+        V[rim] -= np.outer(V[rim] @ e - w, e)
+    now = trimesh.Trimesh(V, F, process=False)
+    keep = now.area_faces > 1e-6  # схлопнувшиеся в ребро треугольники не нужны
+    turned = ~near & ~face & ~taken & (np.abs(off(V)[F]).max(1) < 1e-2) & ((now.face_normals * slope(V)[F].mean(1)).sum(1) > 0.45)
+    F, face = F[keep], (face | turned)[keep]
+    # у кромки кладём чистый поясок трубки, торец без клейма закрываем ровным диском
+    extra, drop = [], np.zeros(len(F), bool)
+    mid = V[F].mean(1); lone = ~face & ~near[keep]
+    for e, w, on in caps:
+        o = V[np.unique(F[on[keep]])].mean(0); o -= e * (o @ e - w)
+        u = np.cross(e, [0, 0, 1.0]); u /= np.linalg.norm(u); v = np.cross(e, u)
+        q = np.linspace(0, 2 * np.pi, 160, endpoint=False)[:, None]
+        rows = []
+        for back in (0, 0.2, 0.4):
+            R = o + 2.5 * (u * np.cos(q) + v * np.sin(q)) - e * back
+            for _ in range(12):
+                R -= slope(R) * off(R)[:, None]; R -= np.outer(R @ e - w + back, e)
+            rows.append(R)
+        i = np.arange(160); j = np.roll(i, -1)
+        belt = np.vstack([np.vstack([np.c_[i + k, i + k + 160, j + k], np.c_[j + k, i + k + 160, j + k + 160]]) for k in (0, 160)])
+        extra.append((np.vstack(rows), slope(np.vstack(rows)), belt))
+        close = lone & (np.linalg.norm(mid - o, axis=1) < 4)
+        if (close & (mid @ e < w - 0.15) & (np.linalg.norm(mid - o, axis=1) < 1.8)).sum() < 50:
+            drop |= close & (mid @ e > w - 0.45)
+            extra.append((np.vstack([rows[0], o]), np.tile(e, (161, 1)), np.c_[i, j, i * 0 + 160]))
+        else:  # вокруг клейма — ровное кольцо чуть выше торца
+            rim = np.vstack([rows[0], o + (rows[0] - o) * 0.86]) + e * 0.006
+            extra.append((rim, np.tile(e, (320, 1)), np.vstack([np.c_[i, j, i + 160], np.c_[j, j + 160, i + 160]])))
+    parts = [(V, slope(V), F[face]), crease_normals(trimesh.Trimesh(V, F[~face & ~drop], process=False)), *extra]
+    out, count = [], 0
+    for a, b, f in parts:
+        turn = (np.cross(a[f[:, 1]] - a[f[:, 0]], a[f[:, 2]] - a[f[:, 0]]) * b[f[:, 0]]).sum(1) < 0
+        f = np.where(turn[:, None], f[:, ::-1], f) if len(a) < 500 else f
+        out.append((a, b, f + count)); count += len(a)
+    return tuple(np.vstack(x) for x in zip(*out))
 
 
 def brep(g):
@@ -211,7 +317,7 @@ for name in names:
             continue
         VV, NN, FF, n = [], [], [], 0
         for i in ids:
-            V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry)
+            V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else (polish if name == "cuff-pave" else brep)(objs[i].Geometry)
             VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
         parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
     solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel")])
@@ -231,7 +337,7 @@ for name in names:
     lo, hi = allv.min(0), allv.max(0); c = (lo + hi) / 2; size = np.linalg.norm(hi - lo)
     if name in ("choker",): size = 25
     if groups.get("gem") == "seats":
-        S = seats(*[parts["metal"][i] for i in (0, 2)])
+        S = seats(*(lambda m: (np.array(m[0]), m[2]))(brep(objs[7].Geometry)))
         S[:, :3] -= c
         json.dump(S.round(4).tolist(), open(OUT + name + ".json", "w"))
         gap = np.linalg.norm(S[:, None, :3] - S[None, :, :3], axis=2) + np.eye(len(S)) * 9

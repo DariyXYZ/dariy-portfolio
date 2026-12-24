@@ -112,7 +112,8 @@ export class JewelryViewer {
   private turned = 0;
   private observers: { disconnect: () => void }[] = [];
 
-  constructor(private canvas: HTMLCanvasElement) {
+  /** onLost: видеокарта сбросила контекст, холст пуст и нужен новый просмотрщик. */
+  constructor(private canvas: HTMLCanvasElement, private onLost: () => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 0.95;
@@ -124,6 +125,7 @@ export class JewelryViewer {
     canvas.addEventListener("pointerup", this.onUp);
     canvas.addEventListener("pointercancel", this.onUp);
     canvas.addEventListener("dblclick", this.reset);
+    canvas.addEventListener("webglcontextlost", this.onLost);
 
     const resize = new ResizeObserver(() => this.resize());
     resize.observe(canvas);
@@ -140,6 +142,10 @@ export class JewelryViewer {
     const request = ++this.request;
     this.wanted = this.load(url, seats);
     const next = await this.wanted;
+    if (this.disposed || request !== this.request) return;
+    /* Шейдеры готовим до показа: прежнее изделие остаётся на экране и не замирает. */
+    this.dress(next);
+    await this.renderer.compileAsync(next.group, this.camera, this.scene);
     if (this.disposed || request !== this.request) return;
     if (this.current) this.scene.remove(this.current.group);
     this.current = next;
@@ -167,7 +173,19 @@ export class JewelryViewer {
       if (this.disposed || !loaded) continue;
       for (const gem of loaded.gems) await this.renderer.compileAsync(gem, this.camera, this.scene);
     }
+    await this.warmFinishes();
     await forgetOld(models.map(({ url }) => url)).catch(() => undefined);
+  }
+
+  /** Материалы, которые ещё не выбирали: первое нажатие на них тоже должно быть мгновенным. */
+  private async warmFinishes(): Promise<void> {
+    const metal = this.current?.metal[0];
+    if (!metal) return;
+    for (const id of ["gold", "black", "wax", "zebra"] as const) {
+      await idle();
+      if (this.disposed) return;
+      await this.renderer.compileAsync(new THREE.Mesh(metal.geometry, this.material(id)), this.camera, this.scene);
+    }
   }
 
   private file(url: string, priority: RequestPriority = "high"): Promise<ArrayBuffer> {
@@ -225,6 +243,7 @@ export class JewelryViewer {
     this.canvas.removeEventListener("pointerup", this.onUp);
     this.canvas.removeEventListener("pointercancel", this.onUp);
     this.canvas.removeEventListener("dblclick", this.reset);
+    this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.cache.forEach((promise) =>
       promise.then(({ metal, gems, enamel, chain }) => {
         [...metal, ...enamel, ...chain].forEach((m) => m.geometry.dispose());
@@ -269,20 +288,28 @@ export class JewelryViewer {
     return promise;
   }
 
+  private material(id: FinishId): THREE.Material {
+    let material = this.finishes.get(id);
+    if (!material) this.finishes.set(id, (material = createFinish(id, this.studio.gold)));
+    return material;
+  }
+
   private applyFinish(): void {
-    if (!this.current) return;
-    let material = this.finishes.get(this.finish);
-    if (!material) this.finishes.set(this.finish, (material = createFinish(this.finish, this.studio.gold)));
-    this.current.metal.forEach((m) => (m.material = material));
+    if (this.current) this.dress(this.current);
+  }
+
+  private dress(piece: Loaded): void {
+    const material = this.material(this.finish);
+    piece.metal.forEach((m) => (m.material = material));
     const cast = this.finish !== "wax" && this.finish !== "zebra";
-    this.current.chain.forEach((m) => {
+    piece.chain.forEach((m) => {
       m.material = material;
       m.visible = cast;
     });
     paintEnamel(this.enamelMaterial, this.enamel);
-    this.current.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));
+    piece.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));
     const { ior, dispersion, absorb } = STONES[this.stone];
-    this.current.gems.forEach((m) => {
+    piece.gems.forEach((m) => {
       m.visible = cast;
       const u = (m.material as THREE.ShaderMaterial).uniforms;
       u.uIor.value = ior;
