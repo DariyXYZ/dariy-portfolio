@@ -11,6 +11,7 @@ type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; ena
 const FOV = 22;
 const IDLE_SPEED = 0.22; // рад/с
 const IDLE_DELAY = 1800; // мс после жеста
+const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
 const STORE = "jewelry-models";
 
@@ -107,6 +108,8 @@ export class JewelryViewer {
 
   private velocity = new THREE.Vector2();
   private pointer: { id: number; x: number; y: number } | null = null;
+  /** turning: null — направление жеста ещё неизвестно. */
+  private swipe: { x: number; y: number; turning: boolean | null } | null = null;
   private touchedAt = -Infinity;
   private enter = 1;
   private turned = 0;
@@ -124,6 +127,8 @@ export class JewelryViewer {
     canvas.addEventListener("pointermove", this.onMove);
     canvas.addEventListener("pointerup", this.onUp);
     canvas.addEventListener("pointercancel", this.onUp);
+    canvas.addEventListener("touchstart", this.onTouchStart, { passive: true });
+    canvas.addEventListener("touchmove", this.onTouchMove, { passive: false });
     canvas.addEventListener("dblclick", this.reset);
     canvas.addEventListener("webglcontextlost", this.onLost);
 
@@ -242,6 +247,8 @@ export class JewelryViewer {
     this.canvas.removeEventListener("pointermove", this.onMove);
     this.canvas.removeEventListener("pointerup", this.onUp);
     this.canvas.removeEventListener("pointercancel", this.onUp);
+    this.canvas.removeEventListener("touchstart", this.onTouchStart);
+    this.canvas.removeEventListener("touchmove", this.onTouchMove);
     this.canvas.removeEventListener("dblclick", this.reset);
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.cache.forEach((promise) =>
@@ -346,9 +353,28 @@ export class JewelryViewer {
     const x = (e.clientY - this.pointer.y) * k;
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
+    if (e.pointerType === "touch" && !this.swipe?.turning) return; // палец листает страницу или ещё не выбрал направление
     this.rotate(x, y);
     this.velocity.set(x, y).multiplyScalar(60);
     this.touchedAt = performance.now();
+  };
+
+  private onTouchStart = (e: TouchEvent): void => {
+    const { clientX: x, clientY: y } = e.touches[0];
+    this.swipe = { x, y, turning: e.touches.length > 1 ? false : null };
+  };
+
+  /** Палец по изделию: почти отвесный свайп листает страницу, любой другой вращает, и до отпускания выбор не меняется. */
+  private onTouchMove = (e: TouchEvent): void => {
+    const { swipe } = this;
+    if (!swipe) return;
+    if (swipe.turning === null) {
+      const dx = Math.abs(e.touches[0].clientX - swipe.x);
+      const dy = Math.abs(e.touches[0].clientY - swipe.y);
+      if (dx + dy === 0) return;
+      swipe.turning = dx > dy * SCROLL_SLOPE;
+    }
+    if (swipe.turning && e.cancelable) e.preventDefault();
   };
 
   private onUp = (e: PointerEvent): void => {

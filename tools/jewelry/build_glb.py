@@ -44,9 +44,9 @@ def smooth(g):
     return crease_normals(trimesh.Trimesh(V, F, process=True))
 
 
-def polish(g, tol=0.13, reach=1.25):
-    """Каффа с камнями в файле — сетка с волнами и рваными треугольниками, на зеркале это видно.
-    Ищем гладкую трубку под крапанами и гнёздами, кладём на неё тело каффы, нормали берём с трубки."""
+def polish(g, tol=0.13, reach=1.25, soft=0.2, bevel=0.45):
+    """Каффа с камнями намеренно мятая, но сетка в файле рваная: на зеркале видны изломы треугольников.
+    Вмятины крупнее soft мм оставляем, изломы мельче убираем. Скругление торцов bevel мм строим заново."""
     V = np.array([(p.X, p.Y, p.Z) for p in g.Vertices])
     F = np.array([t for i in range(g.Faces.Count) for a in [g.Faces[i]]
                   for t in ([(a[0], a[1], a[2])] + ([(a[0], a[2], a[3])] if a[2] != a[3] else []))])
@@ -73,9 +73,34 @@ def polish(g, tol=0.13, reach=1.25):
         k = np.linalg.solve((M * w[:, None]).T @ M + np.eye(len(k)) * 1e-2, (M * w[:, None]).T @ t)
         ref = M @ k
 
+    # мятость = отклонение от трубки. Раскладываем его на развёртку (a, b) и размываем только мелочь
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    na, nb, cell = 1088, 320, 0.05  # клетка около 0,05 мм
+
+    def spot(X):
+        a = np.mod(np.arctan2(X[:, 1] - cy, X[:, 0] - cx), 2 * np.pi) / (2 * np.pi) * na
+        b = np.mod(np.arctan2(X[:, 2] - cz, np.hypot(X[:, 0] - cx, X[:, 1] - cy) - ring), 2 * np.pi) / (2 * np.pi) * nb
+        return a, b
+
+    P, fi = trimesh.sample.sample_surface(m, 1500000, seed=2)
+    M, t = basis(P); rest = t - M @ k
+    n = P - np.c_[cx + ring * np.cos(q := np.arctan2(P[:, 1] - cy, P[:, 0] - cx)), cy + ring * np.sin(q), np.full(len(P), cz)]
+    lies = (m.face_normals[fi] * n).sum(1) / np.linalg.norm(n, axis=1) > 0.8
+    ok = lies & (np.abs(rest) < 0.2)  # крапаны, гнёзда и торцы в расчёт не идут
+    a, b = (x[ok].astype(int) for x in spot(P))
+    hits, total = np.zeros((na, nb)), np.zeros((na, nb))
+    np.add.at(hits, (a, b), 1); np.add.at(total, (a, b), rest[ok])
+    blur = lambda x, s: gaussian_filter(x, s / cell, mode="wrap")
+    dent = blur(total, 4 * soft) / (blur(hits, 4 * soft) + 1e-3)
+    w = blur(hits, soft); full = np.clip(w / (0.2 * np.median(hits[hits > 0])), 0, 1)
+    dent = dent * (1 - full) + full * blur(total, soft) / np.maximum(w, 1e-6)
+    dent = blur(dent, soft / 2)
+    print("вмятины, мм", np.quantile(dent, [0, .05, .95, 1]).round(3))
+
     def off(X):
         M, t = basis(X)
-        return t - M @ k
+        a, b = spot(X)
+        return t - M @ k - map_coordinates(dent, [a - 0.5, b - 0.5], order=3, mode="grid-wrap")
 
     def slope(X, h=1e-3):
         n = np.stack([(off(X + e) - off(X - e)) for e in np.eye(3) * h], 1)
@@ -101,51 +126,57 @@ def polish(g, tol=0.13, reach=1.25):
         on = (fn @ e > 0.95) & (np.abs(mid @ e - w) < 0.12) & (np.linalg.norm(mid - mid[i], axis=1) < 6)
         if m.area_faces[on].sum() < 6:
             continue
-        w = np.average(mid[on] @ e, weights=m.area_faces[on]); taken |= on; caps.append((e, w, on))
+        for _ in range(5):  # плоскость — по всей площадке, а не по первому треугольнику
+            e = (fn[on] * m.area_faces[on][:, None]).sum(0); e /= np.linalg.norm(e)
+            w = np.median(np.repeat(mid[on] @ e, np.maximum(1, (m.area_faces[on] * 500).astype(int))))
+            on = (fn @ e > 0.97) & (np.abs(mid @ e - w) < 0.06) & (np.linalg.norm(mid - mid[i], axis=1) < 6)
+        print("торец", round(m.area_faces[on].sum(), 1), "мм², разброс", np.abs(mid[on] @ e - w).max().round(3))
+        taken |= on; caps.append((e, w, on))
     face &= ~taken
     body = np.zeros(len(V), bool); body[F[face]] = True
     print("гладкая трубка: тело", round(m.area_faces[face].sum() / m.area, 2), "торцов", len(caps), "сдвиг, мм", np.quantile(np.abs(d[body]), [.5, .9, 1]).round(3))
     V = V - n * (d * body)[:, None]
-    for e, w, on in caps:
-        side = np.linalg.norm(V - V[F[on]].mean((0, 1)), axis=1) < 4
-        edge = side & (np.abs(V @ e - w) < 0.25) & (np.abs(off(V)) < 0.3)  # рваная кромка стягивается в ребро
-        for _ in range(8):
-            V[edge] -= np.outer(V[edge] @ e - w, e)
-            V[edge] -= slope(V[edge]) * off(V[edge])[:, None]
-        rim = np.zeros(len(V), bool); rim[F[on]] = True; rim &= ~edge
-        V[rim] -= np.outer(V[rim] @ e - w, e)
     now = trimesh.Trimesh(V, F, process=False)
-    keep = now.area_faces > 1e-6  # схлопнувшиеся в ребро треугольники не нужны
     turned = ~near & ~face & ~taken & (np.abs(off(V)[F]).max(1) < 1e-2) & ((now.face_normals * slope(V)[F].mean(1)).sum(1) > 0.45)
-    F, face = F[keep], (face | turned)[keep]
-    # у кромки кладём чистый поясок трубки, торец без клейма закрываем ровным диском
-    extra, drop = [], np.zeros(len(F), bool)
-    mid = V[F].mean(1); lone = ~face & ~near[keep]
+    face |= turned
+    BV, BF = V, F[face]
+    mid = V[F].mean(1); extra, drop = [], np.zeros(len(F), bool)
+    turn = np.linspace(0, 2 * np.pi, 160, endpoint=False)[:, None]
+    i = np.arange(160); j = np.roll(i, -1)
     for e, w, on in caps:
-        o = V[np.unique(F[on[keep]])].mean(0); o -= e * (o @ e - w)
+        o = V[np.unique(F[on])].mean(0); o -= e * (o @ e - w)
         u = np.cross(e, [0, 0, 1.0]); u /= np.linalg.norm(u); v = np.cross(e, u)
-        q = np.linspace(0, 2 * np.pi, 160, endpoint=False)[:, None]
-        rows = []
-        for back in (0, 0.2, 0.4):
-            R = o + 2.5 * (u * np.cos(q) + v * np.sin(q)) - e * back
+        # тело режем плоскостью там, где начинается скругление
+        here = np.linalg.norm(BV[BF].mean(1) - o, axis=1) < 4.5
+        A, a = trimesh.intersections.slice_faces_plane(BV, BF[here], -e, o - e * bevel)[:2]
+        BV, BF = np.vstack([BV, A]), np.vstack([BF[~here], a + len(BV)])
+        # поясок и скругление: s — отступ от торца, h — насколько ниже поверхности тела
+        rows, tilt = [], []
+        for s, h, c in [(bevel + 0.15, 0, 0)] + [(bevel * (1 - np.sin(f)), bevel * (1 - np.cos(f)), f) for f in np.linspace(0, np.pi / 2, 13)]:
+            R = o + 2.5 * (u * np.cos(turn) + v * np.sin(turn)) - e * s
             for _ in range(12):
-                R -= slope(R) * off(R)[:, None]; R -= np.outer(R @ e - w + back, e)
-            rows.append(R)
-        i = np.arange(160); j = np.roll(i, -1)
-        belt = np.vstack([np.vstack([np.c_[i + k, i + k + 160, j + k], np.c_[j + k, i + k + 160, j + k + 160]]) for k in (0, 160)])
-        extra.append((np.vstack(rows), slope(np.vstack(rows)), belt))
-        close = lone & (np.linalg.norm(mid - o, axis=1) < 4)
-        if (close & (mid @ e < w - 0.15) & (np.linalg.norm(mid - o, axis=1) < 1.8)).sum() < 50:
-            drop |= close & (mid @ e > w - 0.45)
-            extra.append((np.vstack([rows[0], o]), np.tile(e, (161, 1)), np.c_[i, j, i * 0 + 160]))
+                R -= slope(R) * off(R)[:, None]; R -= np.outer(R @ e - w + s, e)
+            q = slope(R); q -= np.outer(q @ e, e); q /= np.linalg.norm(q, axis=1)[:, None]
+            rows.append(R - q * h); tilt.append(q * np.cos(c) + e * np.sin(c))
+        belt = np.vstack([np.vstack([np.c_[i + x, i + x + 160, j + x], np.c_[j + x, i + x + 160, j + x + 160]]) for x in range(0, 160 * (len(rows) - 1), 160)])
+        extra.append((np.vstack(rows), np.vstack(tilt), belt))
+        rim = rows[-1]; o = rim.mean(0); flush = np.linalg.norm(rim - o, axis=1).min()
+        r_ = mid - o; deep = -(r_ @ e); r_ = np.linalg.norm(r_ + np.outer(deep, e), axis=1)
+        close = ~face & ~near & (np.linalg.norm(mid - o, axis=1) < 4)
+        if (close & (deep > 0.15) & (r_ < 1.8)).sum() < 50:  # торец без клейма — ровный диск
+            drop |= close & (deep < bevel + 0.2)
+            extra.append((np.vstack([rim, o]), np.tile(e, (161, 1)), np.c_[i, j, i * 0 + 160]))
         else:  # вокруг клейма — ровное кольцо чуть выше торца
-            rim = np.vstack([rows[0], o + (rows[0] - o) * 0.86]) + e * 0.006
-            extra.append((rim, np.tile(e, (320, 1)), np.vstack([np.c_[i, j, i + 160], np.c_[j, j + 160, i + 160]])))
-    parts = [(V, slope(V), F[face]), crease_normals(trimesh.Trimesh(V, F[~face & ~drop], process=False)), *extra]
+            drop |= close & ~on & (deep < bevel + 0.2) & (r_ > 0.9 * flush)
+            z = np.unique(F[on]); q = V[z] - o; q -= np.outer(q @ e, e)
+            far = np.linalg.norm(q, axis=1)[:, None]
+            V[z] = o + q * np.minimum(1, 0.9 * flush / np.maximum(far, 1e-9))  # край плоскости прячем под кольцо
+            extra.append((np.vstack([rim, o + (rim - o) / np.linalg.norm(rim - o, axis=1)[:, None] * 0.8 * flush]) + e * 0.006, np.tile(e, (320, 1)), np.vstack([np.c_[i, j, i + 160], np.c_[j, j + 160, i + 160]])))
+    parts = [(BV, slope(BV), BF), crease_normals(trimesh.Trimesh(V, F[~face & ~drop], process=False)), *extra]
     out, count = [], 0
     for a, b, f in parts:
         turn = (np.cross(a[f[:, 1]] - a[f[:, 0]], a[f[:, 2]] - a[f[:, 0]]) * b[f[:, 0]]).sum(1) < 0
-        f = np.where(turn[:, None], f[:, ::-1], f) if len(a) < 500 else f
+        f = np.where(turn[:, None], f[:, ::-1], f) if len(a) < 5000 else f
         out.append((a, b, f + count)); count += len(a)
     return tuple(np.vstack(x) for x in zip(*out))
 
@@ -300,15 +331,57 @@ def sized(k):
     return {"metal": [V, N, F], "gem": [gem[0] - seat(body) + at, gem[1], gem[2]], "enamel": [EV, EN, EF]}
 
 
-names = sys.argv[1:] or list(PIECES)
+def trio(tilt=9, gap=0.25, coat=0.12):
+    """Три каффы вместе, как набор Cuff Trio у Copine: разрезы в одну сторону, соседние наклонены на tilt градусов.
+    Возвращает части модели и места камней. Тонкая каффа — под эмалью, слой coat мм поверх металла."""
+    from scipy.spatial import cKDTree
+    got = []
+    for name in ("cuff-slim", "cuff-bold", "cuff-pave"):
+        f, groups, _ = PIECES[name]
+        g = list(r.File3dm.Read(SRC + f).Objects)[groups["metal"][0]].Geometry
+        V, N, F = (polish if name == "cuff-pave" else brep)(g)
+        S = seats(*(lambda m: (np.array(m[0]), m[2]))(brep(g))) if name == "cuff-pave" else np.zeros((0, 6))
+        P = trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 60000, seed=3)[0]
+        x = np.linalg.lstsq(np.c_[2 * P[:, :2], np.ones(len(P))], (P[:, :2] ** 2).sum(1), rcond=None)[0]
+        o = np.array([x[0], x[1], (V[:, 2].min() + V[:, 2].max()) / 2])  # центр кольца
+        a = np.sort(np.arctan2(P[:, 1] - o[1], P[:, 0] - o[0])); d = np.diff(np.r_[a, a[0] + 2 * np.pi]); k = d.argmax()
+        got.append((V, N, F, S, P, o, a[k] + d[k] / 2))
+        print(name, "разрез", np.degrees(d[k]).round(), "град, направление", np.degrees(a[k] + d[k] / 2).round())
+    put, below = [], None
+    for (V, N, F, S, P, o, open_), t in zip(got, (-tilt, 0, tilt)):
+        c, s = np.cos(-np.pi / 2 - open_), np.sin(-np.pi / 2 - open_)
+        a, b = np.cos(np.radians(t)), np.sin(np.radians(t))
+        R = np.array([[1, 0, 0], [0, a, -b], [0, b, a]]) @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])  # разрез вниз, затем наклон
+        X, up = (P - o) @ R.T, 0.0
+        if below is not None:  # поднимаем, пока зазор до соседней не станет gap
+            tree = cKDTree(below)
+            hits = lambda z: np.isfinite(tree.query(X[::3] + [0, 0, z], distance_upper_bound=gap)[0]).any()
+            lo = max(z for z in np.arange(2, 14, 0.5) if hits(z)); hi = lo + 0.5
+            for _ in range(12):
+                up = (lo + hi) / 2
+                lo, hi = (up, hi) if hits(up) else (lo, up)
+        X = X + [0, 0, up]; below = X
+        q = S.copy(); q[:, :3] = (S[:, :3] - o) @ R.T + [0, 0, up]; q[:, 3:] = S[:, 3:] @ R.T
+        put.append(((V - o) @ R.T + [0, 0, up], N @ R.T, F, q)); print("подъём", round(up, 2))
+    n = np.cumsum([0] + [len(p[0]) for p in put])
+    metal = [np.vstack([p[0] for p in put]), np.vstack([p[1] for p in put]), np.vstack([p[2] + k for p, k in zip(put, n)])]
+    V, N, F = put[0][:3]
+    return {"metal": metal, "enamel": [V + N * coat, N.copy(), F.copy()]}, put[2][3]
+
+
+names = sys.argv[1:] or [*PIECES, "cuff-trio"]
 if "sizes" in names:
     names = [n for n in names if n != "sizes"] + [f"size-{k}" for k in range(6)]
 
 for name in names:
-    f, groups, rx = PIECES.get(name, ("", {}, -90))
+    f, groups, rx = PIECES.get(name, ("", {}, 0 if name == "cuff-trio" else -90))
     stl = f.endswith(".stl")
     objs = [] if stl or not f else list(r.File3dm.Read(SRC + f).Objects)
-    parts = {} if f else sized(int(name[-1]))
+    placed = None
+    if name == "cuff-trio":
+        parts, placed = trio()
+    else:
+        parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
         if mat == "chain":
             parts[mat] = list(chain())
@@ -336,8 +409,8 @@ for name in names:
     allv = np.vstack([p[0] for k, p in parts.items() if k != "chain"])  # центр вращения — изделие, а не цепь
     lo, hi = allv.min(0), allv.max(0); c = (lo + hi) / 2; size = np.linalg.norm(hi - lo)
     if name in ("choker",): size = 25
-    if groups.get("gem") == "seats":
-        S = seats(*(lambda m: (np.array(m[0]), m[2]))(brep(objs[7].Geometry)))
+    if groups.get("gem") == "seats" or placed is not None:
+        S = seats(*(lambda m: (np.array(m[0]), m[2]))(brep(objs[7].Geometry))) if placed is None else placed
         S[:, :3] -= c
         json.dump(S.round(4).tolist(), open(OUT + name + ".json", "w"))
         gap = np.linalg.norm(S[:, None, :3] - S[None, :, :3], axis=2) + np.eye(len(S)) * 9

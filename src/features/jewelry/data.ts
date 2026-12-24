@@ -1,4 +1,5 @@
 import cuffPaveStones from "./cuff-pave-stones.json";
+import cuffTrioStones from "./cuff-trio-stones.json";
 import type { Client, EnamelColor, FinishId, Piece, StoneId, Text } from "./types";
 
 /** Порядок здесь = порядок на странице. Заказчик без изделий виден только в разделе «С кем работал». */
@@ -7,7 +8,7 @@ export const clients: Client[] = [
     id: "copine",
     name: "Copine Jewelry",
     role: { en: "Brand", ru: "Бренд" },
-    work: { en: "Eight pieces. An enamel signet in six sizes", ru: "Восемь изделий. Печатка под эмаль в шести размерах" },
+    work: { en: "Eight pieces and a cuff set. An enamel signet in six sizes", ru: "Восемь изделий и набор кафф. Печатка под эмаль в шести размерах" },
     href: "https://copinejewelry.com/",
     linkLabel: "copinejewelry.com",
   },
@@ -79,6 +80,18 @@ export const pieces: Piece[] = [
     size: [122.8, 105.4],
     weight: 5.6,
     note: { en: "Rigid 1.5 mm wire, weight without the pendant", ru: "Жёсткая дуга 1,5 мм, вес без кулона" },
+  },
+  {
+    id: "cuff-trio",
+    client: "copine",
+    name: { en: "Cuff trio", ru: "Три каффы" },
+    pose: { rotation: [0.35, 0.9, 0], fit: 0.95 },
+    hasStone: true,
+    seats: cuffTrioStones,
+    hasEnamel: true,
+    size: [23.3, 22.3, 20.0],
+    weight: 26.1,
+    note: { en: "Slim, bold and stone cuffs worn together, enamel on the slim one", ru: "Тонкая, объёмная и с камнями вместе, эмаль на тонкой" },
   },
   {
     id: "cuff-slim",

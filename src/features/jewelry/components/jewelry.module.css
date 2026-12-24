@@ -75,7 +75,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .langs { --hover: var(--other); display: flex; }
 
 .stage { position: absolute; inset: 0; }
-.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
 /* Отклик на выбор сразу: прежнее изделие бледнеет. Готовое из кеша успевает раньше задержки и не мигает. */
 .canvas[data-busy] { opacity: 0.25; transition-delay: 0.12s; }
 .page .canvas:focus-visible { outline-offset: -4px; }
