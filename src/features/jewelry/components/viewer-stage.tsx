@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
 import { clients, enamels, finishes, pieces, stones } from "../data";
@@ -19,6 +20,7 @@ const coating: { id: "off" | "on"; label: Text }[] = [
 /** #signet открывает изделие, #copine — первое изделие заказчика. */
 function pieceFromHash(): string | undefined {
   const hash = decodeURIComponent(location.hash.slice(1));
+  if (hash.startsWith("cuff-")) return "cuff-trio"; // прежние ссылки на отдельные каффы
   return pieces.find((p) => p.id === hash || p.client === hash)?.id;
 }
 
@@ -27,6 +29,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const index = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
   const [activeId, setActiveId] = useState(pieces[0].id);
+  const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото
   const [finish, setFinish] = useState<FinishId>("silver");
   const [coated, setCoated] = useState(true);
   const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
@@ -37,6 +40,8 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const [attempt, setAttempt] = useState(0);
   const [epoch, setEpoch] = useState(0); // новый холст, если видеокарта сбросила старый
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
+  const photos = piece.photos ?? [];
+  const at = view.id === piece.id ? view.at : 0; // у нового изделия сначала модель
 
   useEffect(() => {
     let cancelled = false;
@@ -118,6 +123,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
 
   /* Каждое изделие сначала показываем с эмалью. */
   const select = (id: string) => {
+    setView({ id, at: 0 });
     setActiveId(id);
     setCoated(true);
     if (missed === id) {
@@ -125,6 +131,11 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
       setAttempt(attempt + 1);
     }
     history.replaceState(history.state, "", "#" + id);
+  };
+
+  const flip = (step: number) => {
+    const count = photos.length + 1;
+    setView({ id: piece.id, at: (at + step + count) % count });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -141,7 +152,8 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   };
 
   /* В воске и на проверке поверхности изделие показано до закрепки и эмали: их ряды бледнеют, но остаются на месте. */
-  const cast = finish !== "wax" && finish !== "zebra";
+  const model = at === 0;
+  const cast = model && finish !== "wax" && finish !== "zebra";
   const failed = engine === "failed" || missed === piece.id;
   const busy = !failed && shown !== piece.id;
   const specs = [
@@ -158,6 +170,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
         className={styles.canvas}
         data-shown={shown ?? undefined}
         data-busy={busy || failed || undefined}
+        data-hidden={!model || undefined}
         aria-busy={busy}
         tabIndex={0}
         role="img"
@@ -165,8 +178,32 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
         onKeyDown={onKeyDown}
       />
       <p className={styles.status} role="status" data-busy={busy || undefined}>
-        {failed ? say(engine === "failed" ? copy.failed : copy.missed, lang) : busy ? say(copy.loading, lang) : ""}
+        {!model ? "" : failed ? say(engine === "failed" ? copy.failed : copy.missed, lang) : busy ? say(copy.loading, lang) : ""}
       </p>
+
+      {photos.length > 0 && (
+        <>
+          {photos.map((src, i) => (
+            <Image
+              key={src}
+              className={styles.photo}
+              data-on={at === i + 1 || undefined}
+              src={src}
+              alt={at === i + 1 ? `${say(piece.name, lang)}, ${say(copy.photo, lang)} ${i + 1}` : ""}
+              width={1086}
+              height={1448}
+              loading="eager"
+              draggable={false}
+            />
+          ))}
+          <button type="button" className={styles.arrow} data-side="left" aria-label={say(copy.previous, lang)} onClick={() => flip(-1)}>
+            <Chevron />
+          </button>
+          <button type="button" className={styles.arrow} data-side="right" aria-label={say(copy.next, lang)} onClick={() => flip(1)}>
+            <Chevron />
+          </button>
+        </>
+      )}
 
       <div ref={index} className={styles.index}>
         {groups.map(({ client, items }) => (
@@ -205,9 +242,17 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
           </>
         )}
         {piece.hasStone && <Options lang={lang} label={copy.stone} options={stones} value={stone} disabled={!cast} onSelect={setStone} />}
-        <Options lang={lang} label={copy.material} options={finishes} value={finish} onSelect={setFinish} />
+        <Options lang={lang} label={copy.material} options={finishes} value={finish} disabled={!model} onSelect={setFinish} />
       </div>
     </div>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M1 1l6 6-6 6" />
+    </svg>
   );
 }
 

@@ -1,4 +1,3 @@
-import cuffPaveStones from "./cuff-pave-stones.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
 import type { Client, EnamelColor, FinishId, Piece, StoneId, Text } from "./types";
 
@@ -8,7 +7,7 @@ export const clients: Client[] = [
     id: "copine",
     name: "Copine Jewelry",
     role: { en: "Brand", ru: "Бренд" },
-    work: { en: "Eight pieces and a cuff set. An enamel signet in six sizes", ru: "Восемь изделий и набор кафф. Печатка под эмаль в шести размерах" },
+    work: { en: "Five pieces and a cuff set. An enamel signet in six sizes", ru: "Пять изделий и набор кафф. Печатка под эмаль в шести размерах" },
     href: "https://copinejewelry.com/",
     linkLabel: "copinejewelry.com",
   },
@@ -47,6 +46,7 @@ export const pieces: Piece[] = [
     size: [19.4, 10.5, 22.7],
     weight: 4.7,
     note: { en: "Stone 8 × 6 mm, size 45", ru: "Камень 8 × 6 мм, размер 45" },
+    photos: ["/jewelry/photos/bonbon-1.webp", "/jewelry/photos/bonbon-2.webp"],
   },
   {
     id: "pendant",
@@ -92,40 +92,7 @@ export const pieces: Piece[] = [
     size: [23.3, 22.3, 20.0],
     weight: 26.1,
     note: { en: "Slim, bold and stone cuffs worn together, enamel on the slim one", ru: "Тонкая, объёмная и с камнями вместе, эмаль на тонкой" },
-  },
-  {
-    id: "cuff-slim",
-    client: "copine",
-    name: { en: "Slim cuff", ru: "Каффа тонкая" },
-    pose: { rotation: [-0.6, 0.55, 0], fit: 0.85 },
-    hasStone: false,
-    hasEnamel: false,
-    size: [19.6, 19.0, 3.6],
-    weight: 4.7,
-    note: { en: "Plain", ru: "Гладкая" },
-  },
-  {
-    id: "cuff-bold",
-    client: "copine",
-    name: { en: "Bold cuff", ru: "Каффа объёмная" },
-    pose: { rotation: [-0.6, -0.5, 0], fit: 0.92 },
-    hasStone: false,
-    hasEnamel: false,
-    size: [22.5, 22.0, 5.2],
-    weight: 10.8,
-    note: { en: "Plain", ru: "Гладкая" },
-  },
-  {
-    id: "cuff-pave",
-    client: "copine",
-    name: { en: "Stone cuff", ru: "Каффа с камнями" },
-    pose: { rotation: [0.5, 0.5, 0], fit: 0.95 },
-    hasStone: true,
-    seats: cuffPaveStones,
-    hasEnamel: false,
-    size: [23.3, 22.5, 5.8],
-    weight: 10.6,
-    note: { en: "40 stones of 1.5 mm, four prongs each, weight without stones", ru: "40 камней 1,5 мм, у каждого четыре крапана, вес без камней" },
+    photos: ["/jewelry/photos/cuff-trio-1.webp"],
   },
   {
     id: "rave-pendant",

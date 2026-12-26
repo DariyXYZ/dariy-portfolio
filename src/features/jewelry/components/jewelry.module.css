@@ -46,6 +46,10 @@ body:has(.page) footer { display: none; }
 .index, .thumbs { --hover: var(--project); }
 .top, .client, .contact { --hover: var(--contact); }
 
+/* Картинки и подписи к ним не выделяются и не перетаскиваются. */
+.page img, .stage, .thumbs { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.thumbs a { -webkit-user-drag: none; }
+
 /* Круглый курсор сайта инвертирует цвет букв и прячет подсветку, здесь обычный. */
 body:has(.page) :global(.inverted-cursor) { display: none; }
 :global(html.custom-cursor) .page * { cursor: auto !important; }
@@ -80,6 +84,16 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .canvas[data-busy] { opacity: 0.25; transition-delay: 0.12s; }
 .page .canvas:focus-visible { outline-offset: -4px; }
 .canvas:active { cursor: grabbing; }
+.canvas[data-hidden] { visibility: hidden; }
+
+/* Фото готового изделия на месте модели. */
+.photo { position: absolute; top: 50%; left: 50%; width: auto; height: min(calc(100% - 120px), 62vw); transform: translate(-50%, -50%); visibility: hidden; }
+.photo[data-on] { visibility: visible; }
+.page .arrow { --hover: var(--project); position: absolute; top: 50%; padding: 15px 18px; transform: translateY(-50%); }
+.arrow svg { display: block; }
+.arrow[data-side="left"] { left: 21%; }
+.arrow[data-side="right"] { right: 21%; }
+.arrow[data-side="left"] svg { transform: scaleX(-1); }
 .status { position: absolute; inset: auto 0 50%; text-align: center; color: var(--fg); pointer-events: none; }
 .status[data-busy] { animation: appear 0.18s 0.12s both; }
 @keyframes appear { from { opacity: 0; } }
@@ -152,6 +166,11 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .hero { min-height: 520px; }
   .canvas { inset: 104px 0 auto; height: calc(100% - 104px - 230px - env(safe-area-inset-bottom)); mask-image: linear-gradient(transparent, #000 44px); }
   .status { bottom: 60%; }
+  /* Фото и стрелки в той же области, что и модель: между шапкой и списком. */
+  .photo { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); height: min(calc(100% - 354px - env(safe-area-inset-bottom)), 96vw); }
+  .page .arrow { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); padding: 15px 16px; border: 0; }
+  .arrow[data-side="left"] { left: 0; }
+  .arrow[data-side="right"] { right: 0; }
   .specs { top: 66px; right: var(--pad); left: var(--pad); width: auto; grid-auto-flow: column; justify-content: start; gap: 22px; transform: none; }
   .specs div:nth-child(3) { display: none; }
 

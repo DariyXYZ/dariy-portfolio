@@ -152,7 +152,7 @@ def polish(g, tol=0.13, reach=1.25, soft=0.2, bevel=0.45):
         BV, BF = np.vstack([BV, A]), np.vstack([BF[~here], a + len(BV)])
         # поясок и скругление: s — отступ от торца, h — насколько ниже поверхности тела
         rows, tilt = [], []
-        for s, h, c in [(bevel + 0.15, 0, 0)] + [(bevel * (1 - np.sin(f)), bevel * (1 - np.cos(f)), f) for f in np.linspace(0, np.pi / 2, 13)]:
+        for s, h, c in [(bevel + 0.06, 0.01, 0)] + [(bevel * (1 - np.sin(f)), bevel * (1 - np.cos(f)), f) for f in np.linspace(0, np.pi / 2, 13)]:
             R = o + 2.5 * (u * np.cos(turn) + v * np.sin(turn)) - e * s
             for _ in range(12):
                 R -= slope(R) * off(R)[:, None]; R -= np.outer(R @ e - w + s, e)
@@ -172,16 +172,133 @@ def polish(g, tol=0.13, reach=1.25, soft=0.2, bevel=0.45):
             far = np.linalg.norm(q, axis=1)[:, None]
             V[z] = o + q * np.minimum(1, 0.9 * flush / np.maximum(far, 1e-9))  # край плоскости прячем под кольцо
             extra.append((np.vstack([rim, o + (rim - o) / np.linalg.norm(rim - o, axis=1)[:, None] * 0.8 * flush]) + e * 0.006, np.tile(e, (320, 1)), np.vstack([np.c_[i, j, i + 160], np.c_[j, j + 160, i + 160]])))
-    parts = [(BV, slope(BV), BF), crease_normals(trimesh.Trimesh(V, F[~face & ~drop], process=False)), *extra]
+    rest = ~face & ~drop
+    ends = rest & np.any([(np.abs(mid @ e - w) < 0.6) & (np.linalg.norm(mid - e * w - (V[np.unique(F[on])].mean(0) - e * (V[np.unique(F[on])].mean(0) @ e)), axis=1) < 3) for e, w, on in caps], axis=0)
+    some = lambda x: crease_normals(trimesh.Trimesh(V, F[x], process=False))
+    return join([(BV, slope(BV), BF), some(rest & ~ends)]), join([some(ends), join(extra, turn=True)])
+
+
+def tidy(V, N, F):
+    """Убирает вершины, на которые не ссылается ни один треугольник."""
+    used, F = np.unique(F, return_inverse=True)
+    return [V[used], N[used], F.reshape(-1, 3)]
+
+
+def join(parts, turn=False):
+    """Склеивает части (вершины, нормали, треугольники). turn — развернуть треугольники по нормалям."""
     out, count = [], 0
     for a, b, f in parts:
-        turn = (np.cross(a[f[:, 1]] - a[f[:, 0]], a[f[:, 2]] - a[f[:, 0]]) * b[f[:, 0]]).sum(1) < 0
-        f = np.where(turn[:, None], f[:, ::-1], f) if len(a) < 5000 else f
+        if turn:
+            back = (np.cross(a[f[:, 1]] - a[f[:, 0]], a[f[:, 2]] - a[f[:, 0]]) * b[f[:, 0]]).sum(1) < 0
+            f = np.where(back[:, None], f[:, ::-1], f)
         out.append((a, b, f + count)); count += len(a)
     return tuple(np.vstack(x) for x in zip(*out))
 
 
-def brep(g):
+def split(V, N, F, pick):
+    """Делит пополам рёбра, которые выбрал pick(пары вершин), без щелей: общее ребро соседи делят одинаково."""
+    E = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
+    E, back = np.unique(E, axis=0, return_inverse=True)
+    back = back.reshape(3, -1).T
+    mark = pick(E)
+    at = np.unique(V.round(5), axis=0, return_inverse=True)[1].ravel()  # на острых рёбрах вершины двойные
+    twin = np.unique(np.sort(at[E], axis=1), axis=0, return_inverse=True)[1].ravel()
+    mark = np.bincount(twin, mark)[twin] > 0
+    new = np.full(len(E), -1); new[mark] = len(V) + np.arange(mark.sum())
+    A, B = E[mark].T
+    n = N[A] + N[B]; n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+    M = new[back]; cut = (M >= 0).sum(1); out = [F[cut == 0]]
+    for k in range(3):  # поворачиваем треугольник так, чтобы целое (или единственное делёное) ребро было первым
+        f, m = np.roll(F, -k, 1), np.roll(M, -k, 1)
+        a, b, c = f.T; x, y, z = m.T
+        one = (cut == 1) & (x >= 0)
+        out += [np.c_[a, x, c][one], np.c_[x, b, c][one]]
+        two = (cut == 2) & (x < 0)
+        out += [np.c_[y, c, z][two], np.c_[a, b, y][two], np.c_[a, y, z][two]]
+    a, b, c = F[cut == 3].T; x, y, z = M[cut == 3].T
+    out += [np.c_[a, x, z], np.c_[x, b, y], np.c_[z, y, c], np.c_[x, y, z]]
+    return np.vstack([V, (V[A] + V[B]) / 2]), np.vstack([N, n]), np.vstack(out).astype(int)
+
+
+def outline(V, N, F, g, tol=0.002):
+    """Сетка Rhino рубит мелкие контуры на отрезки. Сажаем границы граней на точные кривые из файла."""
+    from scipy.spatial import cKDTree
+    P = []
+    for e in g.Edges:
+        t = np.linspace(e.Domain.T0, e.Domain.T1, 1500)
+        P += [(q.X, q.Y, q.Z) for q in map(e.PointAt, t)]
+    P = np.array(P); tree = cKDTree(P)
+    for _ in range(4):
+        E, n = np.unique(np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1), axis=0, return_counts=True)
+        rim = {tuple(e) for e in E[n == 1]}
+        def pick(E):
+            far = tree.query((V[E[:, 0]] + V[E[:, 1]]) / 2)[0]
+            size = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)
+            edge = np.array([tuple(e) in rim for e in E])
+            return edge & (far > tol) & (far < 0.2 * size) & (size > 0.03)
+        k = len(V); V, N, F = split(V, N, F, pick)
+        if len(V) == k:
+            break
+        # на кривую переносим только середины граничных рёбер
+        E, n = np.unique(np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1), axis=0, return_counts=True)
+        new = np.unique(E[n == 1]); new = new[new >= k]
+        d, i = tree.query(V[new]); ok = d < 0.1
+        V[new[ok]] = P[i[ok]]
+    return V, N, F
+
+
+def flats(V, N, F, scene, size, near, bend=1.5, least=0.05):
+    """Плоские грани (торцы, дно клейма): одна нормаль и один тон на всю грань, поэтому отражение ровное, без вееров.
+    Остальное — затенение по вершинам. Возвращает сетку и (затенение, впадины)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, at = np.unique(V.round(4), axis=0, return_inverse=True)
+    G = at.ravel()[F]
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    area = np.linalg.norm(n, axis=1) / 2; n /= np.maximum(2 * area, 1e-12)[:, None]
+    E = np.sort(np.vstack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]]), axis=1); own = np.tile(np.arange(len(F)), 3)
+    order = np.lexsort(E.T); E, own = E[order], own[order]
+    same = (E[1:] == E[:-1]).all(1); i, j = own[:-1][same], own[1:][same]
+    # растим грань от самых больших треугольников: сравниваем с нормалью и плоскостью грани, а не соседа
+    link = coo_matrix((np.ones(2 * len(i)), (np.r_[i, j], np.r_[j, i])), shape=(len(F),) * 2).tocsr()
+    c = V[F].mean(1); part = np.full(len(F), -1); level = []
+    limit = np.cos(np.radians(bend))
+    pure = ((N[F] * n[:, None]).sum(2) > np.cos(np.radians(0.5))).all(1)  # у изогнутой поверхности нормали вершин расходятся
+    for seed in np.argsort(-area):
+        if area[seed] < 2e-4:
+            break
+        if part[seed] >= 0 or not pure[seed]:
+            continue
+        mine, front = {seed}, [seed]
+        while front:
+            k = front.pop()
+            for q in link.indices[link.indptr[k]:link.indptr[k + 1]]:
+                # у игольчатых треугольников нормаль случайна, им достаточно лежать в плоскости
+                if q not in mine and part[q] < 0 and abs((c[q] - c[seed]) @ n[seed]) < 0.01 and (n[q] @ n[seed] > limit or area[q] < 1e-5):
+                    mine.add(q); front.append(q)
+        mine = np.fromiter(mine, int)
+        if area[mine].sum() < least:
+            continue
+        part[mine] = len(level); level.append((n[mine] * area[mine][:, None]).sum(0))
+    # вершины плоских граней отделяем от соседей
+    key, new = np.unique(np.c_[F.ravel(), np.repeat(part, 3)], axis=0, return_inverse=True)
+    V, N, F = V[key[:, 0]], N[key[:, 0]].copy(), new.reshape(-1, 3)
+    if level:
+        e = np.array(level); e /= np.linalg.norm(e, axis=1)[:, None]
+        on = key[:, 1] >= 0; N[on] = e[key[on, 1]]
+    out = [x.copy() for x in ao(V, N, scene, size, near=near)]
+    for k in range(len(level)):
+        f = np.where(part == k)[0]
+        rng = np.random.default_rng(1); f = rng.choice(f, 300, p=area[f] / area[f].sum())
+        w = rng.dirichlet([1, 1, 1], 300)
+        P = (V[F[f]] * w[:, :, None]).sum(1)
+        for x, tone in zip(out, ao(P, np.repeat(e[k][None], 300, 0), scene, size, near=near)):
+            x[key[:, 1] == k] = tone.mean()
+    print("плоских граней", len(level))
+    return V, N, F, tuple(out)
+
+
+def brep(g, exact=False):
     if isinstance(g, r.Mesh):
         return smooth(g)
     V, N, F, n = [], [], [], 0
@@ -197,7 +314,8 @@ def brep(g):
             if a[2] != a[3]:
                 F.append((a[0] + n, a[2] + n, a[3] + n))
         n = len(V)
-    return np.array(V), np.array(N), np.array(F)
+    V, N, F = np.array(V), np.array(N), np.array(F)
+    return outline(V, N, F, g) if exact else (V, N, F)
 
 
 def ao(V, N, scene, size, rays=96, near=None):
@@ -339,7 +457,8 @@ def trio(tilt=9, gap=0.25, coat=0.12):
     for name in ("cuff-slim", "cuff-bold", "cuff-pave"):
         f, groups, _ = PIECES[name]
         g = list(r.File3dm.Read(SRC + f).Objects)[groups["metal"][0]].Geometry
-        V, N, F = (polish if name == "cuff-pave" else brep)(g)
+        ends = polish(g) if name == "cuff-pave" else None
+        V, N, F = join(ends) if ends else brep(g, True)
         S = seats(*(lambda m: (np.array(m[0]), m[2]))(brep(g))) if name == "cuff-pave" else np.zeros((0, 6))
         P = trimesh.sample.sample_surface(trimesh.Trimesh(V, F, process=False), 60000, seed=3)[0]
         x = np.linalg.lstsq(np.c_[2 * P[:, :2], np.ones(len(P))], (P[:, :2] ** 2).sum(1), rcond=None)[0]
@@ -364,9 +483,11 @@ def trio(tilt=9, gap=0.25, coat=0.12):
         q = S.copy(); q[:, :3] = (S[:, :3] - o) @ R.T + [0, 0, up]; q[:, 3:] = S[:, 3:] @ R.T
         put.append(((V - o) @ R.T + [0, 0, up], N @ R.T, F, q)); print("подъём", round(up, 2))
     n = np.cumsum([0] + [len(p[0]) for p in put])
-    metal = [np.vstack([p[0] for p in put]), np.vstack([p[1] for p in put]), np.vstack([p[2] + k for p, k in zip(put, n)])]
+    k = len(ends[0][2])  # каффа с камнями идёт последней: сначала тело, затем торцы с клеймом
+    metal = list(put[2][:2]) + [put[2][2][:k]]
+    stamp = [np.vstack([p[0] for p in put]), np.vstack([p[1] for p in put]), np.vstack([put[0][2], put[1][2] + n[1], put[2][2][k:] + n[2]])]
     V, N, F = put[0][:3]
-    return {"metal": metal, "enamel": [V + N * coat, N.copy(), F.copy()]}, put[2][3]
+    return {"metal": tidy(*metal), "stamp": tidy(*stamp), "enamel": [V + N * coat, N.copy(), F.copy()]}, put[2][3]
 
 
 names = sys.argv[1:] or [*PIECES, "cuff-trio"]
@@ -390,7 +511,10 @@ for name in names:
             continue
         VV, NN, FF, n = [], [], [], 0
         for i in ids:
-            V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else (polish if name == "cuff-pave" else brep)(objs[i].Geometry)
+            if name == "cuff-pave":
+                (V, N, F), parts["stamp"] = polish(objs[i].Geometry)
+            else:
+                V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry, mat == "metal")
             VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
         parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
     solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel")])
@@ -420,9 +544,14 @@ for name in names:
     a = np.radians(rx); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
     sc = trimesh.Scene()
     for mat, (V, N, F) in parts.items():
+        if mat != "gem":
+            around = coated if mat == "enamel" else solid
+            if stl or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
+                light, pit = ao(V, N, around, size, near=size * 0.04)
+            else:
+                V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
         if mat != "gem":
-            light, pit = ao(V, N, coated if mat == "enamel" else solid, size, near=size * 0.04)
             k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))
             col = np.c_[k, g, k * 0, np.full(len(k), 255)].astype(np.uint8)  # R — затенение, G — впадины
             m.visual = TextureVisuals(material=PBRMaterial(name=mat, metallicFactor=1.0, roughnessFactor=0.1))
