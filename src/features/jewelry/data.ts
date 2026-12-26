@@ -104,9 +104,9 @@ export const pieces: Piece[] = [
     hasStone: false,
     hasEnamel: false,
     size: [39.1, 17.9, 40.2],
-    weight: 56,
+    weight: 57.3,
     approx: true,
-    note: { en: "129 hands, inner diameter 17 mm", ru: "129 рук, внутренний диаметр 17 мм" },
+    note: { en: "129 hands fused, inner diameter 17 mm", ru: "129 рук сплавлены, внутренний диаметр 17 мм" },
   },
 ];
 
