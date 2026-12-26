@@ -11,6 +11,7 @@ export const copy = {
   failed: { en: "3D could not start in this browser", ru: "3D не запустилось в этом браузере" },
   missed: { en: "The model did not load. Select it again", ru: "Модель не загрузилась. Выберите её ещё раз" },
   turn: { en: "3D model. Rotate with a mouse, finger or arrow keys", ru: "3D-модель. Крутите мышью, пальцем или стрелками" },
+  wholePiece: { en: "Back to the whole piece", ru: "Показать изделие целиком" },
   photo: { en: "photo", ru: "фото" },
   previous: { en: "Previous view", ru: "Предыдущий вид" },
   next: { en: "Next view", ru: "Следующий вид" },

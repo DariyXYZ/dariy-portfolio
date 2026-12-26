@@ -21,6 +21,7 @@ const coating: { id: "off" | "on"; label: Text }[] = [
 function pieceFromHash(): string | undefined {
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash.startsWith("cuff-")) return "cuff-trio"; // прежние ссылки на отдельные каффы
+  if (hash === "pendant") return "choker"; // и на отдельный кулон
   return pieces.find((p) => p.id === hash || p.client === hash)?.id;
 }
 
@@ -30,6 +31,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const viewer = useRef<JewelryViewer | null>(null);
   const [activeId, setActiveId] = useState(pieces[0].id);
   const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото
+  const [closeId, setCloseId] = useState<string | null>(null); // к детали какого изделия подошла камера
   const [finish, setFinish] = useState<FinishId>("silver");
   const [coated, setCoated] = useState(true);
   const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
@@ -41,6 +43,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const [epoch, setEpoch] = useState(0); // новый холст, если видеокарта сбросила старый
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
   const photos = piece.photos ?? [];
+  const close = closeId === piece.id;
   const at = view.id === piece.id ? view.at : 0; // у нового изделия сначала модель
 
   useEffect(() => {
@@ -64,6 +67,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
       const linked = pieceFromHash();
       if (!linked) return;
       setActiveId(linked);
+      setCloseId(null);
       setCoated(true);
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
@@ -111,6 +115,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
   useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
   useEffect(() => viewer.current?.setStone(stone), [engine, stone]);
+  useEffect(() => viewer.current?.setCloseUp(close), [engine, close, shown]);
 
   /* На телефоне список едет вбок: выбранное изделие держим в кадре. */
   useEffect(() => {
@@ -124,6 +129,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   /* Каждое изделие сначала показываем с эмалью. */
   const select = (id: string) => {
     setView({ id, at: 0 });
+    setCloseId(null);
     setActiveId(id);
     setCoated(true);
     if (missed === id) {
@@ -139,6 +145,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") setCloseId(null);
     const step = 0.2;
     const turn: Record<string, [number, number]> = {
       ArrowLeft: [0, -step],
@@ -180,6 +187,20 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
       <p className={styles.status} role="status" data-busy={busy || undefined}>
         {!model ? "" : failed ? say(engine === "failed" ? copy.failed : copy.missed, lang) : busy ? say(copy.loading, lang) : ""}
       </p>
+
+      {piece.closeUp && !busy && !failed && (
+        <button
+          ref={(node) => viewer.current?.setMarker(node)}
+          type="button"
+          className={styles.plus}
+          aria-label={say(close ? copy.wholePiece : piece.closeUp, lang)}
+          onClick={() => setCloseId(close ? null : piece.id)}
+        >
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d={close ? "M0 7.5h15" : "M0 7.5h15M7.5 0v15"} />
+          </svg>
+        </button>
+      )}
 
       {photos.length > 0 && (
         <>

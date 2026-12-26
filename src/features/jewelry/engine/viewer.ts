@@ -6,11 +6,12 @@ import { createEnamel, createFinish, paintEnamel, STONES } from "./finishes";
 import { createGemMaterial, extractPlanes } from "./gem-material";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; radius: number };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; radius: number; detail: THREE.Sphere | null };
 
 const FOV = 22;
 const IDLE_SPEED = 0.22; // рад/с
 const IDLE_DELAY = 1800; // мс после жеста
+const CLOSE_TIME = 1.1; // с, подход камеры к детали
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
 const STORE = "jewelry-models";
@@ -112,6 +113,11 @@ export class JewelryViewer {
   private swipe: { x: number; y: number; turning: boolean | null } | null = null;
   private touchedAt = -Infinity;
   private enter = 1;
+  /** Подход к детали: 0 — изделие целиком, 1 — деталь в центре. */
+  private close = 0;
+  private closing = false;
+  private offset = new THREE.Vector3();
+  private marker: HTMLElement | null = null;
   private turned = 0;
   private observers: { disconnect: () => void }[] = [];
 
@@ -147,7 +153,7 @@ export class JewelryViewer {
     const request = ++this.request;
     this.wanted = this.load(url, seats);
     const next = await this.wanted;
-    if (this.disposed || request !== this.request) return;
+    if (this.disposed || request !== this.request || next === this.current) return;
     /* Шейдеры готовим до показа: прежнее изделие остаётся на экране и не замирает. */
     this.dress(next);
     await this.renderer.compileAsync(next.group, this.camera, this.scene);
@@ -155,6 +161,8 @@ export class JewelryViewer {
     if (this.current) this.scene.remove(this.current.group);
     this.current = next;
     this.pose = pose;
+    this.close = 0;
+    this.closing = false;
     this.scene.add(next.group);
     this.applyFinish();
     this.reset();
@@ -203,6 +211,18 @@ export class JewelryViewer {
     return file;
   }
 
+  /** Камера плавно подходит к детали или возвращается к изделию целиком. */
+  setCloseUp(on: boolean): void {
+    this.closing = on;
+    this.wake();
+  }
+
+  /** Элемент страницы, который держится справа от детали. */
+  setMarker(marker: HTMLElement | null): void {
+    this.marker = marker;
+    this.wake();
+  }
+
   setFinish(finish: FinishId): void {
     this.finish = finish;
     this.applyFinish();
@@ -235,7 +255,7 @@ export class JewelryViewer {
     this.reset();
     this.touchedAt = Infinity;
     this.velocity.set(0, 0);
-    this.current?.group.position.set(offset[0], offset[1], 0);
+    this.offset.set(offset[0], offset[1], 0);
     this.wake();
   }
 
@@ -288,7 +308,10 @@ export class JewelryViewer {
       const box = new THREE.Box3();
       group.children.filter((m) => !chain.includes(m as THREE.Mesh)).forEach((m) => box.expandByObject(m));
       const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
-      return { group, metal, gems, enamel, chain, radius };
+      const coated = new THREE.Box3();
+      enamel.forEach((m) => coated.expandByObject(m));
+      const detail = coated.isEmpty() ? null : coated.getBoundingSphere(new THREE.Sphere());
+      return { group, metal, gems, enamel, chain, radius, detail };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
@@ -329,7 +352,7 @@ export class JewelryViewer {
   private reset = (): void => {
     if (!this.current) return;
     this.current.group.rotation.set(...this.pose.rotation);
-    this.current.group.position.set(0, 0, 0);
+    this.offset.set(0, 0, 0);
     this.velocity.set(0, 0);
     this.wake();
   };
@@ -409,6 +432,26 @@ export class JewelryViewer {
     this.frame = requestAnimationFrame(this.tick);
   }
 
+  /** Точка изделия с учётом поворота и масштаба, без сдвига. */
+  private place(point: THREE.Vector3): THREE.Vector3 {
+    const { group } = this.current!;
+    return point.clone().multiply(group.scale).applyQuaternion(group.quaternion);
+  }
+
+  private placeMarker(): void {
+    const { marker, current, canvas } = this;
+    if (!marker || !current?.detail) return;
+    const radius = current.detail.radius * current.group.scale.x;
+    const at = this.place(current.detail.center).add(current.group.position);
+    at.x += radius * 0.98;
+    at.y += radius * 0.35;
+    at.project(this.camera);
+    const edge = 24;
+    const x = THREE.MathUtils.clamp(((at.x + 1) / 2) * canvas.clientWidth, edge, canvas.clientWidth - edge);
+    const y = THREE.MathUtils.clamp(((1 - at.y) / 2) * canvas.clientHeight, edge, canvas.clientHeight - edge);
+    marker.style.transform = `translate(${canvas.offsetLeft + x}px, ${canvas.offsetTop + y}px) translate(-50%, -50%)`;
+  }
+
   private tick = (now: number): void => {
     this.frame = 0;
     this.adapt(now - this.last);
@@ -437,13 +480,28 @@ export class JewelryViewer {
       moving = true;
     }
 
+    if (this.close !== Number(this.closing)) {
+      this.close = THREE.MathUtils.clamp(this.close + ((this.closing ? 1 : -1) * dt) / CLOSE_TIME, 0, 1);
+      moving = true;
+    }
+
     const scale = 1 - Math.pow(1 - this.enter, 3) * 0.12;
     current.group.scale.setScalar(scale / current.radius);
     /* Вписываем единичную сферу в меньшую сторону кадра. */
     const half = THREE.MathUtils.degToRad(FOV / 2);
     /* В узком кадре сфера почти пустая по углам: можно подойти ближе. */
     const fit = Math.min(1, this.camera.aspect * (this.camera.aspect < 1 ? 1.18 : 1));
-    this.camera.position.set(0, 0, 1.12 / (Math.sin(half) * fit * this.pose.fit));
+    const { detail } = current;
+    let zoom = this.pose.fit;
+    current.group.position.copy(this.offset);
+    if (detail && this.close > 0) {
+      const ease = THREE.MathUtils.smootherstep(this.close, 0, 1);
+      zoom *= Math.pow((0.6 * current.radius) / detail.radius / this.pose.fit, ease);
+      /* Сдвиг делим на увеличение: деталь идёт к центру экрана ровно, а не вылетает за край. */
+      const shift = 1 - ((1 - ease) * this.pose.fit) / zoom;
+      current.group.position.sub(this.place(detail.center).multiplyScalar(shift));
+    }
+    this.camera.position.set(0, 0, 1.12 / (Math.sin(half) * fit * zoom));
     this.camera.updateProjectionMatrix();
     current.group.updateMatrixWorld(true);
     this.camera.updateMatrixWorld(true);
@@ -452,6 +510,7 @@ export class JewelryViewer {
         .copy(this.camera.position)
         .applyMatrix4(m.matrixWorld.clone().invert()),
     );
+    this.placeMarker();
     this.renderer.render(this.scene, this.camera);
     if (moving && this.visible) this.frame = requestAnimationFrame(this.tick);
   };

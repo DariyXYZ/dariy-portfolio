@@ -90,7 +90,10 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .photo { position: absolute; top: 50%; left: 50%; width: auto; height: min(calc(100% - 120px), 62vw); transform: translate(-50%, -50%); visibility: hidden; }
 .photo[data-on] { visibility: visible; }
 .page .arrow { --hover: var(--project); position: absolute; top: 50%; padding: 15px 18px; transform: translateY(-50%); }
-.arrow svg { display: block; }
+.arrow svg, .plus svg { display: block; }
+.page :is(.arrow, .plus):active { background-color: transparent; color: var(--project); }
+/* Место на экране задаёт просмотрщик: плюс держится у детали. */
+.page .plus { --hover: var(--project); position: absolute; top: 0; left: 0; padding: 13px; }
 .arrow[data-side="left"] { left: 21%; }
 .arrow[data-side="right"] { right: 21%; }
 .arrow[data-side="left"] svg { transform: scaleX(-1); }
@@ -169,6 +172,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   /* Фото и стрелки в той же области, что и модель: между шапкой и списком. */
   .photo { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); height: min(calc(100% - 354px - env(safe-area-inset-bottom)), 96vw); }
   .page .arrow { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); padding: 15px 16px; border: 0; }
+  .page .plus { padding: 13px; border: 0; }
   .arrow[data-side="left"] { left: 0; }
   .arrow[data-side="right"] { right: 0; }
   .specs { top: 66px; right: var(--pad); left: var(--pad); width: auto; grid-auto-flow: column; justify-content: start; gap: 22px; transform: none; }
