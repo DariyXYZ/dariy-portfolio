@@ -106,6 +106,18 @@ export const pieces: Piece[] = [
     approx: true,
     note: { en: "Raised lettering, texture, weight without the chain", ru: "Название рельефом, фактура, вес без цепи" },
   },
+  {
+    id: "hand-mill",
+    client: "hkl",
+    name: { en: "Hand Mill ring", ru: "Hand Mill ring" },
+    pose: { rotation: [0.35, -0.5, 0], fit: 1 },
+    hasStone: false,
+    hasEnamel: false,
+    size: [39.1, 17.9, 40.2],
+    weight: 56,
+    approx: true,
+    note: { en: "129 hands, inner diameter 17 mm", ru: "129 рук, внутренний диаметр 17 мм" },
+  },
 ];
 
 export const finishes: { id: FinishId; label: Text }[] = [

@@ -490,7 +490,42 @@ def trio(tilt=9, gap=0.25, coat=0.12):
     return {"metal": tidy(*metal), "stamp": tidy(*stamp), "enamel": [V + N * coat, N.copy(), F.copy()]}, put[2][3]
 
 
-names = sys.argv[1:] or [*PIECES, "cuff-trio"]
+def hands(path="hand mill.3dm", keep=0.14):
+    """Кольцо из рук: у всех одна сетка в разных положениях. Упрощаем одну руку до доли keep,
+    те же вершины берём у остальных, а треугольники, спрятанные внутри соседних рук, выбрасываем."""
+    import shutil, subprocess, tempfile
+    from scipy.spatial import cKDTree
+    M = [o.Geometry for o in r.File3dm.Read(SRC + path).Objects]
+    P = [np.array([(p.X, p.Y, p.Z) for p in g.Vertices]) for g in M]
+    F = [np.array([t for i in range(g.Faces.Count) for a in [g.Faces[i]]
+                   for t in ([(a[0], a[1], a[2])] + ([(a[0], a[2], a[3])] if a[2] != a[3] else []))]) for g in M[:1]][0]
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
+        one = trimesh.Trimesh(P[0] - P[0].mean(0), F, process=False)
+        one.export(a, include_normals=True)
+        subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", "0.02"], check=True, stdout=subprocess.DEVNULL)
+        low = trimesh.load(b, process=False, force="mesh")
+    far, at = cKDTree(one.vertices).query(low.vertices)
+    assert far.max() < 1e-3, "упрощение сдвинуло вершины"
+    low = np.unique(at[low.faces], axis=0)
+    print("рук", len(P), "треугольников на руку", len(F), "->", len(low))
+    VV, NN, FF, n = [], [], [], 0
+    for X in P:
+        m = trimesh.Trimesh(X, F, process=False)
+        f, N = low, np.array(m.vertex_normals)
+        if m.volume < 0:  # зеркальная рука
+            f, N = low[:, ::-1], -N
+        used, f = np.unique(f, return_inverse=True)
+        VV.append(X[used]); NN.append(N[used]); FF.append(f.reshape(-1, 3) + n); n += len(used)
+    V, N, F = np.vstack(VV), np.vstack(NN), np.vstack(FF)
+    size = np.linalg.norm(np.ptp(V, axis=0))
+    light = ao(V, N, trimesh.Trimesh(V, F, process=False), size / 10, 64)
+    seen = (light[F] > 0).any(1)
+    print("видимых треугольников", seen.sum(), "из", len(F))
+    return {"metal": tidy(V, N, F[seen])}
+
+
+names = sys.argv[1:] or [*PIECES, "cuff-trio", "hand-mill"]
 if "sizes" in names:
     names = [n for n in names if n != "sizes"] + [f"size-{k}" for k in range(6)]
 
@@ -501,6 +536,8 @@ for name in names:
     placed = None
     if name == "cuff-trio":
         parts, placed = trio()
+    elif name == "hand-mill":
+        parts = hands()
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -546,7 +583,7 @@ for name in names:
     for mat, (V, N, F) in parts.items():
         if mat != "gem":
             around = coated if mat == "enamel" else solid
-            if stl or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
+            if stl or name == "hand-mill" or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
