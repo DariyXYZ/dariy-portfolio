@@ -136,6 +136,28 @@ export const pieces: Piece[] = [
     weight: 13.6,
     note: { en: "Ten stones set flush with worn metal, cool tones with pink and apricot", ru: "Десять камней вровень с потёртым металлом: холодные, розовые и абрикосовый" },
   },
+  {
+    id: "square-glass",
+    client: "hkl",
+    name: { en: "Frosted stone ring", ru: "Кольцо с матовым камнем" },
+    pose: { rotation: [0.0, -0.66, -0.41], fit: 1 },
+    hasStone: false,
+    hasEnamel: false,
+    size: [21.3, 18.3, 23.8],
+    weight: 13.1,
+    note: { en: "Milky frosted plate in four claws, made after a photo reference", ru: "Матовая молочная пластина в четырёх крапанах, по фото-референсу" },
+  },
+  {
+    id: "pearl-bar",
+    client: "hkl",
+    name: { en: "Pearl bar ring", ru: "Кольцо с жемчужиной" },
+    pose: { rotation: [-0.45, -0.52, 1.02], fit: 1 },
+    hasStone: false,
+    hasEnamel: false,
+    size: [46.0, 8.7, 26.0],
+    weight: 9.4,
+    note: { en: "Hammered bar, pearl 7.7 mm, made after a photo reference", ru: "Кованый брусок, жемчужина 7,7 мм, по фото-референсу" },
+  },
 ];
 
 export const finishes: { id: FinishId; label: Text }[] = [

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { site } from "@/config/site";
-import { castingCase, castings, copy, decimal, details, ringSizes, say, ways } from "../copy";
+import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../copy";
 import { clients, pieces } from "../data";
 import type { Lang } from "../types";
 import { useLang } from "../use-lang";
@@ -69,15 +69,6 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className={styles.details} aria-label={say(copy.details, lang)}>
-        {details.map(({ src, text }) => (
-          <figure key={src}>
-            <Image src={src} alt="" width={1000} height={1250} />
-            <figcaption>{say(text, lang)}</figcaption>
-          </figure>
-        ))}
       </section>
 
       <section className={styles.casting} aria-labelledby="casting">

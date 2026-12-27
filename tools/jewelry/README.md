@@ -24,4 +24,7 @@
 Печатка с разными камнями (`ten-stones`): `JEWELRY_SRC` указывает на папку `signets-v8/out` генератора колец. Рядом с .glb ложится .json: место, направление и диаметр каждого камня.
 Цвета камней — `tenStoneTones` в `data.ts`, поле `gems` у изделия. Матовый металл включает поле `worn`.
 
+Кольца по фото (`square-glass`, `pearl-bar`): `JEWELRY_SRC` указывает на папку `photo-rings/out` генератора колец.
+Части `glass` и `pearl` получают свой материал в `finishes.ts`, в воске и зебре они скрыты.
+
 Кольцо из рук (`hand-mill`): руки сначала сплавляет в Rhino скрипт `GradientShrinkWrap.cs`, результат `hand mill - wrap.3dm` упрощает `wrapped()`.

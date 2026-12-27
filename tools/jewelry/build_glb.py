@@ -539,12 +539,30 @@ def signet(path="01-author.npz", keep=0.35):
     return {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)]}, np.array(S), D["pt"][at]
 
 
+PHOTO = ("square-glass", "pearl-bar")
+
+
+def photo_ring(name, keep=0.3):
+    """Кольца по фото из ring-generator/photo-rings (photo_rings.py): металл и вставка, стекло или жемчужина."""
+    import shutil, subprocess, tempfile
+    from scipy.spatial import cKDTree
+    D = np.load(SRC + name + ".npz")
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
+        trimesh.Trimesh(D["v"], D["f"], vertex_normals=D["n"], process=False).export(a, include_normals=True)
+        subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", "0.0006"], check=True, stdout=subprocess.DEVNULL)
+        low = trimesh.load(b, process=False, force="mesh")
+    print("после упрощения", len(low.faces))
+    at = cKDTree(D["v"]).query(low.vertices)[1]
+    return {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)], str(D["kind"]): [D["sv"], D["sn"], D["sf"]]}
+
+
 names = sys.argv[1:] or [*PIECES, "cuff-trio", "hand-mill"]
 if "sizes" in names:
     names = [n for n in names if n != "sizes"] + [f"size-{k}" for k in range(6)]
 
 for name in names:
-    f, groups, rx = PIECES.get(name, ("", {}, {"cuff-trio": 0, "ten-stones": 90}.get(name, -90)))
+    f, groups, rx = PIECES.get(name, ("", {}, {"cuff-trio": 0, "ten-stones": 90, **dict.fromkeys(PHOTO, 0)}.get(name, -90)))
     stl = f.endswith(".stl")
     objs = [] if stl or not f else list(r.File3dm.Read(SRC + f).Objects)
     placed = None
@@ -554,6 +572,8 @@ for name in names:
         parts = wrapped()
     elif name == "ten-stones":
         parts, stones, pores = signet()
+    elif name in PHOTO:
+        parts = photo_ring(name)
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -570,7 +590,7 @@ for name in names:
                 V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry, mat == "metal")
             VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
         parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
-    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel")])
+    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel", "glass", "pearl")])
     if "enamel" in parts:
         V, N, F = parts["enamel"]
         coated = trimesh.util.concatenate([solid, trimesh.Trimesh(V, F, process=False)])
@@ -605,7 +625,7 @@ for name in names:
     for mat, (V, N, F) in parts.items():
         if mat != "gem":
             around = coated if mat == "enamel" else solid
-            if stl or name in ("hand-mill", "ten-stones") or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
+            if stl or name in ("hand-mill", "ten-stones", *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
                 if name == "ten-stones":  # поры и пустые гнёзда темнее, как на фото
                     light = light * (0.25 + 0.75 * pores)

@@ -134,10 +134,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .thumbs img { display: block; width: 100%; height: auto; margin-bottom: 6px; }
 
 /* --- Детали и производство ------------------------------- */
-.details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 120px 6px 0; }
-.details img,
 .make img { display: block; width: 100%; height: auto; }
-.details figcaption { padding: 8px 14px 0; }
 .casting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 20px; align-items: start; padding: 120px var(--pad) 0; }
 .about h2 { color: var(--soft); }
 .about p { max-width: 36ch; margin-top: 16px; }
@@ -205,9 +202,6 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .make { grid-template-columns: 1fr; }
   .client p { max-width: none; }
   .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 6px; }
-  .details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 6px; padding-top: 88px; }
-  .details figure:first-child { grid-column: 1 / -1; }
-  .details figcaption { padding-inline: 10px; }
   .casting { padding-top: 88px; }
   .about p { max-width: 48ch; }
   .maps { gap: 24px 12px; margin-top: 12px; }

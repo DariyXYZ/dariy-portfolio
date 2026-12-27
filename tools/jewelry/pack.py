@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, mesh in list(parts.items()):
         # клеймо лежит в stamp; если его нет, оно внутри metal, и такой металл трогаем только у очень плотных моделей
         dense = len(mesh.faces) > (150_000 if name == "metal" and "stamp" not in parts else 20_000)
-        if name in ("gem", "stamp", "chain") or not dense:
+        if name in ("gem", "stamp", "chain", "glass", "pearl") or not dense:
             continue
         a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
         alone(name, mesh, a)

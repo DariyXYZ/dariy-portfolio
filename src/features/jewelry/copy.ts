@@ -25,7 +25,6 @@ export const copy = {
   coatingOff: { en: "Without enamel", ru: "Без эмали" },
   coatingOn: { en: "With enamel", ru: "С эмалью" },
   clients: { en: "Clients and work in progress", ru: "С кем работал и что в работе" },
-  details: { en: "Model details", ru: "Детали моделей" },
   casting: { en: "Casting check", ru: "Проверка на проливаемость" },
   castingText: {
     en: "Before production I check that metal will fill the whole model. Red marks thin walls, abrupt thickness changes and sharp details: I fix them before casting. Blue areas are likely safe.",
@@ -49,12 +48,6 @@ export const ways: Text[] = [
     en: "No workshop yet: I bring my own, from the sketch to the finished piece.",
     ru: "Нет производства: подключу своё, от эскиза до готового изделия.",
   },
-];
-
-export const details: { src: string; text: Text }[] = [
-  { src: "/jewelry/detail-stone.webp", text: { en: "Stone and prongs", ru: "Посадка камня и крапаны" } },
-  { src: "/jewelry/detail-back.webp", text: { en: "Stud from the back", ru: "Застёжка пуссеты" } },
-  { src: "/jewelry/detail-zebra.webp", text: { en: "Zebra surface check", ru: "Проверка поверхности зеброй" } },
 ];
 
 export const castings: { src: string; text: Text }[] = [

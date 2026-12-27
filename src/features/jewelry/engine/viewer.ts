@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, PiecePose, SetStone, StoneId } from "../types";
-import { createEnamel, createFinish, createWorn, paintEnamel, STONES } from "./finishes";
+import { createEnamel, createFinish, createFrosted, createPearl, createWorn, paintEnamel, STONES } from "./finishes";
 import { createGemMaterial, extractPlanes } from "./gem-material";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
 
 const FOV = 22;
 const IDLE_SPEED = 0.22; // рад/с
@@ -288,8 +288,9 @@ export class JewelryViewer {
     this.canvas.removeEventListener("dblclick", this.reset);
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.cache.forEach((promise) =>
-      promise.then(({ metal, gems, enamel, chain }) => {
-        [...metal, ...enamel, ...chain].forEach((m) => m.geometry.dispose());
+      promise.then(({ metal, gems, enamel, chain, inlay }) => {
+        [...metal, ...enamel, ...chain, ...inlay].forEach((m) => m.geometry.dispose());
+        inlay.forEach((m) => (m.material as THREE.Material).dispose());
         gems.forEach((m) => { if (m instanceof THREE.InstancedMesh) m.dispose(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
       }).catch(() => undefined),
     );
@@ -310,6 +311,7 @@ export class JewelryViewer {
       const gems: THREE.Mesh[] = [];
       const enamel: THREE.Mesh[] = [];
       const chain: THREE.Mesh[] = [];
+      const inlay: THREE.Mesh[] = []; // матовый камень и жемчуг: свой материал, выбор металла их не меняет
       gltf.scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
         const kind = (node.material as THREE.Material).name;
@@ -323,8 +325,10 @@ export class JewelryViewer {
         }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
-        ({ gem: gems, enamel, chain }[kind] ?? metal).push(mesh);
+        ({ gem: gems, enamel, chain, glass: inlay, pearl: inlay }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
+        if (kind === "glass") mesh.material = createFrosted(geometry, this.studio.cube);
+        if (kind === "pearl") mesh.material = createPearl();
         group.add(mesh);
       });
       /* Кадр считаем без цепи: она уходит за край, как на съёмке. */
@@ -334,7 +338,7 @@ export class JewelryViewer {
       const coated = new THREE.Box3();
       enamel.forEach((m) => coated.expandByObject(m));
       const detail = coated.isEmpty() ? null : coated.getBoundingSphere(new THREE.Sphere());
-      return { group, metal, gems, enamel, chain, worn, radius, detail };
+      return { group, metal, gems, enamel, chain, inlay, worn, radius, detail };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
@@ -360,6 +364,7 @@ export class JewelryViewer {
       m.material = material;
       m.visible = cast;
     });
+    piece.inlay.forEach((m) => (m.visible = cast));
     paintEnamel(this.enamelMaterial, this.enamel);
     piece.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));
     const { ior, dispersion, absorb } = STONES[this.stone];
