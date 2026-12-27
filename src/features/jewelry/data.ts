@@ -1,9 +1,9 @@
 import cuffTrioStones from "./cuff-trio-stones.json";
-import tenStones from "./ten-stones.json";
-import type { Client, EnamelColor, FinishId, Piece, StoneId, Text } from "./types";
+import spiderEyes from "./spider-eyes.json";
+import type { Client, EnamelColor, FinishId, Piece, SetStone, StoneId, Text } from "./types";
 
-/** Палитра печатки. Порядок как в ten-stones.json: четыре камня на площадке, три на правом плече, два на левом. */
-const tenStoneTones: [number, number, number][] = [
+/** Палитра Spider Eyes. Порядок как в spider-eyes.json: четыре камня на площадке, три на правом плече, два на левом. */
+const spiderTones: [number, number, number][] = [
   [0.03, 0.17, 0.4], // синий
   [0.9, 0.42, 0.06], // медовый
   [0.86, 0.72, 0.5], // шампань
@@ -14,6 +14,10 @@ const tenStoneTones: [number, number, number][] = [
   [0.9, 0.42, 0.46], // розовый
   [0.1, 0.44, 0.28], // зелёный
 ];
+
+/** Глубина посадки камней у каждой фактуры своя, цвета общие. */
+const spiderGems = (version: keyof typeof spiderEyes): SetStone[] =>
+  spiderEyes[version].map((seat, i) => ({ seat, tone: spiderTones[i] }));
 
 /** Порядок здесь = порядок на странице. Заказчик без изделий виден только в разделе «С кем работал». */
 export const clients: Client[] = [
@@ -123,17 +127,22 @@ export const pieces: Piece[] = [
     note: { en: "129 hands fused, inner diameter 17 mm", ru: "129 рук сплавлены, внутренний диаметр 17 мм" },
   },
   {
-    id: "ten-stones",
+    id: "spider-eyes",
     client: "hkl",
-    name: { en: "Nine stone signet", ru: "Печатка с девятью камнями" },
+    name: { en: "Spider Eyes", ru: "Spider Eyes" },
     pose: { rotation: [-0.6, -0.4, 0], fit: 1 },
     hasStone: false,
-    gems: tenStones.map((seat, i) => ({ seat, tone: tenStoneTones[i] })),
+    versions: [
+      { id: "cast", label: { en: "Cast", ru: "Литьё" }, gems: spiderGems("cast") },
+      { id: "hammer", label: { en: "Hammered", ru: "Чеканка" }, gems: spiderGems("hammer") },
+      { id: "fur", label: { en: "Fur", ru: "Шерсть" }, gems: spiderGems("fur") },
+      { id: "shell", label: { en: "Shell", ru: "Панцирь" }, gems: spiderGems("shell") },
+    ],
     worn: true,
     hasEnamel: false,
-    size: [24, 22.7, 12.8],
+    size: [24.4, 22.7, 13.2],
     weight: 13.7,
-    note: { en: "Nine stones set flush with worn metal: blue, orchid, honey and small pale ones", ru: "Девять камней вровень с потёртым металлом: синий, орхидея, медовый и мелкие светлые" },
+    note: { en: "Nine stones like spider eyes, set flush with textured metal", ru: "Девять камней, как глаза паука, вровень с фактурным металлом" },
   },
   {
     id: "square-glass",
@@ -158,6 +167,12 @@ export const pieces: Piece[] = [
     note: { en: "Hammered bar, pearl 7.7 mm, made after a photo reference", ru: "Кованый брусок, жемчужина 7,7 мм, по фото-референсу" },
   },
 ];
+
+/** Что показывает просмотрщик: одна модель у обычного изделия, по модели на версию у остальных. */
+export const modelsOf = ({ id, seats, gems, worn, versions }: Piece) =>
+  versions?.map((v) => ({ id: `${id}-${v.id}`, seats, gems: v.gems, worn })) ?? [{ id, seats, gems, worn }];
+
+export const pieceModels = pieces.flatMap(modelsOf);
 
 export const finishes: { id: FinishId; label: Text }[] = [
   { id: "silver", label: { en: "Silver", ru: "Серебро" } },

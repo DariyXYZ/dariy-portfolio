@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
-import { clients, enamels, finishes, pieces, stones } from "../data";
+import { clients, enamels, finishes, modelsOf, pieceModels, pieces, stones } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
 import type { EnamelColor, FinishId, Lang, StoneId, Text } from "../types";
 import styles from "./jewelry.module.css";
@@ -21,6 +21,7 @@ const coating: { id: "off" | "on"; label: Text }[] = [
 function pieceFromHash(): string | undefined {
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash.startsWith("cuff-")) return "cuff-trio"; // прежние ссылки на отдельные каффы
+  if (hash === "ten-stones") return "spider-eyes"; // прежнее имя печатки
   if (hash === "pendant") return "choker"; // и на отдельный кулон
   return pieces.find((p) => p.id === hash || p.client === hash)?.id;
 }
@@ -36,12 +37,17 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const [coated, setCoated] = useState(true);
   const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
   const [stone, setStone] = useState<StoneId>("clear");
+  const [versionId, setVersionId] = useState("");
   const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
   const [shown, setShown] = useState<string | null>(null);
   const [missed, setMissed] = useState<string | null>(null); // это изделие не загрузилось
   const [attempt, setAttempt] = useState(0);
   const [epoch, setEpoch] = useState(0); // новый холст, если видеокарта сбросила старый
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
+  const versions = piece.versions ?? [];
+  const version = Math.max(0, versions.findIndex((v) => v.id === versionId));
+  const modelId = modelsOf(piece)[version].id;
+  const shownPiece = useRef(""); // между версиями одного изделия поворот сохраняем
   const photos = piece.photos ?? [];
   const close = closeId === piece.id;
   const at = view.id === piece.id ? view.at : 0; // у нового изделия сначала модель
@@ -91,25 +97,27 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   useEffect(() => {
     if (engine !== "ready") return;
     let cancelled = false;
+    const { seats, gems, worn } = modelsOf(piece)[version];
     viewer.current
-      ?.setPiece(models[piece.id], piece.pose, piece.seats, piece.gems, piece.worn)
+      ?.setPiece(models[modelId], piece.pose, seats, gems, worn, shownPiece.current === piece.id)
       .then(() => {
         if (cancelled) return;
-        setShown(piece.id);
+        shownPiece.current = piece.id;
+        setShown(modelId);
         setMissed(null);
       })
-      .catch(() => !cancelled && setMissed(piece.id));
+      .catch(() => !cancelled && setMissed(modelId));
     return () => {
       cancelled = true;
     };
-  }, [engine, models, piece, attempt]);
+  }, [engine, models, piece, version, modelId, attempt]);
 
   /* Первое изделие показано: остальные грузим в фоне, если человек не просил беречь трафик. */
   const warm = shown !== null;
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (!warm || connection?.saveData) return;
-    void viewer.current?.preload(pieces.map(({ id, seats, gems, worn }) => ({ url: models[id], seats, stones: gems, worn })));
+    void viewer.current?.preload(pieceModels.map(({ id, seats, gems, worn }) => ({ url: models[id], seats, stones: gems, worn })));
   }, [warm, models, epoch]);
 
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
@@ -126,16 +134,25 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
     list.scrollTo({ left: list.scrollLeft + shift - (list.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
   }, [activeId, lang]);
 
+  const retry = (model: string) => {
+    if (missed !== model) return;
+    setMissed(null);
+    setAttempt(attempt + 1);
+  };
+
+  const selectVersion = (id: string) => {
+    setView({ id: piece.id, at: 0 });
+    setVersionId(id);
+    retry(`${piece.id}-${id}`);
+  };
+
   /* Каждое изделие сначала показываем с эмалью. */
   const select = (id: string) => {
     setView({ id, at: 0 });
     setCloseId(null);
     setActiveId(id);
     setCoated(true);
-    if (missed === id) {
-      setMissed(null);
-      setAttempt(attempt + 1);
-    }
+    retry(id === piece.id ? modelId : id);
     history.replaceState(history.state, "", "#" + id);
   };
 
@@ -161,8 +178,8 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   /* В воске и на проверке поверхности изделие показано до закрепки и эмали: их ряды бледнеют, но остаются на месте. */
   const model = at === 0;
   const cast = model && finish !== "wax" && finish !== "zebra";
-  const failed = engine === "failed" || missed === piece.id;
-  const busy = !failed && shown !== piece.id;
+  const failed = engine === "failed" || missed === modelId;
+  const busy = !failed && shown !== modelId;
   const specs = [
     [copy.size, pieceSize(piece, lang)],
     [copy.weight, pieceWeight(piece, lang)],
@@ -249,6 +266,9 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
       </dl>
 
       <div className={styles.controls}>
+        {versions.length > 0 && (
+          <Options lang={lang} label={copy.texture} options={versions} value={versions[version].id} onSelect={selectVersion} />
+        )}
         {piece.hasEnamel && (
           <>
             <Options

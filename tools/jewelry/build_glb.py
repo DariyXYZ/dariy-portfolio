@@ -510,8 +510,11 @@ def wrapped(path="hand mill - wrap.3dm", keep=0.25):
     return {"metal": [np.array(low.vertices), np.array(low.vertex_normals), np.array(low.faces)]}
 
 
-def signet(path="01-nine.npz", keep=0.35):
-    """Печатка с девятью камнями из ring-generator/signets-v9 (rings9.py): фактурный металл упрощаем до доли keep.
+SPIDER = {"spider-eyes-cast": "01-cast.npz", "spider-eyes-hammer": "02-hammer.npz", "spider-eyes-fur": "03-fur.npz", "spider-eyes-shell": "04-shell.npz"}
+
+
+def signet(path, keep=0.35):
+    """Spider Eyes, одна из четырёх фактур, из ring-generator/signets-v10 (rings10.py): фактурный металл упрощаем до доли keep.
     Возвращает металл и места камней: центр рундиста, направление площадки, диаметр; затем темноту пор."""
     import shutil, subprocess, tempfile
     from scipy.spatial import cKDTree
@@ -562,7 +565,7 @@ if "sizes" in names:
     names = [n for n in names if n != "sizes"] + [f"size-{k}" for k in range(6)]
 
 for name in names:
-    f, groups, rx = PIECES.get(name, ("", {}, {"cuff-trio": 0, "ten-stones": 90, **dict.fromkeys(PHOTO, 0)}.get(name, -90)))
+    f, groups, rx = PIECES.get(name, ("", {}, {"cuff-trio": 0, **dict.fromkeys(SPIDER, 90), **dict.fromkeys(PHOTO, 0)}.get(name, -90)))
     stl = f.endswith(".stl")
     objs = [] if stl or not f else list(r.File3dm.Read(SRC + f).Objects)
     placed = None
@@ -570,8 +573,8 @@ for name in names:
         parts, placed = trio()
     elif name == "hand-mill":
         parts = wrapped()
-    elif name == "ten-stones":
-        parts, stones, pores = signet()
+    elif name in SPIDER:
+        parts, stones, pores = signet(SPIDER[name])
     elif name in PHOTO:
         parts = photo_ring(name)
     else:
@@ -615,7 +618,7 @@ for name in names:
         V, N, F = brilliant(1.48)
         parts["gem"] = [V + c, N, F]
     a = np.radians(rx); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
-    if name == "ten-stones":  # в .glb один камень диаметром 1 мм, размеры, места и цвета — в .json и data.ts
+    if name in SPIDER:  # в .glb один камень диаметром 1 мм, размеры, места и цвета — в .json и data.ts
         S = np.c_[(stones[:, :3] - c) @ R.T, stones[:, 3:6] @ R.T, stones[:, 6]]
         json.dump(S.round(4).tolist(), open(OUT + name + ".json", "w"))
         print("камни", S.round(2).tolist())
@@ -625,9 +628,9 @@ for name in names:
     for mat, (V, N, F) in parts.items():
         if mat != "gem":
             around = coated if mat == "enamel" else solid
-            if stl or name in ("hand-mill", "ten-stones", *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
+            if stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
-                if name == "ten-stones":  # поры и пустые гнёзда темнее, как на фото
+                if name in SPIDER:  # пустые гнёзда темнее, как на фото
                     light = light * (0.25 + 0.75 * pores)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)

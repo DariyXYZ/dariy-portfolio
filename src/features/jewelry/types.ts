@@ -26,6 +26,9 @@ export type Client = {
 /** tone — какая доля красного, зелёного и синего света проходит камень насквозь, от 0 до 1. */
 export type SetStone = { seat: number[]; tone: [number, number, number] };
 
+/** Вариант изделия со своей моделью: public/jewelry/models/<изделие>-<версия>.glb. */
+export type Version = { id: string; label: Text; gems?: SetStone[] };
+
 export type Piece = {
   /** Он же якорь ссылки: /jewelry/#signet */
   id: string;
@@ -37,6 +40,8 @@ export type Piece = {
   seats?: number[][];
   /** Разные камни: место как в seats, седьмое число — диаметр в мм, и свой цвет у каждого. Выбор камня такому изделию не нужен. */
   gems?: SetStone[];
+  /** Версии одного изделия, переключаются кнопками. Первая открывается сразу, габарит и вес у всех близкие. */
+  versions?: Version[];
   /** Матовый потёртый металл вместо полировки: на мелкой фактуре зеркало рябит. */
   worn?: boolean;
   hasEnamel: boolean;

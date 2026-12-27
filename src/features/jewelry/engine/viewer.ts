@@ -165,7 +165,7 @@ export class JewelryViewer {
     this.resize();
   }
 
-  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean): Promise<void> {
+  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean, keepView = false): Promise<void> {
     const request = ++this.request;
     this.wanted = this.load(url, seats, stones, worn);
     const next = await this.wanted;
@@ -174,6 +174,8 @@ export class JewelryViewer {
     this.dress(next);
     await this.renderer.compileAsync(next.group, this.camera, this.scene);
     if (this.disposed || request !== this.request) return;
+    /* Другая версия того же изделия встаёт в том же повороте: так видно, что именно изменилось. */
+    const view = keepView ? this.current?.group.quaternion.clone() : undefined;
     if (this.current) this.scene.remove(this.current.group);
     this.current = next;
     this.pose = pose;
@@ -181,6 +183,12 @@ export class JewelryViewer {
     this.closing = false;
     this.scene.add(next.group);
     this.applyFinish();
+    if (view) {
+      next.group.quaternion.copy(view);
+      this.touchedAt = performance.now();
+      this.wake();
+      return;
+    }
     this.reset();
     this.touchedAt = performance.now();
     this.enter = this.still.matches ? 1 : 0;
