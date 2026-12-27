@@ -514,7 +514,7 @@ SPIDER = {"spider-eyes-cast": "01-cast.npz", "spider-eyes-hammer": "02-hammer.np
 
 
 def signet(path, keep=0.35):
-    """Spider Eyes, одна из четырёх фактур, из ring-generator/signets-v12 (rings12.py): фактурный металл упрощаем до доли keep.
+    """Spider Eyes, одна из четырёх фактур, из ring-generator/signets-v13 (rings13.py): фактурный металл упрощаем до доли keep.
     Возвращает металл и места камней: центр рундиста, направление площадки, диаметр; затем темноту пор и зерно."""
     import shutil, subprocess, tempfile
     from scipy.spatial import cKDTree

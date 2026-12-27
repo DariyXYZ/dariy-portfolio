@@ -7,11 +7,36 @@ const FALLOFF = 1.15;
 /** Наибольший радиус размытия, доля высоты кадра. */
 const BLUR = 0.0085;
 
-/** Небольшая глубина резкости, как при макросъёмке. Фон кадра прозрачный, он остаётся от страницы. */
+/** Засвет вокруг ярких граней: с какой яркости начинается, сила и во сколько раз уменьшен каждый слой, от узкого ореола к широкому. */
+const GLOW_FROM = 1.25;
+const GLOW = 2.2;
+const LAYERS = [4, 8, 16, 32];
+
+const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
+  new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms, vertexShader: VERTEX, fragmentShader });
+
+/** Небольшая глубина резкости, как при макросъёмке, и засветы на бликах. Фон кадра прозрачный, он остаётся от страницы. */
 export class Lens {
   readonly target: THREE.WebGLRenderTarget;
   private readonly material: THREE.ShaderMaterial;
   private readonly quad: THREE.Mesh;
+  /** Из кадра берём только то, что ярче порога. */
+  private readonly bright = pass(
+    `uniform sampler2D uFrame; uniform vec2 uStep; varying vec2 vUv;
+    vec3 take(vec2 o){ vec3 c = min(texture2D(uFrame, vUv + o * uStep).rgb, vec3(6.0)); float l = max(c.r, max(c.g, c.b)); return c * max(l - ${GLOW_FROM.toFixed(2)}, 0.0) / max(l, 1e-4); }
+    void main(){ gl_FragColor = vec4((take(vec2(-1.0, -1.0)) + take(vec2(1.0, -1.0)) + take(vec2(-1.0, 1.0)) + take(vec2(1.0, 1.0))) * 0.25, 1.0); }`,
+    { uFrame: { value: null }, uStep: { value: new THREE.Vector2() } },
+  );
+  private readonly soft = pass(
+    `uniform sampler2D uFrame; uniform vec2 uStep; varying vec2 vUv;
+    void main(){ vec3 c = vec3(0.0); float t = 0.0;
+      for (int i = -6; i <= 6; i++) { float w = exp(-float(i * i) / 12.0); c += texture2D(uFrame, vUv + float(i) * uStep).rgb * w; t += w; }
+      gl_FragColor = vec4(c / t, 1.0); }`,
+    { uFrame: { value: null }, uStep: { value: new THREE.Vector2() } },
+  );
+  private readonly layers = LAYERS.map(() => [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })));
   private readonly scene = new THREE.Scene();
   private readonly flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -30,10 +55,12 @@ export class Lens {
         uFar: { value: 100 },
         uFocus: { value: 1 },
         uRadius: { value: 0 },
+        uGlow: { value: 0 },
+        uHalo: { value: this.layers.map(([layer]) => layer.texture) },
       },
-      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      vertexShader: VERTEX,
       fragmentShader: `
-        uniform sampler2D uFrame, uDepth; uniform vec2 uPixel; uniform float uNear, uFar, uFocus, uRadius; varying vec2 vUv;
+        uniform sampler2D uFrame, uDepth; uniform vec2 uPixel; uniform float uNear, uFar, uFocus, uRadius, uGlow; uniform sampler2D uHalo[4]; varying vec2 vUv;
         float range(vec2 uv){ float d = texture2D(uDepth, uv).r; return uNear * uFar / (uFar - d * (uFar - uNear)); }
         float spread(float z){ return uRadius * smoothstep(0.0, 1.0, (abs(z - uFocus) - ${SHARP.toFixed(2)}) / ${FALLOFF.toFixed(2)}); }
         void main(){
@@ -55,6 +82,14 @@ export class Lens {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           gl_FragColor.rgb *= gl_FragColor.a;
+          /* Засвет ложится поверх, как в объективе, и выходит за контур изделия на фон. */
+          vec3 halo = texture2D(uHalo[0], vUv).rgb * 0.35 + texture2D(uHalo[1], vUv).rgb * 0.35 + texture2D(uHalo[2], vUv).rgb * 0.4 + texture2D(uHalo[3], vUv).rgb * 0.4;
+          /* Светятся грани и мелкие блики. Большая светлая плоскость сама себя гасит, иначе она выгорает целиком. */
+          vec3 wide = texture2D(uHalo[3], vUv).rgb;
+          halo /= 1.0 + 10.0 * max(wide.r, max(wide.g, wide.b));
+          halo = 1.0 - exp(-halo * uGlow);
+          float veil = max(halo.r, max(halo.g, halo.b));
+          gl_FragColor = vec4(gl_FragColor.rgb * (1.0 - veil) + halo, gl_FragColor.a * (1.0 - veil) + veil);
         }`,
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
@@ -62,18 +97,45 @@ export class Lens {
     this.scene.add(this.quad);
   }
 
-  /** blur: false — весь кадр резкий, нужно полосам «Зебра». */
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, blur = true): void {
+  private run(renderer: THREE.WebGLRenderer, material: THREE.ShaderMaterial, from: THREE.Texture, step: [number, number], to: THREE.WebGLRenderTarget): void {
+    material.uniforms.uFrame.value = from;
+    material.uniforms.uStep.value.set(...step);
+    this.quad.material = material;
+    renderer.setRenderTarget(to);
+    renderer.render(this.scene, this.flat);
+  }
+
+  /** Каждый следующий слой берёт предыдущий, поэтому широкий ореол почти ничего не стоит. */
+  private halo(renderer: THREE.WebGLRenderer): void {
+    let from: THREE.WebGLRenderTarget = this.target;
+    this.layers.forEach(([a, b], i) => {
+      if (i === 0) this.run(renderer, this.bright, from.texture, [1 / from.width, 1 / from.height], b);
+      else this.run(renderer, this.soft, from.texture, [0, 0], b);
+      this.run(renderer, this.soft, b.texture, [1 / b.width, 0], a);
+      this.run(renderer, this.soft, a.texture, [0, 1 / a.height], b);
+      this.run(renderer, this.soft, b.texture, [0, 0], a);
+      from = a;
+    });
+  }
+
+  /** photo: false — кадр резкий и без засветов, нужно полосам «Зебра». */
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo = true): void {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    if (this.target.width !== size.x || this.target.height !== size.y) this.target.setSize(size.x, size.y);
+    if (this.target.width !== size.x || this.target.height !== size.y) {
+      this.target.setSize(size.x, size.y);
+      this.layers.forEach((pair, i) => pair.forEach((t) => t.setSize(Math.ceil(size.x / LAYERS[i]), Math.ceil(size.y / LAYERS[i]))));
+    }
     const u = this.material.uniforms;
     u.uPixel.value.set(1 / size.x, 1 / size.y);
     u.uNear.value = camera.near;
     u.uFar.value = camera.far;
     u.uFocus.value = camera.position.z - FOCUS;
-    u.uRadius.value = blur ? BLUR * Math.min(size.x, size.y) : 0;
+    u.uGlow.value = photo ? GLOW : 0;
+    u.uRadius.value = photo ? BLUR * Math.min(size.x, size.y) : 0;
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
+    if (photo) this.halo(renderer);
+    this.quad.material = this.material;
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.flat);
   }
@@ -81,7 +143,8 @@ export class Lens {
   dispose(): void {
     this.target.depthTexture?.dispose();
     this.target.dispose();
-    this.material.dispose();
+    this.layers.flat().forEach((t) => t.dispose());
+    [this.material, this.bright, this.soft].forEach((m) => m.dispose());
     this.quad.geometry.dispose();
   }
 }

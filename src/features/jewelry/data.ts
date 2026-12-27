@@ -2,17 +2,12 @@ import cuffTrioStones from "./cuff-trio-stones.json";
 import spiderEyes from "./spider-eyes.json";
 import type { Client, EnamelColor, FinishId, Piece, SetStone, StoneId, Text } from "./types";
 
-/** Цвета Spider Eyes, по одному на пару глаз. Порядок пар как в spider-eyes.json, в паре сначала левый камень. */
-const spiderTones: [number, number, number][] = [
-  [0.03, 0.17, 0.4], // синий, два главных глаза
-  [0.68, 0.22, 0.56], // орхидея, по бокам от главных
-  [0.9, 0.42, 0.06], // медовый, два самых мелких
-  [0.1, 0.44, 0.28], // зелёный, верхняя пара
-];
+/** Все восемь камней Spider Eyes одного бледно-голубого цвета. */
+const spiderTone: [number, number, number] = [0.6, 0.82, 0.94];
 
-/** Глубина посадки камней у каждой фактуры своя, цвета общие. */
+/** Глубина посадки камней у каждой фактуры своя, цвет общий. */
 const spiderGems = (version: keyof typeof spiderEyes): SetStone[] =>
-  spiderEyes[version].map((seat, i) => ({ seat, tone: spiderTones[i >> 1] }));
+  spiderEyes[version].map((seat) => ({ seat, tone: spiderTone }));
 
 /** Изделия на странице идут вперемешку, см. use-order.ts. Заказчик без изделий виден только в разделе «С кем работал». */
 export const clients: Client[] = [
@@ -136,9 +131,9 @@ export const pieces: Piece[] = [
     ],
     worn: true,
     hasEnamel: false,
-    size: [24.1, 22.6, 12.9],
-    weight: 13.5,
-    note: { en: "Eight stones placed in mirrored pairs like a spider's eyes, set flush with textured metal", ru: "Восемь камней зеркальными парами, как глаза паука, вровень с фактурным металлом" },
+    size: [24.1, 22.4, 12.8],
+    weight: 13.8,
+    note: { en: "Eight pale blue stones in mirrored pairs like a spider's eyes, set flush with the metal", ru: "Восемь голубоватых камней зеркальными парами, как глаза паука, вровень с металлом" },
   },
   {
     id: "fang-crown",

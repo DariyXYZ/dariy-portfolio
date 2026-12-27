@@ -14,10 +14,10 @@ const NEUTRAL: Setup = {
   ceiling: [0.7, 0.745, 0.74],
   blur: 1.1,
   boxes: [
-    { size: [10, 6], at: [-3, 8.5, 3.5], power: 6.5 },
+    { size: [8, 4.6], at: [-3.5, 9, 2.4], power: 6 },
     { size: [4, 10], at: [-8.8, 1.5, 3], power: 5.5 },
     { size: [2.2, 10], at: [7.4, 1.5, 5.6], power: 6 },
-    { size: [5, 3], at: [1.5, 4.6, 8.5], power: 3.6 },
+    { size: [2.6, 1.8], at: [2.6, 5, 8.2], power: 3.4 },
     { size: [7, 2], at: [2, -8, 4], power: 1.8 },
     { size: [4, 4], at: [-4, 5, -9], power: 3.5 },
     { size: [2.6, 12], at: [-5.2, -1, 8], power: 0.008 },
