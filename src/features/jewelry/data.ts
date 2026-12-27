@@ -2,22 +2,17 @@ import cuffTrioStones from "./cuff-trio-stones.json";
 import spiderEyes from "./spider-eyes.json";
 import type { Client, EnamelColor, FinishId, Piece, SetStone, StoneId, Text } from "./types";
 
-/** Палитра Spider Eyes. Порядок как в spider-eyes.json: четыре камня на площадке, три на правом плече, два на левом. */
+/** Цвета Spider Eyes, по одному на пару глаз. Порядок пар как в spider-eyes.json, в паре сначала левый камень. */
 const spiderTones: [number, number, number][] = [
-  [0.03, 0.17, 0.4], // синий
-  [0.9, 0.42, 0.06], // медовый
-  [0.86, 0.72, 0.5], // шампань
-  [0.45, 0.66, 0.78], // ледяной голубой
-  [0.68, 0.22, 0.56], // орхидея
-  [0.84, 0.74, 0.12], // лимонный
-  [0.36, 0.14, 0.46], // сливовый
-  [0.9, 0.42, 0.46], // розовый
-  [0.1, 0.44, 0.28], // зелёный
+  [0.03, 0.17, 0.4], // синий, два главных глаза
+  [0.68, 0.22, 0.56], // орхидея, по бокам от главных
+  [0.9, 0.42, 0.06], // медовый, два самых мелких
+  [0.1, 0.44, 0.28], // зелёный, верхняя пара
 ];
 
 /** Глубина посадки камней у каждой фактуры своя, цвета общие. */
 const spiderGems = (version: keyof typeof spiderEyes): SetStone[] =>
-  spiderEyes[version].map((seat, i) => ({ seat, tone: spiderTones[i] }));
+  spiderEyes[version].map((seat, i) => ({ seat, tone: spiderTones[i >> 1] }));
 
 /** Изделия на странице идут вперемешку, см. use-order.ts. Заказчик без изделий виден только в разделе «С кем работал». */
 export const clients: Client[] = [
@@ -141,9 +136,21 @@ export const pieces: Piece[] = [
     ],
     worn: true,
     hasEnamel: false,
-    size: [24.0, 22.5, 12.8],
-    weight: 13.7,
-    note: { en: "Nine stones like spider eyes, set flush with textured metal", ru: "Девять камней, как глаза паука, вровень с фактурным металлом" },
+    size: [24.1, 22.6, 12.9],
+    weight: 13.5,
+    note: { en: "Eight stones placed in mirrored pairs like a spider's eyes, set flush with textured metal", ru: "Восемь камней зеркальными парами, как глаза паука, вровень с фактурным металлом" },
+  },
+  {
+    id: "fang-crown",
+    client: "hkl",
+    name: { en: "Fang crown ring", ru: "Кольцо-корона с клыками" },
+    pose: { rotation: [0.42, -0.12, 0], fit: 1 },
+    hasStone: false,
+    worn: true,
+    hasEnamel: false,
+    size: [22.5, 22.8, 13.5],
+    weight: 6.6,
+    note: { en: "Nine fangs on a thin band, smooth inside, made after a photo reference", ru: "Девять клыков на тонкой шинке, внутри гладко, по фото-референсу" },
   },
   {
     id: "square-glass",

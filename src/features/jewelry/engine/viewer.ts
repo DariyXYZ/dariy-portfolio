@@ -80,16 +80,19 @@ function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
     }
     geometry.setAttribute(name, new THREE.BufferAttribute(data, 3));
   }
-  /* В красном канале запечено затенение, в зелёном — впадины для чернения. */
+  /* В красном канале запечено затенение, в зелёном — впадины для чернения, в синем — зерно: 0 гладко, 1 грубо. */
   const baked = geometry.getAttribute("color");
   if (baked) {
     const pit = new Float32Array(baked.count);
+    const grain = new Float32Array(baked.count);
     for (let i = 0; i < baked.count; i++) {
       const light = baked.getX(i);
       pit[i] = baked.getY(i);
+      grain[i] = baked.getZ(i);
       baked.setXYZ(i, light, light, light);
     }
     geometry.setAttribute("pit", new THREE.BufferAttribute(pit, 1));
+    geometry.setAttribute("grain", new THREE.BufferAttribute(grain, 1));
   }
   geometry.setIndex(source.getIndex());
   geometry.applyMatrix4(mesh.matrixWorld);

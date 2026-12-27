@@ -21,10 +21,10 @@
 Мятая каффа (`cuff-pave`): `polish()` убирает изломы мельче `soft` мм, вмятины крупнее не трогает; скругление торцов — `bevel`.
 Набор из трёх кафф: `python build_glb.py cuff-trio`, наклон и зазор задаются в `trio()`. Рядом ляжет .json с местами камней, как у россыпи.
 
-Печатка Spider Eyes, четыре фактуры (`spider-eyes-cast`, `-hammer`, `-fur`, `-shell`): `JEWELRY_SRC` указывает на папку `signets-v10/out` (для версии `cast` — `signets-v11/out`) генератора колец. Рядом с .glb ложится .json: место, направление и диаметр каждого камня.
-Все четыре .json собраны в `spider-eyes.json`. Версии изделия — поле `versions`, кнопки появляются сами. Цвета камней — `spiderTones` в `data.ts`, поле `gems` у изделия. Матовый металл включает поле `worn`.
+Печатка Spider Eyes, четыре фактуры (`spider-eyes-cast`, `-hammer`, `-fur`, `-shell`): `JEWELRY_SRC` указывает на папку `signets-v12/out` генератора колец (`rings12.py`). Рядом с .glb ложится .json: место, направление и диаметр каждого камня.
+Все четыре .json собраны в `spider-eyes.json`. Версии изделия — поле `versions`, кнопки появляются сами. Восемь камней стоят зеркальными парами, цвет задан на пару: `spiderTones` в `data.ts`, поле `gems` у изделия. Литой металл включает поле `worn`: где гладко, а где зерно, записано в синем канале цвета вершин.
 
-Кольца по фото (`square-glass`, `pearl-bar`): `JEWELRY_SRC` указывает на папку `photo-rings/out` генератора колец.
+Кольца по фото (`square-glass`, `pearl-bar`, `fang-crown`): `JEWELRY_SRC` указывает на папку `photo-rings/out` генератора колец.
 Части `glass` и `pearl` получают свой материал: горный хрусталь `createCrystal()` в `gem-material.ts`, жемчуг в `finishes.ts`, в воске и зебре они скрыты.
 
 Кольцо из рук (`hand-mill`): руки сначала сплавляет в Rhino скрипт `GradientShrinkWrap.cs`, результат `hand mill - wrap.3dm` упрощает `wrapped()`.

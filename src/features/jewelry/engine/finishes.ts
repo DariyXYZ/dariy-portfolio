@@ -63,21 +63,21 @@ export function createFinish(id: FinishId, goldLight: THREE.Texture): THREE.Mate
 }
 
 /**
- * Матовый металл после литья: цвет как у остальных изделий, блеск рассеян, а поверхность в мелком зерне.
- * Зерно мельче 0,2 мм в сетку не помещается, поэтому рисуем его наклоном нормали. На площадке (верх, +Z) оно грубее.
+ * Металл после литья: цвет как у остальных изделий, гладкие места блестят, грубые матовые и в мелком зерне.
+ * Зерно мельче 0,2 мм в сетку не помещается, поэтому рисуем его наклоном нормали. Где зерно, а где гладко, записано в модели (атрибут grain).
  * Воск и зебра не меняются.
  */
 export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Material {
   const material = createFinish(id, goldLight);
   if (!(material instanceof THREE.MeshPhysicalMaterial) || material.metalness !== 1) return material;
-  material.roughness = 0.24;
   const compile = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer);
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec3 vSpot;\nvoid main() {\n  vSpot = position;");
+      .replace("void main() {", "attribute float grain;\nvarying float vGrain;\nvarying vec3 vSpot;\nvoid main() {\n  vSpot = position;\n  vGrain = grain;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec3 vSpot;
+      .replace("void main() {", `varying float vGrain;
+        varying vec3 vSpot;
         float grainHash(vec3 p){ p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float grainNoise(vec3 x){
           vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -93,14 +93,16 @@ export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Materi
           a += 0.18 * grainNoise(b * 1.7);
           float fold = abs(grainNoise(a * 3.2 + 2.0) - 0.5) * 2.0;
           float grit = abs(grainNoise(b * 7.0 + 9.0) - 0.5) * 2.0;
-          return keep.x * fold * mix(0.012, 0.05, crust) + keep.y * grit * mix(0.010, 0.024, crust) + keep.z * grainNoise(a * 15.0) * 0.008;
+          return keep.x * fold * mix(0.002, 0.045, crust) + keep.y * grit * mix(0.001, 0.022, crust) + keep.z * grainNoise(a * 15.0) * mix(0.001, 0.008, crust);
         }
         void main() {`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        roughnessFactor = max(roughnessFactor, mix(0.13, 0.36, clamp(vGrain, 0.0, 1.0)));`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         {
           vec3 dx = dFdx(vSpot), dy = dFdy(vSpot);
           float pixel = max(length(dx), length(dy));
-          float crust = smoothstep(9.6, 10.4, vSpot.z);
+          float crust = clamp(vGrain, 0.0, 1.0);
           float h = grainHeight(vSpot, pixel, crust);
           vec2 slope = vec2(grainHeight(vSpot + dx, pixel, crust) - h, grainHeight(vSpot + dy, pixel, crust) - h);
           /* Наклон по экранным производным, как в bumpmap_pars_fragment, но с высотой в мм. */
