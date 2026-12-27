@@ -23,6 +23,9 @@ export type Client = {
   linkLabel?: string;
 };
 
+/** tone — какая доля красного, зелёного и синего света проходит камень насквозь, от 0 до 1. */
+export type SetStone = { seat: number[]; tone: [number, number, number] };
+
 export type Piece = {
   /** Он же якорь ссылки: /jewelry/#signet */
   id: string;
@@ -32,6 +35,10 @@ export type Piece = {
   hasStone: boolean;
   /** Россыпь одинаковых камней: центр рундиста и направление площадки, [x, y, z, nx, ny, nz]. */
   seats?: number[][];
+  /** Разные камни: место как в seats, седьмое число — диаметр в мм, и свой цвет у каждого. Выбор камня такому изделию не нужен. */
+  gems?: SetStone[];
+  /** Матовый потёртый металл вместо полировки: на мелкой фактуре зеркало рябит. */
+  worn?: boolean;
   hasEnamel: boolean;
   /** Габарит, мм. */
   size: number[];

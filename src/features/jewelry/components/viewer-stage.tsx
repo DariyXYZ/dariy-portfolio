@@ -92,7 +92,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
     if (engine !== "ready") return;
     let cancelled = false;
     viewer.current
-      ?.setPiece(models[piece.id], piece.pose, piece.seats)
+      ?.setPiece(models[piece.id], piece.pose, piece.seats, piece.gems, piece.worn)
       .then(() => {
         if (cancelled) return;
         setShown(piece.id);
@@ -109,7 +109,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (!warm || connection?.saveData) return;
-    void viewer.current?.preload(pieces.map(({ id, seats }) => ({ url: models[id], seats })));
+    void viewer.current?.preload(pieces.map(({ id, seats, gems, worn }) => ({ url: models[id], seats, stones: gems, worn })));
   }, [warm, models, epoch]);
 
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);

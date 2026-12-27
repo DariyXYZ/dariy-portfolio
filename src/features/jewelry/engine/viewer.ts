@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { EnamelId, FinishId, PiecePose, StoneId } from "../types";
-import { createEnamel, createFinish, paintEnamel, STONES } from "./finishes";
+import type { EnamelId, FinishId, PiecePose, SetStone, StoneId } from "../types";
+import { createEnamel, createFinish, createWorn, paintEnamel, STONES } from "./finishes";
 import { createGemMaterial, extractPlanes } from "./gem-material";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; radius: number; detail: THREE.Sphere | null };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
 
 const FOV = 22;
 const IDLE_SPEED = 0.22; // рад/с
@@ -47,6 +47,22 @@ function scatter(geometry: THREE.BufferGeometry, seats: number[][]): THREE.Insta
     mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), turn, one));
   });
   return mesh;
+}
+
+/** Разные камни из одной огранки диаметром 1 мм: каждому свой размер и цвет. */
+function setStones(geometry: THREE.BufferGeometry, stones: SetStone[], cube: THREE.CubeTexture): THREE.InstancedMesh[] {
+  return stones.map(({ seat, tone }) => {
+    const diameter = seat[6];
+    const mesh = scatter(geometry.clone().scale(diameter, diameter, diameter), [seat]);
+    const material = createGemMaterial(extractPlanes(mesh.geometry), cube);
+    material.uniforms.uIor.value = 1.76;
+    material.uniforms.uDispersion.value = 0.008;
+    /* Цвет не зависит от размера: поглощение на мм обратно пропорционально диаметру. */
+    material.uniforms.uAbsorb.value.set(...tone.map((part) => -Math.log(part) / (1.6 * diameter)));
+    mesh.material = material;
+    mesh.userData.ownColor = true;
+    return mesh;
+  });
 }
 
 /** gltfpack хранит числа сжато: разворачиваем в float и сразу применяем матрицу узла. */
@@ -90,7 +106,7 @@ export class JewelryViewer {
   private cache = new Map<string, Promise<Loaded>>();
   private wanted: Promise<Loaded> | null = null;
   private files = new Map<string, Promise<ArrayBuffer>>();
-  private finishes = new Map<FinishId, THREE.Material>();
+  private finishes = new Map<string, THREE.Material>();
   private current: Loaded | null = null;
   private pose: PiecePose = { rotation: [0, 0, 0], fit: 1 };
   private finish: FinishId = "silver";
@@ -149,9 +165,9 @@ export class JewelryViewer {
     this.resize();
   }
 
-  async setPiece(url: string, pose: PiecePose, seats?: number[][]): Promise<void> {
+  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean): Promise<void> {
     const request = ++this.request;
-    this.wanted = this.load(url, seats);
+    this.wanted = this.load(url, seats, stones, worn);
     const next = await this.wanted;
     if (this.disposed || request !== this.request || next === this.current) return;
     /* Шейдеры готовим до показа: прежнее изделие остаётся на экране и не замирает. */
@@ -175,14 +191,14 @@ export class JewelryViewer {
   }
 
   /** Пока человек смотрит первое изделие, скачиваем и разбираем остальные: дальше они открываются сразу. */
-  async preload(models: { url: string; seats?: number[][] }[]): Promise<void> {
+  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean }[]): Promise<void> {
     /* По одной: выбранное изделие не должно делить канал с целой очередью. */
-    for (const { url, seats } of models) {
+    for (const { url, seats, stones, worn } of models) {
       if (this.disposed) return;
       if (!this.cache.has(url)) await this.file(url, "low").catch(() => undefined);
       await this.wanted?.catch(() => undefined);
       await idle();
-      const loaded = await this.load(url, seats).catch(() => undefined);
+      const loaded = await this.load(url, seats, stones, worn).catch(() => undefined);
       if (this.disposed || !loaded) continue;
       for (const gem of loaded.gems) await this.renderer.compileAsync(gem, this.camera, this.scene);
     }
@@ -283,7 +299,7 @@ export class JewelryViewer {
     this.renderer.dispose();
   }
 
-  private load(url: string, seats?: number[][]): Promise<Loaded> {
+  private load(url: string, seats?: number[][], stones?: SetStone[], worn = false): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then((gltf) => {
@@ -298,6 +314,13 @@ export class JewelryViewer {
         if (!(node instanceof THREE.Mesh)) return;
         const kind = (node.material as THREE.Material).name;
         const geometry = bake(node);
+        if (kind === "gem" && stones) {
+          const set = setStones(geometry, stones, this.studio.cube);
+          geometry.dispose();
+          gems.push(...set);
+          group.add(...set);
+          return;
+        }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
         ({ gem: gems, enamel, chain }[kind] ?? metal).push(mesh);
@@ -311,16 +334,17 @@ export class JewelryViewer {
       const coated = new THREE.Box3();
       enamel.forEach((m) => coated.expandByObject(m));
       const detail = coated.isEmpty() ? null : coated.getBoundingSphere(new THREE.Sphere());
-      return { group, metal, gems, enamel, chain, radius, detail };
+      return { group, metal, gems, enamel, chain, worn, radius, detail };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
     return promise;
   }
 
-  private material(id: FinishId): THREE.Material {
-    let material = this.finishes.get(id);
-    if (!material) this.finishes.set(id, (material = createFinish(id, this.studio.gold)));
+  private material(id: FinishId, worn = false): THREE.Material {
+    const key = worn ? `${id}-worn` : id;
+    let material = this.finishes.get(key);
+    if (!material) this.finishes.set(key, (material = (worn ? createWorn : createFinish)(id, this.studio.gold)));
     return material;
   }
 
@@ -329,7 +353,7 @@ export class JewelryViewer {
   }
 
   private dress(piece: Loaded): void {
-    const material = this.material(this.finish);
+    const material = this.material(this.finish, piece.worn);
     piece.metal.forEach((m) => (m.material = material));
     const cast = this.finish !== "wax" && this.finish !== "zebra";
     piece.chain.forEach((m) => {
@@ -341,6 +365,7 @@ export class JewelryViewer {
     const { ior, dispersion, absorb } = STONES[this.stone];
     piece.gems.forEach((m) => {
       m.visible = cast;
+      if (m.userData.ownColor) return;
       const u = (m.material as THREE.ShaderMaterial).uniforms;
       u.uIor.value = ior;
       u.uDispersion.value = dispersion;

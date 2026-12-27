@@ -1,5 +1,20 @@
 import cuffTrioStones from "./cuff-trio-stones.json";
+import tenStones from "./ten-stones.json";
 import type { Client, EnamelColor, FinishId, Piece, StoneId, Text } from "./types";
+
+/** Цвета камней сняты с фото-референса, порядок как в ten-stones.json: четыре на площадке, затем плечо. */
+const tenStoneTones: [number, number, number][] = [
+  [0.045, 0.32, 0.27], // сине-зелёный
+  [0.008, 0.026, 0.022], // почти чёрный зелёный
+  [0.5, 0.76, 0.83], // бледно-голубой
+  [0.62, 0.62, 0.64], // дымчатый бесцветный
+  [0.44, 0.38, 0.05], // оливковый
+  [0.36, 0.43, 0.6], // серо-синий
+  [0.72, 0.76, 0.56], // бледный серо-зелёный
+  [0.34, 0.5, 0.3], // серо-зелёный
+  [0.72, 0.76, 0.56],
+  [0.86, 0.88, 0.7], // почти белый, с желтизной
+];
 
 /** Порядок здесь = порядок на странице. Заказчик без изделий виден только в разделе «С кем работал». */
 export const clients: Client[] = [
@@ -107,6 +122,19 @@ export const pieces: Piece[] = [
     weight: 57.3,
     approx: true,
     note: { en: "129 hands fused, inner diameter 17 mm", ru: "129 рук сплавлены, внутренний диаметр 17 мм" },
+  },
+  {
+    id: "ten-stones",
+    client: "hkl",
+    name: { en: "Ten stone signet", ru: "Печатка с десятью камнями" },
+    pose: { rotation: [-0.6, -0.4, 0], fit: 1 },
+    hasStone: false,
+    gems: tenStones.map((seat, i) => ({ seat, tone: tenStoneTones[i] })),
+    worn: true,
+    hasEnamel: false,
+    size: [23.9, 22.7, 12.7],
+    weight: 13.4,
+    note: { en: "Stones set flush with worn metal, made after a photo reference", ru: "Камни вровень с потёртым металлом, по фото-референсу" },
   },
 ];
 

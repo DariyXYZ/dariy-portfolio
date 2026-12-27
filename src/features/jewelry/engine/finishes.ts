@@ -62,6 +62,16 @@ export function createFinish(id: FinishId, goldLight: THREE.Texture): THREE.Mate
   }
 }
 
+/** Тот же материал после крацовки: матовый, серебро чуть теплее. Воск и зебра не меняются. */
+export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Material {
+  const material = createFinish(id, goldLight);
+  if (material instanceof THREE.MeshPhysicalMaterial && material.metalness === 1) {
+    material.roughness = 0.25;
+    if (id !== "gold") material.color.setHex(0xe9e6df);
+  }
+  return material;
+}
+
 /** Подобраны так, чтобы в свете этой студии эмаль совпала с фотографиями Copine. */
 const ENAMEL_COLORS: Record<EnamelColor, number> = {
   burgundy: 0x682e36, navy: 0x2e3b5d, brown: 0x4a3431, white: 0xededea, grey: 0x99a7ae,

@@ -510,12 +510,41 @@ def wrapped(path="hand mill - wrap.3dm", keep=0.25):
     return {"metal": [np.array(low.vertices), np.array(low.vertex_normals), np.array(low.faces)]}
 
 
+def signet(path="01-reference.npz", keep=0.35):
+    """Печатка с десятью камнями из ring-generator/signets-v7 (rings7.py): фактурный металл упрощаем до доли keep.
+    Возвращает металл и места камней: центр рундиста, направление площадки, диаметр; затем темноту пор."""
+    import shutil, subprocess, tempfile
+    from scipy.spatial import cKDTree
+    D = np.load(SRC + path)
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
+        m = trimesh.Trimesh(D["v"], D["f"], process=False)
+        print("сетка замкнута:", m.is_watertight, "вес в серебре, г:", round(m.volume * 0.01036, 1), "треугольников", len(m.faces))
+        trimesh.Trimesh(D["v"], D["f"], vertex_normals=D["n"], process=False).export(a, include_normals=True)
+        subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", "0.001"], check=True, stdout=subprocess.DEVNULL)
+        low = trimesh.load(b, process=False, force="mesh")
+    print("после упрощения", len(low.faces))
+    S = []
+    for g in trimesh.Trimesh(D["gv"], D["gf"], process=True).split(only_watertight=False):
+        P = np.array(g.vertices); o = P.mean(0)
+        w, E = np.linalg.eigh(np.cov((P - o).T))
+        n = E[:, 0 if w[1] - w[0] > w[2] - w[1] else 2]  # ось камня: два других направления равны
+        h = (P - o) @ n
+        if (h > h.max() - 1e-3).sum() < (h < h.min() + 1e-3).sum():  # шип один, вершин площадки восемь
+            n, h = -n, -h
+        R = np.ptp(h) / 1.158  # высота камня = 0,3 + 0,858 радиуса
+        S.append(np.r_[P[h > h.max() - 1e-3].mean(0) - n * 0.3 * R, n, 2 * R])
+    at = cKDTree(D["v"]).query(low.vertices)[1]  # нормали и поры берём из плотной сетки
+    # stamp, а не metal: pack.py такую часть больше не упрощает, иначе на гладком плече видны треугольники
+    return {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)]}, np.array(S), D["pt"][at]
+
+
 names = sys.argv[1:] or [*PIECES, "cuff-trio", "hand-mill"]
 if "sizes" in names:
     names = [n for n in names if n != "sizes"] + [f"size-{k}" for k in range(6)]
 
 for name in names:
-    f, groups, rx = PIECES.get(name, ("", {}, 0 if name == "cuff-trio" else -90))
+    f, groups, rx = PIECES.get(name, ("", {}, {"cuff-trio": 0, "ten-stones": 90}.get(name, -90)))
     stl = f.endswith(".stl")
     objs = [] if stl or not f else list(r.File3dm.Read(SRC + f).Objects)
     placed = None
@@ -523,6 +552,8 @@ for name in names:
         parts, placed = trio()
     elif name == "hand-mill":
         parts = wrapped()
+    elif name == "ten-stones":
+        parts, stones, pores = signet()
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -564,12 +595,20 @@ for name in names:
         V, N, F = brilliant(1.48)
         parts["gem"] = [V + c, N, F]
     a = np.radians(rx); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    if name == "ten-stones":  # в .glb один камень диаметром 1 мм, размеры, места и цвета — в .json и data.ts
+        S = np.c_[(stones[:, :3] - c) @ R.T, stones[:, 3:6] @ R.T, stones[:, 6]]
+        json.dump(S.round(4).tolist(), open(OUT + name + ".json", "w"))
+        print("камни", S.round(2).tolist())
+        V, N, F = brilliant(0.99)
+        parts["gem"] = [V @ R + c, N @ R, F]
     sc = trimesh.Scene()
     for mat, (V, N, F) in parts.items():
         if mat != "gem":
             around = coated if mat == "enamel" else solid
-            if stl or name == "hand-mill" or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
+            if stl or name in ("hand-mill", "ten-stones") or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
+                if name == "ten-stones":  # поры и пустые гнёзда темнее, как на фото
+                    light = light * (0.25 + 0.75 * pores)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
