@@ -1,6 +1,7 @@
 /* Самостоятельная страница: свой серый фон студии, общая шапка и подвал сайта скрыты.
    Весь текст одного размера: крупным на странице остаётся только изделие. */
 body:has(.page) { background: #c9cbcd; }
+body:has(.page[data-night]) { background: #0b0b0c; }
 body:has(.page) header,
 body:has(.page) footer { display: none; }
 
@@ -12,12 +13,24 @@ body:has(.page) footer { display: none; }
   --project: #00b32d;
   --contact: #0a3cff;
   --other: #ff1493;
+  --on: #fff; /* текст на плашке */
   --pad: 20px;
   --hit: 5px 7px;
   --options: 286px; /* самый длинный ряд, «Материал» */
   color: var(--fg);
   background: var(--bg);
   font: 400 12px/1.4 var(--font-jewelry), ui-monospace, Consolas, monospace;
+}
+/* Ночь: фон почти чёрный, цвета под курсором светлее, чтобы читались. */
+.page[data-night] {
+  --bg: #0b0b0c;
+  --fg: #ececed;
+  --soft: #94979b; /* 6.7:1 к фону */
+  --project: #1fd655;
+  --contact: #7d97ff;
+  --other: #ff4fae;
+  --on: #0b0b0c;
+  color-scheme: dark;
 }
 .page[lang="en"] { --options: 258px; }
 .page :is(h1, h2, h3, p, ul, dl, dd, figure) { margin: 0; padding: 0; font: inherit; letter-spacing: 0; }
@@ -36,9 +49,9 @@ body:has(.page) footer { display: none; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.page button[aria-pressed="true"] { background-color: var(--fg); color: #fff; }
+.page button[aria-pressed="true"] { background-color: var(--fg); color: var(--on); }
 .page a:active,
-.page button:active { background-color: var(--fg); color: #fff; }
+.page button:active { background-color: var(--fg); color: var(--on); }
 .page :is(a, button, canvas):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (hover: hover) {
   .page :is(a, button):hover:not(:active, [aria-pressed="true"]) { color: var(--hover, var(--other)); }
@@ -63,7 +76,6 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   height: 100svh;
   min-height: 600px;
   overflow: hidden;
-  background: radial-gradient(70% 62% at 50% 46%, #e3e4e5 0%, #d2d4d6 52%, var(--bg) 100%);
 }
 .top {
   position: absolute;
@@ -77,6 +89,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .top h1 span { display: block; color: var(--soft); }
 .menu { display: flex; gap: 14px; margin: -5px -7px 0 0; pointer-events: auto; }
 .langs { --hover: var(--other); display: flex; }
+.page .night { --hover: var(--other); }
 
 .stage { position: absolute; inset: 0; }
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
@@ -131,7 +144,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .thumbs span { display: inline-block; padding: 3px 7px; }
 .thumbs small { display: block; font-size: inherit; color: var(--soft); }
 .thumbs a:active small { color: inherit; }
-.thumbs a:active span { background-color: var(--fg); color: #fff; }
+.thumbs a:active span { background-color: var(--fg); color: var(--on); }
 .thumbs a:active img { opacity: 0.6; }
 .thumbs img { display: block; width: 100%; height: auto; margin-bottom: 6px; }
 

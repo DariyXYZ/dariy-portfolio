@@ -12,12 +12,15 @@ const GLOW_FROM = 1.25;
 const GLOW = 2.2;
 const LAYERS = [4, 8, 16, 32];
 
+/** Хроматическая аберрация на бликах: насколько красный и синий расходятся у края кадра, доля расстояния до центра. */
+const FRINGE = 0.003;
+
 const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
   new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms, vertexShader: VERTEX, fragmentShader });
 
-/** Небольшая глубина резкости, как при макросъёмке, и засветы на бликах. Фон кадра прозрачный, он остаётся от страницы. */
+/** Небольшая глубина резкости, как при макросъёмке, засветы и цветная кайма на бликах. Фон кадра прозрачный, он остаётся от страницы. */
 export class Lens {
   readonly target: THREE.WebGLRenderTarget;
   private readonly material: THREE.ShaderMaterial;
@@ -56,16 +59,24 @@ export class Lens {
         uFocus: { value: 1 },
         uRadius: { value: 0 },
         uGlow: { value: 0 },
+        uFringe: { value: 0 },
         uHalo: { value: this.layers.map(([layer]) => layer.texture) },
       },
       vertexShader: VERTEX,
       fragmentShader: `
-        uniform sampler2D uFrame, uDepth; uniform vec2 uPixel; uniform float uNear, uFar, uFocus, uRadius, uGlow; uniform sampler2D uHalo[4]; varying vec2 vUv;
+        uniform sampler2D uFrame, uDepth; uniform vec2 uPixel; uniform float uNear, uFar, uFocus, uRadius, uGlow, uFringe; uniform sampler2D uHalo[4]; varying vec2 vUv;
         float range(vec2 uv){ float d = texture2D(uDepth, uv).r; return uNear * uFar / (uFar - d * (uFar - uNear)); }
         float spread(float z){ return uRadius * smoothstep(0.0, 1.0, (abs(z - uFocus) - ${SHARP.toFixed(2)}) / ${FALLOFF.toFixed(2)}); }
+        /* Красный берём чуть дальше от центра, синий чуть ближе, и только в свету: тени и контур остаются без каймы. */
+        vec4 take(vec2 uv){
+          vec2 away = (uv - 0.5) * uFringe;
+          vec4 c = texture2D(uFrame, uv), r = texture2D(uFrame, uv + away), b = texture2D(uFrame, uv - away);
+          float lit = smoothstep(0.9, 2.0, max(c.g, max(r.r, b.b))) * r.a * b.a * c.a;
+          return vec4(mix(c.r, r.r, lit), c.g, mix(c.b, b.b, lit), c.a);
+        }
         void main(){
           float here = range(vUv), own = spread(here);
-          vec4 sum = texture2D(uFrame, vUv); float total = 1.0;
+          vec4 sum = take(vUv); float total = 1.0;
           if (uRadius > 0.3) for (int i = 0; i < SAMPLES; i++) {
             float r = sqrt((float(i) + 0.5) / float(SAMPLES)) * uRadius, a = float(i) * 2.39996;
             vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uPixel;
@@ -73,7 +84,7 @@ export class Lens {
             /* То, что позади точки, не наплывает на неё сильнее, чем размыта она сама. */
             if (z > here) size = min(size, own * 2.0);
             /* Очень яркие блики ограничиваем, иначе они рассыпаются точками. */
-            vec4 c = texture2D(uFrame, uv); c.rgb = min(c.rgb, vec3(3.0));
+            vec4 c = take(uv); c.rgb = min(c.rgb, vec3(3.0));
             float w = smoothstep(r - 0.7, r + 0.7, size);
             sum += mix(sum / total, c, w); total += 1.0;
           }
@@ -118,7 +129,7 @@ export class Lens {
     });
   }
 
-  /** photo: false — кадр резкий и без засветов, нужно полосам «Зебра». */
+  /** photo: false — кадр резкий, без засветов и каймы, нужно полосам «Зебра». */
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo = true): void {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (this.target.width !== size.x || this.target.height !== size.y) {
@@ -131,6 +142,7 @@ export class Lens {
     u.uFar.value = camera.far;
     u.uFocus.value = camera.position.z - FOCUS;
     u.uGlow.value = photo ? GLOW : 0;
+    u.uFringe.value = photo ? FRINGE : 0;
     u.uRadius.value = photo ? BLUR * Math.min(size.x, size.y) : 0;
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);

@@ -514,7 +514,7 @@ SPIDER = {"spider-eyes-cast": "01-cast.npz", "spider-eyes-hammer": "02-hammer.np
 
 
 def signet(path, keep=0.35):
-    """Spider Eyes, одна из четырёх фактур, из ring-generator/signets-v13 (rings13.py): фактурный металл упрощаем до доли keep.
+    """Spider Eyes, одна из четырёх фактур, из ring-generator/signets-v14 (rings14.py): фактурный металл упрощаем до доли keep.
     Возвращает металл и места камней: центр рундиста, направление площадки, диаметр; затем темноту пор и зерно."""
     import shutil, subprocess, tempfile
     from scipy.spatial import cKDTree
@@ -542,7 +542,8 @@ def signet(path, keep=0.35):
     return {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)]}, np.array(S), D["pt"][at], D["w"][at]
 
 
-PHOTO = ("square-glass", "pearl-bar", "fang-crown")
+OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
+PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK)
 
 
 def photo_ring(name, keep=0.3):
@@ -560,8 +561,10 @@ def photo_ring(name, keep=0.3):
     at = cKDTree(D["v"]).query(low.vertices)[1]
     parts = {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)]}
     if "kind" in D:
-        parts[str(D["kind"])] = [D["sv"], D["sn"], D["sf"]]
-        return parts, None, None
+        if "seats" not in D:  # вставку в местах seats build кладёт в .json, в .glb она одна, размером 1 мм
+            parts[str(D["kind"])] = [D["sv"], D["sn"], D["sf"]]
+        if "w" not in D:
+            return parts, None, None
     return parts, D["pt"][at], D["w"][at]
 
 
@@ -581,7 +584,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name)
+        parts, pores, grain = photo_ring(name, 0.16 if name == "openwork-pendant" else 0.3)  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -629,20 +632,24 @@ for name in names:
         print("камни", S.round(2).tolist())
         V, N, F = brilliant(0.99)
         parts["gem"] = [V @ R + c, N @ R, F]
+    if name in OPENWORK and "seats" in (D := np.load(SRC + name + ".npz")):
+        S = D["seats"].astype(float); S[:, :3] -= c
+        json.dump(S.round(4).tolist(), open(OUT + name + ".json", "w"))
+        parts["gem"] = [D["sv"] + c, D["sn"], D["sf"]]
     sc = trimesh.Scene()
     for mat, (V, N, F) in parts.items():
         if mat != "gem":
             around = coated if mat == "enamel" else solid
             if stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
-                if pores is not None:
+                if pores is not None and mat != "pearl":
                     light = light * (0.25 + 0.75 * pores)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
         if mat != "gem":
             k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))
-            b = k * 0 if grain is None else (np.clip(grain, 0, 1) * 255).astype(np.uint8)
+            b = k * 0 if grain is None or mat == "pearl" else (np.clip(grain, 0, 1) * 255).astype(np.uint8)
             col = np.c_[k, g, b, np.full(len(k), 255)].astype(np.uint8)  # R — затенение, G — впадины, B — зерно
             m.visual = TextureVisuals(material=PBRMaterial(name=mat, metallicFactor=1.0, roughnessFactor=0.1))
             m.visual.vertex_attributes["color"] = col

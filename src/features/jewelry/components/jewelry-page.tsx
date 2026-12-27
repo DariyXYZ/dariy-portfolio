@@ -6,6 +6,7 @@ import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../c
 import { clients } from "../data";
 import type { Lang } from "../types";
 import { useLang } from "../use-lang";
+import { useNight } from "../use-night";
 import { useOrder } from "../use-order";
 import { ViewerStage } from "./viewer-stage";
 import styles from "./jewelry.module.css";
@@ -17,10 +18,11 @@ const langs: { id: Lang; label: string; name: string }[] = [
 
 export function JewelryPage({ models }: { models: Record<string, string> }) {
   const [lang, setLang] = useLang();
+  const [night, setNight] = useNight();
   const order = useOrder();
 
   return (
-    <div className={styles.page} lang={lang}>
+    <div className={styles.page} lang={lang} data-night={night || undefined}>
       <section className={styles.hero}>
         <div className={styles.top}>
           <h1>
@@ -28,6 +30,9 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
             <span>{say(copy.title, lang)}</span>
           </h1>
           <div className={styles.menu}>
+            <button type="button" className={styles.night} aria-pressed={night} onClick={() => setNight(!night)}>
+              {say(copy.night, lang)}
+            </button>
             <div className={styles.langs} role="group" aria-label={say(copy.language, lang)}>
               {langs.map(({ id, label, name }) => (
                 <button key={id} type="button" lang={id} aria-label={name} aria-pressed={id === lang} onClick={() => setLang(id)}>

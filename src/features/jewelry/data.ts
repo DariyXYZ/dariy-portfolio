@@ -1,9 +1,12 @@
 import cuffTrioStones from "./cuff-trio-stones.json";
+import openworkPendant from "./openwork-pendant.json";
 import spiderEyes from "./spider-eyes.json";
 import type { Client, EnamelColor, FinishId, Piece, SetStone, StoneId, Text } from "./types";
 
-/** Все восемь камней Spider Eyes одного бледно-голубого цвета. */
+/** Все девять камней Spider Eyes одного бледно-голубого цвета. */
 const spiderTone: [number, number, number] = [0.6, 0.82, 0.94];
+
+const amethyst: [number, number, number] = [0.74, 0.5, 0.9];
 
 /** Глубина посадки камней у каждой фактуры своя, цвет общий. */
 const spiderGems = (version: keyof typeof spiderEyes): SetStone[] =>
@@ -133,7 +136,7 @@ export const pieces: Piece[] = [
     hasEnamel: false,
     size: [24.1, 22.4, 12.8],
     weight: 13.8,
-    note: { en: "Eight pale blue stones in mirrored pairs like a spider's eyes, set flush with the metal", ru: "Восемь голубоватых камней зеркальными парами, как глаза паука, вровень с металлом" },
+    note: { en: "Nine pale blue stones of different sizes scattered like a spider's eyes, set flush with the metal", ru: "Девять голубоватых камней разного размера, россыпью, как глаза паука, вровень с металлом" },
   },
   {
     id: "fang-crown",
@@ -164,10 +167,48 @@ export const pieces: Piece[] = [
     name: { en: "Pearl bar ring", ru: "Кольцо с жемчужиной" },
     pose: { rotation: [-0.45, -0.52, 1.02], fit: 1 },
     hasStone: false,
+    worn: true,
     hasEnamel: false,
     size: [46.0, 8.7, 26.0],
-    weight: 9.4,
-    note: { en: "Hammered bar, pearl 7.7 mm, made after a photo reference", ru: "Кованый брусок, жемчужина 7,7 мм, по фото-референсу" },
+    weight: 9.3,
+    note: { en: "Bar split like a crystal, pearl 7.7 mm", ru: "Брусок, как скол кристалла, жемчужина 7,7 мм" },
+  },
+  {
+    id: "openwork-ring",
+    client: "hkl",
+    name: { en: "Openwork ring", ru: "Ажурное кольцо" },
+    pose: { rotation: [0.38, -0.42, 0], fit: 1 },
+    hasStone: false,
+    worn: true,
+    hasEnamel: false,
+    size: [21.4, 15.4, 27.6],
+    weight: 5.4,
+    note: { en: "Cast wires and windows, baroque pearl in a wax-like cup", ru: "Литые прутки и окна, барочная жемчужина в чашечке, как из воска" },
+  },
+  {
+    id: "openwork-pendant",
+    client: "hkl",
+    name: { en: "Openwork pendant", ru: "Ажурная подвеска" },
+    pose: { rotation: [0.12, -0.3, 0], fit: 1.3 },
+    hasStone: false,
+    gems: openworkPendant.map((seat) => ({ seat, tone: amethyst })),
+    worn: true,
+    hasEnamel: false,
+    size: [109.2, 102.4, 109.0],
+    weight: 18.0,
+    note: { en: "Three tiers on moving links, two square amethysts 5.2 mm, twig chain with a toggle clasp at the back", ru: "Три яруса на подвижных звеньях, два квадратных аметиста 5,2 мм, цепь из веточек, сзади застёжка-тоггл" },
+  },
+  {
+    id: "openwork-earring",
+    client: "hkl",
+    name: { en: "Openwork earring", ru: "Ажурная серьга" },
+    pose: { rotation: [0.05, -0.5, 0], fit: 1 },
+    hasStone: false,
+    worn: true,
+    hasEnamel: false,
+    size: [16.2, 57.7, 17.1],
+    weight: 4.1,
+    note: { en: "Two cups, one with a baroque pearl, the hook moves freely", ru: "Две чашечки, в одной барочная жемчужина, крючок подвижный" },
   },
 ];
 

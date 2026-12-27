@@ -42,6 +42,15 @@ function createOxidized(): THREE.MeshPhysicalMaterial {
   return material;
 }
 
+/** Плавный шум по координатам модели в мм. */
+const NOISE = `
+        float grainHash(vec3 p){ p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float grainNoise(vec3 x){
+          vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(grainHash(i), grainHash(i + vec3(1,0,0)), f.x), mix(grainHash(i + vec3(0,1,0)), grainHash(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(grainHash(i + vec3(0,0,1)), grainHash(i + vec3(1,0,1)), f.x), mix(grainHash(i + vec3(0,1,1)), grainHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }`;
+
 /** goldLight — своя карта отражений золота, остальные материалы берут общую из сцены. */
 export function createFinish(id: FinishId, goldLight: THREE.Texture): THREE.Material {
   switch (id) {
@@ -79,12 +88,7 @@ export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Materi
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", `varying float vGrain;
         varying vec3 vSpot;
-        float grainHash(vec3 p){ p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        float grainNoise(vec3 x){
-          vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(mix(grainHash(i), grainHash(i + vec3(1,0,0)), f.x), mix(grainHash(i + vec3(0,1,0)), grainHash(i + vec3(1,1,0)), f.x), f.y),
-                     mix(mix(grainHash(i + vec3(0,0,1)), grainHash(i + vec3(1,0,1)), f.x), mix(grainHash(i + vec3(0,1,1)), grainHash(i + vec3(1,1,1)), f.x), f.y), f.z);
-        }
+        ${NOISE}
         /* Высота зерна в мм. Слой, который мельче пикселя, гаснет, иначе он мерцает. */
         float grainHeight(vec3 p, float pixel, float crust){
           vec3 keep = 1.0 - smoothstep(0.25, 0.7, vec3(3.2, 7.0, 15.0) * pixel);
@@ -120,12 +124,43 @@ export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Materi
   return material;
 }
 
-/** Жемчуг: мягкий розоватый блеск и слабый перелив у края. */
+/**
+ * Барочный жемчуг: кремовое тело, по которому пятнами вспыхивают голубой, розовый, персиковый и зеленоватый.
+ * Цвет зависит от угла взгляда и от места, поэтому при вращении он плывёт. Поверхность слегка неровная, и блики ломаются.
+ */
 export function createPearl(): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({
-    color: 0xe6d3cf, metalness: 0.25, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.16,
-    iridescence: 0.7, iridescenceIOR: 1.6, iridescenceThicknessRange: [320, 320], vertexColors: true,
+  const material = new THREE.MeshPhysicalMaterial({
+    color: 0xf4ede2, metalness: 0.22, roughness: 0.27, clearcoat: 1, clearcoatRoughness: 0.09, vertexColors: true,
   });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vSpot;\nvarying mat3 vTurn;\nvoid main() {\n  vSpot = position;\n  vTurn = normalMatrix;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `varying vec3 vSpot;
+        varying mat3 vTurn;
+        ${NOISE}
+        vec3 noise3(vec3 p){ return vec3(grainNoise(p + 4.0), grainNoise(p + 17.0), grainNoise(p + 31.0)) - 0.5; }
+        void main() {
+          vec3 warp = noise3(vSpot * 0.7);
+          float cloud = grainNoise(vSpot * 0.55 + warp * 1.8 + 9.0);`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        {
+          vec3 bump = vTurn * (warp + 0.25 * noise3(vSpot * 2.1));
+          normal = normalize(normal + 0.3 * bump / max(length(vTurn[0]), 1e-6));
+        }`)
+      .replace("#include <clearcoat_normal_fragment_maps>", "#include <clearcoat_normal_fragment_maps>\n        clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.7));")
+      .replace("#include <opaque_fragment>", `{
+          float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+          float phase = 1.5 * facing + 1.1 * cloud + 0.5 * warp.y;
+          vec3 orient = 0.5 + 0.5 * cos(6.2832 * (phase + vec3(0.0, 0.28, 0.58)));
+          /* Пятна цвета с мягким краем: между ними жемчуг остаётся кремовым. */
+          float patchy = smoothstep(0.36, 0.62, grainNoise(vSpot * 0.8 - warp * 1.4 + 23.0));
+          float amount = mix(0.2, 0.75, patchy) * mix(1.0, 0.7, facing);
+          outgoingLight *= mix(vec3(1.0), 0.66 + 0.62 * orient, amount);
+        }
+        #include <opaque_fragment>`);
+  };
+  return material;
 }
 
 /** Подобраны так, чтобы в свете этой студии эмаль совпала с фотографиями Copine. */
