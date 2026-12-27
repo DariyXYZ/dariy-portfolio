@@ -65,6 +65,7 @@ export function createFinish(id: FinishId, goldLight: THREE.Texture): THREE.Mate
 /**
  * Металл после литья: цвет как у остальных изделий, гладкие места блестят, грубые матовые и в мелком зерне.
  * Зерно мельче 0,2 мм в сетку не помещается, поэтому рисуем его наклоном нормали. Где зерно, а где гладко, записано в модели (атрибут grain).
+ * На гладких местах глянец слегка неровный, как у оплавленного серебра.
  * Воск и зебра не меняются.
  */
 export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Material {
@@ -97,7 +98,9 @@ export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Materi
         }
         void main() {`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-        roughnessFactor = max(roughnessFactor, mix(0.13, 0.36, clamp(vGrain, 0.0, 1.0)));`)
+        float polish = 1.0 - clamp(vGrain, 0.0, 1.0);
+        float haze = grainNoise(vSpot * 0.55 + 3.0) * 0.6 + grainNoise(vSpot * 1.9 + 8.0) * 0.4;
+        roughnessFactor = max(roughnessFactor, mix(0.1, 0.32, 1.0 - polish)) + polish * 0.12 * smoothstep(0.35, 0.75, haze);`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         {
           vec3 dx = dFdx(vSpot), dy = dFdy(vSpot);

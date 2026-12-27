@@ -1,17 +1,17 @@
 /* Самостоятельная страница: свой серый фон студии, общая шапка и подвал сайта скрыты.
    Весь текст одного размера: крупным на странице остаётся только изделие. */
-body:has(.page) { background: #c9cbcd; }
+body:has(.page) { background: #8d9594; }
 body:has(.page) header,
 body:has(.page) footer { display: none; }
 
 .page {
-  --bg: #c9cbcd;
+  --bg: #8d9594;
   --fg: #0a0a0b;
-  --soft: #4a4d50; /* 5.2:1 к фону */
+  --soft: #26292a; /* 4.8:1 к фону */
   /* Цвет слова под курсором по смыслу: проекты, контакты, всё остальное. */
-  --project: #00b32d;
-  --contact: #0a3cff;
-  --other: #ff1493;
+  --project: #004a14;
+  --contact: #0a1a9c;
+  --other: #7d0048;
   --pad: 20px;
   --hit: 5px 7px;
   --options: 286px; /* самый длинный ряд, «Материал» */
@@ -63,7 +63,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   height: 100svh;
   min-height: 600px;
   overflow: hidden;
-  background: radial-gradient(70% 62% at 50% 46%, #e3e4e5 0%, #d2d4d6 52%, var(--bg) 100%);
+  background: radial-gradient(80% 75% at 50% 32%, #a3abaa 0%, #979f9e 50%, var(--bg) 100%);
 }
 .top {
   position: absolute;

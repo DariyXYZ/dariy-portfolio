@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import type { EnamelId, FinishId, PiecePose, SetStone, StoneId } from "../types";
 import { createEnamel, createFinish, createPearl, createWorn, paintEnamel, STONES } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
+import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
 
 type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
@@ -105,6 +106,7 @@ export class JewelryViewer {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   private studio: Studio;
+  private readonly lens = new Lens(innerWidth < 700 ? 20 : 40);
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Promise<Loaded>>();
   private wanted: Promise<Loaded> | null = null;
@@ -142,7 +144,7 @@ export class JewelryViewer {
 
   /** onLost: видеокарта сбросила контекст, холст пуст и нужен новый просмотрщик. */
   constructor(private canvas: HTMLCanvasElement, private onLost: () => void) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     this.studio = createStudio(this.renderer, innerWidth < 700 ? 512 : 1024);
@@ -175,7 +177,7 @@ export class JewelryViewer {
     if (this.disposed || request !== this.request || next === this.current) return;
     /* Шейдеры готовим до показа: прежнее изделие остаётся на экране и не замирает. */
     this.dress(next);
-    await this.renderer.compileAsync(next.group, this.camera, this.scene);
+    await this.compile(next.group);
     if (this.disposed || request !== this.request) return;
     /* Другая версия того же изделия встаёт в том же повороте: так видно, что именно изменилось. */
     const view = keepView ? this.current?.group.quaternion.clone() : undefined;
@@ -211,10 +213,18 @@ export class JewelryViewer {
       await idle();
       const loaded = await this.load(url, seats, stones, worn).catch(() => undefined);
       if (this.disposed || !loaded) continue;
-      for (const gem of loaded.gems) await this.renderer.compileAsync(gem, this.camera, this.scene);
+      for (const gem of loaded.gems) await this.compile(gem);
     }
     await this.warmFinishes();
     await forgetOld(models.map(({ url }) => url)).catch(() => undefined);
+  }
+
+  /** Шейдер зависит от того, куда рисуем, поэтому готовим его для кадра объектива, а не для экрана. */
+  private compile(object: THREE.Object3D): Promise<THREE.Object3D> {
+    this.renderer.setRenderTarget(this.lens.target);
+    const ready = this.renderer.compileAsync(object, this.camera, this.scene);
+    this.renderer.setRenderTarget(null);
+    return ready;
   }
 
   /** Материалы, которые ещё не выбирали: первое нажатие на них тоже должно быть мгновенным. */
@@ -224,7 +234,7 @@ export class JewelryViewer {
     for (const id of ["gold", "black", "wax", "zebra"] as const) {
       await idle();
       if (this.disposed) return;
-      await this.renderer.compileAsync(new THREE.Mesh(metal.geometry, this.material(id)), this.camera, this.scene);
+      await this.compile(new THREE.Mesh(metal.geometry, this.material(id)));
     }
   }
 
@@ -307,6 +317,7 @@ export class JewelryViewer {
     );
     this.finishes.forEach((m) => m.dispose());
     this.enamelMaterial.dispose();
+    this.lens.dispose();
     this.studio.dispose();
     this.renderer.dispose();
   }
@@ -555,7 +566,7 @@ export class JewelryViewer {
         .applyMatrix4(m.matrixWorld.clone().invert()),
     );
     this.placeMarker();
-    this.renderer.render(this.scene, this.camera);
+    this.lens.render(this.renderer, this.scene, this.camera, this.finish !== "zebra");
     if (moving && this.visible) this.frame = requestAnimationFrame(this.tick);
   };
 }
