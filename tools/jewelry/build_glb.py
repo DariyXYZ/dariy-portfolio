@@ -510,8 +510,8 @@ def wrapped(path="hand mill - wrap.3dm", keep=0.25):
     return {"metal": [np.array(low.vertices), np.array(low.vertex_normals), np.array(low.faces)]}
 
 
-def signet(path="01-reference.npz", keep=0.35):
-    """Печатка с десятью камнями из ring-generator/signets-v7 (rings7.py): фактурный металл упрощаем до доли keep.
+def signet(path="01-author.npz", keep=0.35):
+    """Печатка с десятью камнями из ring-generator/signets-v8 (rings8.py): фактурный металл упрощаем до доли keep.
     Возвращает металл и места камней: центр рундиста, направление площадки, диаметр; затем темноту пор."""
     import shutil, subprocess, tempfile
     from scipy.spatial import cKDTree
