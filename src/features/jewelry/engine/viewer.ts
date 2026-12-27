@@ -102,7 +102,8 @@ function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
 
 /** Обычный въезд изделия и медленный, при входе на страницу. */
 const ENTRY = { from: -1.1, time: 0.9, zoom: 0.12, ease: (t: number) => Math.pow(1 - t, 3) };
-const DAWN = { from: 0.8, time: 5, zoom: 0, ease: (t: number) => 1 - THREE.MathUtils.smootherstep(t, 0, 1) };
+/** Свет открывается за light секунд, а поворот всё это время тормозит и сходит на нет позже, без заметной остановки. */
+const DAWN = { from: 0.95, time: 14, light: 5, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
 
 function hasMaterial(root: THREE.Object3D, name: string): boolean {
   let found = false;
@@ -583,7 +584,7 @@ export class JewelryViewer {
     }
 
     if (this.dawn < 1) {
-      this.dawn = Math.min(1, this.dawn + dt / DAWN.time);
+      this.dawn = Math.min(1, this.dawn + dt / DAWN.light);
       setDawn(this.dawn);
       moving = true;
     }
