@@ -2,18 +2,17 @@ import cuffTrioStones from "./cuff-trio-stones.json";
 import tenStones from "./ten-stones.json";
 import type { Client, EnamelColor, FinishId, Piece, StoneId, Text } from "./types";
 
-/** Палитра печатки: холодные камни, два розовых и два тёплых. Порядок как в ten-stones.json: пять на площадке, затем плечо. */
+/** Палитра печатки. Порядок как в ten-stones.json: четыре камня на площадке, три на правом плече, два на левом. */
 const tenStoneTones: [number, number, number][] = [
-  [0.045, 0.32, 0.27], // сине-зелёный
-  [0.86, 0.2, 0.4], // розовый
-  [0.92, 0.42, 0.17], // абрикосовый
-  [0.02, 0.09, 0.1], // тёмный петроль
-  [0.62, 0.62, 0.64], // дымчатый бесцветный
-  [0.16, 0.32, 0.6], // синий
-  [0.85, 0.5, 0.06], // янтарный
-  [0.9, 0.5, 0.6], // бледно-розовый
-  [0.86, 0.88, 0.7], // почти белый, с желтизной
-  [0.3, 0.52, 0.34], // серо-зелёный
+  [0.03, 0.17, 0.4], // синий
+  [0.9, 0.42, 0.06], // медовый
+  [0.86, 0.72, 0.5], // шампань
+  [0.45, 0.66, 0.78], // ледяной голубой
+  [0.68, 0.22, 0.56], // орхидея
+  [0.84, 0.74, 0.12], // лимонный
+  [0.36, 0.14, 0.46], // сливовый
+  [0.9, 0.42, 0.46], // розовый
+  [0.1, 0.44, 0.28], // зелёный
 ];
 
 /** Порядок здесь = порядок на странице. Заказчик без изделий виден только в разделе «С кем работал». */
@@ -126,15 +125,15 @@ export const pieces: Piece[] = [
   {
     id: "ten-stones",
     client: "hkl",
-    name: { en: "Ten stone signet", ru: "Печатка с десятью камнями" },
+    name: { en: "Nine stone signet", ru: "Печатка с девятью камнями" },
     pose: { rotation: [-0.6, -0.4, 0], fit: 1 },
     hasStone: false,
     gems: tenStones.map((seat, i) => ({ seat, tone: tenStoneTones[i] })),
     worn: true,
     hasEnamel: false,
-    size: [23.9, 22.7, 12.8],
-    weight: 13.6,
-    note: { en: "Ten stones set flush with worn metal, cool tones with pink and apricot", ru: "Десять камней вровень с потёртым металлом: холодные, розовые и абрикосовый" },
+    size: [24, 22.7, 12.8],
+    weight: 13.7,
+    note: { en: "Nine stones set flush with worn metal: blue, orchid, honey and small pale ones", ru: "Девять камней вровень с потёртым металлом: синий, орхидея, медовый и мелкие светлые" },
   },
   {
     id: "square-glass",
