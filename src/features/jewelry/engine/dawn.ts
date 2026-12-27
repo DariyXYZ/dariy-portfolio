@@ -1,41 +1,47 @@
 import * as THREE from "three";
 
 /**
- * Появление из темноты: один тонкий вертикальный луч идёт сзади, сбоку справа и спереди, за ним открывается весь свет студии.
- * Светильники лежат в карте отражений и сами двигаться не могут, поэтому луч и темноту считаем в шейдере.
+ * Появление из темноты: мягкая горизонтальная полоса света поднимается снизу вверх, за ней открывается весь свет студии.
+ * Светильники лежат в карте отражений и сами двигаться не могут, поэтому полосу и темноту считаем в шейдере.
  */
 const lamp = {
   uLamp: { value: new THREE.Vector3(0, 0, -1) },
   uLampPower: { value: 0 },
-  uEdge: { value: new THREE.Vector2(0, 1) },
+  uFront: { value: 2 },
   uRim: { value: 0 },
   uStudio: { value: 1 },
   uStones: { value: 1 },
 };
 
-/** Луч стоит рядом с изделием, а не в бесконечности: иначе плоская площадка вспыхивает целиком, а не полосой. */
+/** Полоса стоит рядом с изделием, а не в бесконечности: иначе плоская площадка вспыхивает целиком. Яркая середина, по краям мягкий спад. */
 const LAMP = `
   uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio;
+  const vec3 COLD = vec3(0.96, 0.99, 1.0);
+  /* Тёмный металл не чернее ночного фона: силуэт в нём растворяется. */
+  const vec3 DUSK = vec3(0.024);
   float beam(vec3 from, vec3 dir, float width){
-    vec2 to = normalize(uLamp.xz * 1.7 - from.xz);
-    float off = (dir.x * to.y - dir.z * to.x) / width;
-    return exp(-off * off) * smoothstep(0.02, 0.2, dot(dir.xz, to)) * (1.0 - smoothstep(0.97, 0.998, abs(dir.y)));
+    vec2 to = normalize(uLamp.yz * 1.8 - from.yz);
+    float off = dir.y * to.y - dir.z * to.x;
+    float core = off / width, glow = off / (width + 0.26);
+    return (0.8 * exp(-core * core) + 0.2 * exp(-glow * glow)) * smoothstep(0.0, 0.3, dot(dir.yz, to)) * (1.0 - smoothstep(0.86, 0.99, abs(dir.x)));
   }
   vec3 dawn(vec3 light, vec3 dir){
-    return light * uStudio + vec3(0.96, 0.99, 1.0) * uLampPower * beam(vec3(0.0), normalize(dir), 0.12);
+    return light * uStudio + DUSK * (1.0 - uStudio) + COLD * uLampPower * beam(vec3(0.0), normalize(dir), 0.16);
   }`;
 
-/** Контур только с той стороны, где луч. Считаем по гладкой нормали: фактура металла иначе рассыпает его на блики. */
+/** Контур снизу, пока полоса ещё сзади. Считаем по гладкой нормали: фактура металла иначе рассыпает его на блики. */
 const RIM = `
-  uniform float uRim; uniform vec2 uEdge;
+  uniform float uRim; uniform float uFront;
   vec3 flatNormal = vec3(0.0, 0.0, 1.0);
   vec3 ray(vec3 viewDir, vec3 dir, float rough){
     vec3 at = cameraPosition - vViewPosition * mat3(viewMatrix);
     float edge = 1.0 - clamp(dot(flatNormal, viewDir), 0.0, 1.0);
-    float side = smoothstep(0.25, 0.9, dot(normalize(flatNormal.xy + 1e-5), uEdge));
-    /* На звене цепи нормаль поворачивает за пару пикселей: луч там шире и мягче, иначе он рассыпается на точки. */
+    float under = smoothstep(0.1, 0.9, -normalize(flatNormal.xy + 1e-5).y);
+    /* На звене цепи нормаль поворачивает за пару пикселей: полоса там шире и мягче, иначе она рассыпается на точки. */
     float fine = min(length(fwidth(flatNormal)), 1.0);
-    return vec3(0.96, 0.99, 1.0) * (uLampPower / (1.0 + 2.0 * fine) * beam(at, dir, 0.035 + 0.1 * rough + 0.4 * fine) + uRim * smoothstep(0.74, 0.96, edge) * side);
+    /* Свет поднимается и по самому изделию: у тонкой цепи есть все наклоны, и без этого она загорается вся сразу. */
+    float lit = 1.0 - smoothstep(uFront - 0.35, uFront + 0.35, at.y);
+    return DUSK * (1.0 - uStudio) + COLD * lit * (uLampPower / (1.0 + fine) * beam(at, dir, 0.09 + 0.15 * rough + 0.45 * fine) + uRim * smoothstep(0.6, 1.0, edge) * under);
   }`;
 
 const ENV = THREE.ShaderChunk.envmap_physical_pars_fragment
@@ -66,14 +72,12 @@ export const lampShader = LAMP;
 /** t = 0 — темнота, t = 1 — обычный свет студии. */
 export function setDawn(t: number): void {
   const { smoothstep, lerp, degToRad } = THREE.MathUtils;
-  /* 180 — точно сзади, 90 — справа, 0 — со стороны зрителя. */
-  const turn = degToRad(lerp(172, 4, THREE.MathUtils.clamp((t - 0.14) / 0.62, 0, 1)));
-  lamp.uLamp.value.set(Math.sin(turn), 0, Math.cos(turn));
-  lamp.uLampPower.value = 5 * smoothstep(t, 0.14, 0.26) * (1 - smoothstep(t, 0.7, 0.92));
-  /* Контур переходит с верхнего края на правый и гаснет, когда луч выходит вбок. */
-  const edge = degToRad(lerp(75, 10, smoothstep(t, 0.05, 0.4)));
-  lamp.uEdge.value.set(Math.cos(edge), Math.sin(edge));
-  lamp.uRim.value = 4 * smoothstep(t, 0.03, 0.18) * (1 - smoothstep(t, 0.28, 0.5));
+  /* Высота полосы: -165 — сзади снизу, -90 — под изделием, 0 — со стороны зрителя, 90 — над ним. */
+  const rise = degToRad(lerp(-165, 75, THREE.MathUtils.clamp((t - 0.06) / 0.8, 0, 1)));
+  lamp.uLamp.value.set(0, Math.sin(rise), Math.cos(rise));
+  lamp.uLampPower.value = 1.9 * smoothstep(t, 0.06, 0.22) * (1 - smoothstep(t, 0.76, 0.98));
+  lamp.uFront.value = lerp(-1.2, 1.4, THREE.MathUtils.clamp((t - 0.04) / 0.62, 0, 1));
+  lamp.uRim.value = 1.1 * smoothstep(t, 0.02, 0.16) * (1 - smoothstep(t, 0.2, 0.45));
   /* Камни загораются после металла: иначе в темноте они висят без оправы. */
   lamp.uStones.value = smoothstep(t, 0.56, 0.78);
   lamp.uStudio.value = Math.pow(smoothstep(t, 0.6, 1), 1.6);
