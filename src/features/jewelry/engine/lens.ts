@@ -129,8 +129,8 @@ export class Lens {
     });
   }
 
-  /** photo: false — кадр резкий, без засветов и каймы, нужно полосам «Зебра». */
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo = true): void {
+  /** photo — доля засветов, размытия и каймы. 0 — кадр резкий и чистый: нужно полосам «Зебра» и контуру при входе. */
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo = 1): void {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (this.target.width !== size.x || this.target.height !== size.y) {
       this.target.setSize(size.x, size.y);
@@ -141,12 +141,12 @@ export class Lens {
     u.uNear.value = camera.near;
     u.uFar.value = camera.far;
     u.uFocus.value = camera.position.z - FOCUS;
-    u.uGlow.value = photo ? GLOW : 0;
-    u.uFringe.value = photo ? FRINGE : 0;
-    u.uRadius.value = photo ? BLUR * Math.min(size.x, size.y) : 0;
+    u.uGlow.value = GLOW * photo;
+    u.uFringe.value = FRINGE * photo;
+    u.uRadius.value = BLUR * Math.min(size.x, size.y) * photo;
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
-    if (photo) this.halo(renderer);
+    if (photo > 0) this.halo(renderer);
     this.quad.material = this.material;
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.flat);

@@ -146,7 +146,7 @@ export function createPearl(): THREE.MeshPhysicalMaterial {
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         {
           vec3 bump = vTurn * (warp + 0.25 * noise3(vSpot * 2.1));
-          normal = normalize(normal + 0.3 * bump / max(length(vTurn[0]), 1e-6));
+          normal = normalize(normal + 0.05 * bump / max(length(vTurn[0]), 1e-6));
         }`)
       .replace("#include <clearcoat_normal_fragment_maps>", "#include <clearcoat_normal_fragment_maps>\n        clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.7));")
       .replace("#include <opaque_fragment>", `{

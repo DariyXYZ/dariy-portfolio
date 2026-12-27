@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { lampShader, lampUniforms } from "./dawn";
 
 const MAX_PLANES = 128;
 
@@ -33,13 +34,14 @@ export function extractPlanes(geometry: THREE.BufferGeometry): THREE.Vector4[] {
   return planes.slice(0, MAX_PLANES);
 }
 
-/** Горный хрусталь: прозрачный кварц почти без игры цвета. */
-export function createCrystal(geometry: THREE.BufferGeometry, cube: THREE.CubeTexture): THREE.ShaderMaterial {
+/** Горный хрусталь: прозрачный кварц почти без игры цвета, внутри фотография породы. */
+export function createCrystal(geometry: THREE.BufferGeometry, cube: THREE.CubeTexture, rock: THREE.Texture): THREE.ShaderMaterial {
   const material = createGemMaterial(extractPlanes(geometry), cube);
   material.defines.CLEAR = 1;
   material.uniforms.uCore = { value: geometry.boundingBox!.getCenter(new THREE.Vector3()) };
+  material.uniforms.uRock = { value: rock };
   material.transparent = true;
-  material.depthWrite = false;
+  /* Глубину камень пишет: иначе объектив размоет его там, где сквозь кольцо виден фон. */
   material.uniforms.uIor.value = 1.55;
   material.uniforms.uDispersion.value = 0.006;
   material.uniforms.uAbsorb.value.set(0.006, 0.003, 0.002);
@@ -56,6 +58,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       uDispersion: { value: 0.045 },
       uAbsorb: { value: new THREE.Vector3() },
       uEye: { value: new THREE.Vector3() },
+      ...lampUniforms,
     },
     vertexShader: `
       uniform vec3 uEye;
@@ -75,10 +78,12 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       uniform vec4 uPlanes[PLANES]; uniform samplerCube uEnv; uniform float uIor; uniform float uDispersion;
       uniform vec3 uAbsorb; uniform mat4 modelMatrix;
       varying vec3 vP; varying vec3 vN; varying vec3 vEye; varying mat3 vTurn;
+      ${lampShader}
+      uniform float uStones;
 
       vec3 env(vec3 d){
         vec3 w = normalize(mat3(modelMatrix) * vTurn * d);
-        return min(textureCube(uEnv, vec3(-w.x, w.yz)).rgb, vec3(9.0));
+        return dawn(min(textureCube(uEnv, vec3(-w.x, w.yz)).rgb, vec3(9.0)), w) * uStones;
       }
       /* Вниз камень видит дно каста, а не студию. */
       #ifdef CLEAR
@@ -89,13 +94,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       vec3 outside(vec3 d){ return env(d) * mix(FLOOR, 1.0, smoothstep(-0.35, 0.25, d.z)); }
 
       #ifdef CLEAR
-        uniform vec3 uCore;
-        float hash(vec3 p){ p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        float noise(vec3 x){
-          vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-                     mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
-        }
+        uniform vec3 uCore; uniform sampler2D uRock;
         float exitAt(vec3 ro, vec3 rd){
           float far = 1e9;
           for (int i = 0; i < PLANES; i++) {
@@ -104,32 +103,11 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
           }
           return far;
         }
-        float fbm(vec3 p){ return noise(p) * 0.5 + noise(p * 2.03 + 7.0) * 0.3 + noise(p * 4.1 + 3.0) * 0.2; }
-        /* Рыхлый участок на внутренней плоскости: мелкая крошка с размытым краем. */
-        float loose(vec3 ro, vec3 rd, float far, vec3 at, vec3 n, float size){
-          float q = dot(n, rd); q = abs(q) < 0.04 ? 0.04 : q;
-          float s = dot(uCore + at - ro, n) / q;
-          vec3 p = ro + rd * s - uCore;
-          float edge = length(p - at) / size + 1.1 * (fbm(p * 0.7 + at) - 0.5);
-          return smoothstep(1.0, 0.2, edge) * (0.25 + 0.75 * smoothstep(0.35, 0.7, fbm(p * 3.6))) * step(0.0, s) * step(s, far);
-        }
-        /* Волосяная трещина: почти прямой отрезок в толще, чуть ломаный, местами прерывается. */
-        float hair(vec3 ro, vec3 rd, vec3 a, vec3 b, float pixel){
-          vec3 o = ro - uCore - a, d = b - a;
-          float dd = dot(d, d), dr = dot(d, rd), k = clamp((dot(o, d) - dot(o, rd) * dr) / (dd - dr * dr), 0.0, 1.0);
-          vec3 w = o - d * k; w -= rd * dot(w, rd);
-          float t = k * sqrt(dd);
-          w += 0.16 * (vec3(noise(vec3(t * 1.3, a.xy)), noise(vec3(a.yx, t * 1.3)), 0.5) - 0.5) + 0.05 * (noise(vec3(t * 5.0, a.yz)) - 0.5);
-          float wide = 0.012 + pixel * 0.35, gap = smoothstep(0.25, 0.5, noise(vec3(t * 2.2, a.zx * 3.0)));
-          return (1.0 - smoothstep(wide * 0.4, wide * 1.6, length(w))) * gap * smoothstep(0.0, 0.1, k) * smoothstep(1.0, 0.75, k);
-        }
-        /* Тёмная иголка рутила: отрезок в толще, к концам сходит на нет. */
-        float needle(vec3 ro, vec3 rd, vec3 a, vec3 b, float pixel){
-          vec3 o = ro - uCore - a, d = b - a;
-          float dd = dot(d, d), dr = dot(d, rd), k = clamp((dot(o, d) - dot(o, rd) * dr) / (dd - dr * dr), 0.0, 1.0);
-          vec3 w = o - d * k; w -= rd * dot(w, rd);
-          float wide = 0.035 * sin(3.1416 * clamp(k, 0.02, 0.98)) + pixel * 0.4;
-          return 1.0 - smoothstep(wide * 0.5, wide * 1.4, length(w));
+        /* Фотография лежит слоями в толще: при повороте слои расходятся, и видна глубина. */
+        vec3 rock(vec3 p, float turn, float scale, vec2 shift, float blur){
+          p -= uCore;
+          vec2 q = p.xy + p.z * vec2(0.5, 0.35);
+          return texture2D(uRock, mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q * scale + shift, blur).rgb;
         }
       #endif
 
@@ -155,7 +133,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
           }
           rd = reflect(rd, n);
         }
-        return sum + k * 0.25;
+        return sum + k * 0.25 * uStudio;
       }
 
       void main(){
@@ -170,28 +148,23 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
         float solid = 1.0;
         #ifdef CLEAR
           vec3 inner = refract(rd, n, 1.0 / uIor);
-          float far = exitAt(vP, inner), pixel = length(fwidth(vP));
-          /* Молочная толща: чем длиннее путь луча, тем плотнее, поэтому фаски светлее и прозрачнее середины. */
-          vec3 mid = vP + inner * far * 0.5;
-          float milk = 1.0 - exp(-far * mix(0.45, 1.05, smoothstep(0.3, 0.7, fbm(mid * 0.2 + 5.0))));
+          float far = exitAt(vP, inner);
+          vec3 near = rock(vP + inner * 0.12, 0.0, 0.036, vec2(0.36, 0.52), -0.5);
+          /* Дальний слой лежит на одной глубине и за стенку камня не загибается, иначе у края он тянется полосами. */
+          float down = min(1.9 / max(abs(inner.z), 0.35), 5.0);
+          vec3 deep = rock(vP + inner * down, 1.9, 0.05, vec2(0.71, 0.18), 1.0);
+          vec3 stone = near * mix(vec3(1.0), deep * 2.0, 0.45);
+          float l = dot(stone, vec3(0.3, 0.6, 0.1));
+          /* Тёмные места породы прозрачнее, белые прожилки плотные. У фасок путь луча короче, они чище. */
+          float milk = (1.0 - exp(-far * 1.5)) * mix(0.62, 1.0, smoothstep(0.15, 0.55, l));
           vec3 world = normalize(mat3(modelMatrix) * n);
-          float glow = 0.6 + 0.2 * clamp(world.y * 0.6 + world.z * 0.5, -0.4, 1.0) + 0.16 * (fbm(mid * 0.5 + 11.0) - 0.5);
-          vec3 body = vec3(0.97, 1.0, 0.985) * glow;
-          float line = hair(vP, inner, vec3(-4.6, 4.9, 0.4), vec3(-2.2, 1.4, -0.3), pixel);
-          line = max(line, hair(vP, inner, vec3(-3.4, 4.6, 0.2), vec3(-3.0, 2.2, 0.5), pixel) * 0.7);
-          line = max(line, hair(vP, inner, vec3(0.8, 5.4, -0.4), vec3(4.9, 2.6, 0.3), pixel) * 0.8);
-          line = max(line, hair(vP, inner, vec3(2.0, 0.9, 0.5), vec3(3.4, -3.8, -0.2), pixel));
-          line = max(line, hair(vP, inner, vec3(1.3, -0.6, -0.5), vec3(4.4, -1.7, 0.1), pixel) * 0.6);
-          line = max(line, hair(vP, inner, vec3(-5.4, -3.2, 0.3), vec3(-1.2, -5.3, 0.1), pixel) * 0.7);
-          float crumb = loose(vP, inner, far, vec3(2.6, -0.4, -0.1), normalize(vec3(-0.35, 0.3, 0.85)), 2.6);
-          crumb = max(crumb, loose(vP, inner, far, vec3(-3.4, 2.9, 0.2), normalize(vec3(0.5, 0.2, 0.8)), 1.9) * 0.8);
-          crumb = max(crumb, loose(vP, inner, far, vec3(-0.6, -5.2, 0.0), normalize(vec3(0.1, 0.6, 0.75)), 2.4) * 0.9);
-          vec2 flaw = vec2(line, crumb);
-          c = mix(c * 1.1, body, milk * 0.88);
-          c = mix(c, vec3(1.0), clamp(flaw.x * 0.75 + flaw.y * 0.4, 0.0, 0.85));
-          float dark = needle(vP, inner, vec3(-3.4, -1.9, 0.3), vec3(-0.4, -2.9, -0.4), pixel);
-          c = mix(c, vec3(0.12, 0.12, 0.115), dark * 0.65);
-          solid = max(mix(0.34 + 0.62 * milk, 1.0, f), max(dark * 0.8, clamp(flaw.x * 0.8 + flaw.y * 0.5, 0.0, 0.9)));
+          float glow = 1.0 + 0.3 * clamp(world.y * 0.6 + world.z * 0.5, -0.4, 1.0);
+          /* Контраст вокруг средней яркости фотографии. */
+          vec3 body = mix(vec3(l), stone, 0.7) * vec3(1.12, 1.15, 1.17) * pow(max(l, 0.02) / 0.48, 0.25) * glow * (uStudio + 0.03 * uLampPower * uStones);
+          /* Кварц почти не разлагает свет: яркие цветные вспышки на фасках гасим. */
+          c = min(c, vec3(1.6)); c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.25);
+          c = mix(c, body, milk * 0.92);
+          solid = mix(0.34 + 0.64 * milk, 1.0, f);
         #endif
         gl_FragColor = vec4(mix(c, env(reflect(rd, n)), f), solid);
         #include <tonemapping_fragment>

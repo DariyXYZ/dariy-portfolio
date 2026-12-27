@@ -339,12 +339,13 @@ def ao(V, N, scene, size, rays=96, near=None):
 
 
 def chain(lug=(12.5, 17.06), wire=0.4, bend=0.95, half=1.3):
-    """Якорная цепь-петля через два ушка подвески. В исходном файле цепи нет, эта построена кодом."""
+    """Якорная цепь через два ушка подвески, лежит петлёй вокруг шеи. В исходном файле цепи нет, эта построена кодом."""
+    from scipy.interpolate import CubicSpline
     x, y = lug
-    t = np.linspace(0, 1, 2000)[:, None]
-    P = [np.array(p, float) for p in ((-x, y), (-x - 17, y + 42), (-x - 16, y + 88), (0, y + 92))]
-    left = (1 - t) ** 3 * P[0] + 3 * (1 - t) ** 2 * t * P[1] + 3 * (1 - t) * t ** 2 * P[2] + t ** 3 * P[3]
-    path = np.vstack([left, (left * [-1, 1])[::-1][1:]])
+    P = np.array([(-x, y, 0), (-x - 4.5, y + 8, -1.5), (-34, y + 27, -18), (-51, y + 36, -48), (-41, y + 42, -82), (0, y + 45, -103)], float)
+    P = np.vstack([P, (P * [-1, 1, 1])[::-1][1:]])
+    t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    path = CubicSpline(t, P)(np.linspace(0, t[-1], 6000))
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
     first = half + bend + 0.1
     pitch = 2 * (half + bend) - 2 * wire
@@ -368,10 +369,11 @@ def chain(lug=(12.5, 17.06), wire=0.4, bend=0.95, half=1.3):
         tri = tri[:, ::-1]
     VV, NN, FF = [], [], []
     for i, d in enumerate(at):
-        c = np.array([np.interp(d, s, path[:, 0]), np.interp(d, s, path[:, 1]), 0])
-        e = np.array([np.interp(d + 1, s, path[:, 0]), np.interp(d + 1, s, path[:, 1]), 0]) - \
-            np.array([np.interp(d - 1, s, path[:, 0]), np.interp(d - 1, s, path[:, 1]), 0])
-        e /= np.linalg.norm(e); side = np.array([e[1], -e[0], 0]); z = np.array([0, 0, 1.0])
+        spot = lambda q: np.array([np.interp(q, s, path[:, j]) for j in range(3)])
+        c = spot(d); e = spot(d + 1) - spot(d - 1); e /= np.linalg.norm(e)
+        away = np.array([c[0], 0, c[2] + 52]); away /= np.linalg.norm(away)          # наружу от шеи
+        z = np.array([0, 0, 1.0]); z = z + (away - z) * min(min(d, s[-1] - d) / 20, 1)  # у ушек звено стоит по отверстию
+        z -= e * (z @ e); z /= np.linalg.norm(z); side = np.cross(e, z)
         M = np.stack([z, e, -side] if i % 2 == 0 else [side, e, z])  # строки: оси звена в мире
         VV.append(p @ M + c); NN.append(q @ M); FF.append(tri + i * len(p))
     return np.vstack(VV), np.vstack(NN), np.vstack(FF)
@@ -614,7 +616,7 @@ for name in names:
         bad = (n * N[F[:, 0]]).sum(1) < 0  # обход треугольника должен совпадать с нормалью
         F[bad] = F[bad][:, ::-1]
         parts["enamel"] = [V, N, F]
-    allv = np.vstack([p[0] for k, p in parts.items() if k != "chain"])  # центр вращения — изделие, а не цепь
+    allv = np.vstack([p[0] for k, p in parts.items()])
     lo, hi = allv.min(0), allv.max(0); c = (lo + hi) / 2; size = np.linalg.norm(hi - lo)
     if name in ("choker",): size = 25
     if groups.get("gem") == "seats" or placed is not None:

@@ -36,6 +36,20 @@ export const clients: Client[] = [
 
 /** Размеры и вес сняты с моделей: вес = объём × 10,36 г/см³ (серебро 925), без камня. Файл модели: public/jewelry/models/<id>.glb. */
 export const pieces: Piece[] = [
+  /* Первое изделие открывается при входе и стоит первым в списке, остальные идут вперемешку. */
+  {
+    id: "openwork-pendant",
+    client: "hkl",
+    name: { en: "Openwork pendant", ru: "Ажурная подвеска" },
+    pose: { rotation: [0.12, -0.3, 0], fit: 1.3 },
+    hasStone: false,
+    gems: openworkPendant.map((seat) => ({ seat, tone: amethyst })),
+    worn: true,
+    hasEnamel: false,
+    size: [109.2, 102.4, 109.0],
+    weight: 18.0,
+    note: { en: "Three tiers on moving links, two square amethysts 5.2 mm, twig chain with a toggle clasp at the back", ru: "Три яруса на подвижных звеньях, два квадратных аметиста 5,2 мм, цепь из веточек, сзади застёжка-тоггл" },
+  },
   {
     id: "signet",
     client: "copine",
@@ -99,13 +113,13 @@ export const pieces: Piece[] = [
     id: "rave-pendant",
     client: "rave",
     name: { en: "Pendant", ru: "Подвеска" },
-    pose: { rotation: [-0.45, 0.45, 0], fit: 1.1 },
+    pose: { rotation: [0.12, -0.3, 0], fit: 1.3 },
     hasStone: false,
     hasEnamel: false,
     size: [36.4, 50.2, 3.7],
     weight: 19.5,
     approx: true,
-    note: { en: "Raised lettering, texture, weight without the chain", ru: "Название рельефом, фактура, вес без цепи" },
+    note: { en: "Raised lettering, texture, size and weight without the chain", ru: "Название рельефом, фактура, размер и вес без цепи" },
     photos: ["/jewelry/photos/rave-pendant-1.webp"],
   },
   {
@@ -181,22 +195,9 @@ export const pieces: Piece[] = [
     hasStone: false,
     worn: true,
     hasEnamel: false,
-    size: [21.4, 15.4, 27.6],
+    size: [21.4, 15.4, 25.5],
     weight: 5.4,
-    note: { en: "Cast wires and windows, baroque pearl in a wax-like cup", ru: "Литые прутки и окна, барочная жемчужина в чашечке, как из воска" },
-  },
-  {
-    id: "openwork-pendant",
-    client: "hkl",
-    name: { en: "Openwork pendant", ru: "Ажурная подвеска" },
-    pose: { rotation: [0.12, -0.3, 0], fit: 1.3 },
-    hasStone: false,
-    gems: openworkPendant.map((seat) => ({ seat, tone: amethyst })),
-    worn: true,
-    hasEnamel: false,
-    size: [109.2, 102.4, 109.0],
-    weight: 18.0,
-    note: { en: "Three tiers on moving links, two square amethysts 5.2 mm, twig chain with a toggle clasp at the back", ru: "Три яруса на подвижных звеньях, два квадратных аметиста 5,2 мм, цепь из веточек, сзади застёжка-тоггл" },
+    note: { en: "Cast wires and windows, round pearl 5.5 mm in a wax-like cup", ru: "Литые прутки и окна, круглая жемчужина 5,5 мм в чашечке, как из воска" },
   },
   {
     id: "openwork-earring",
@@ -206,9 +207,9 @@ export const pieces: Piece[] = [
     hasStone: false,
     worn: true,
     hasEnamel: false,
-    size: [16.2, 57.7, 17.1],
+    size: [16.2, 57.7, 15.7],
     weight: 4.1,
-    note: { en: "Two cups, one with a baroque pearl, the hook moves freely", ru: "Две чашечки, в одной барочная жемчужина, крючок подвижный" },
+    note: { en: "Two cups, one with a round pearl 4.7 mm, the hook moves freely", ru: "Две чашечки, в одной круглая жемчужина 4,7 мм, крючок подвижный" },
   },
 ];
 

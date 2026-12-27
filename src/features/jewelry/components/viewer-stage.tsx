@@ -38,6 +38,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   const [shown, setShown] = useState<string | null>(null);
   const [missed, setMissed] = useState<string | null>(null); // это изделие не загрузилось
   const [attempt, setAttempt] = useState(0);
+  const [progress, setProgress] = useState(0); // доля загруженных изделий для полосы при входе
   const [epoch, setEpoch] = useState(0); // новый холст, если видеокарта сбросила старый
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
   const versions = piece.versions ?? [];
@@ -108,13 +109,25 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
     };
   }, [engine, models, piece, version, modelId, attempt]);
 
-  /* Первое изделие показано: остальные грузим в фоне, если человек не просил беречь трафик. */
+  /* Первое изделие готово: под полосой грузим остальные, если человек не просил беречь трафик. */
   const warm = shown !== null;
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (!warm || connection?.saveData) return;
-    void viewer.current?.preload(pieceModels.map(({ id, seats, gems, worn }) => ({ url: models[id], seats, stones: gems, worn })));
+    if (!warm) return;
+    const all = connection?.saveData ? [] : pieceModels.map(({ id, seats, gems, worn }) => ({ url: models[id], seats, stones: gems, worn }));
+    const grow = (part: number) => setProgress((was) => Math.max(was, part));
+    void viewer.current?.preload(all, grow).finally(() => grow(1));
   }, [warm, models, epoch]);
+
+  /* Слишком медленная сеть: через 25 секунд показываем то, что есть. */
+  useEffect(() => {
+    const timer = setTimeout(() => setProgress(1), 25_000);
+    return () => clearTimeout(timer);
+  }, []);
+  const opened = progress === 1 || engine === "failed" || missed !== null;
+  useEffect(() => {
+    if (opened) viewer.current?.appear();
+  }, [opened]);
 
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
   useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
@@ -184,6 +197,11 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
 
   return (
     <div className={styles.stage}>
+      <div className={styles.loader} data-done={opened || undefined}>
+        <div role="progressbar" aria-label={say(copy.loadingAll, lang)} aria-valuenow={Math.round(progress * 100)}>
+          <span style={{ transform: `scaleX(${Math.max(progress, 0.03)})` }} />
+        </div>
+      </div>
       <canvas
         key={epoch}
         ref={canvas}

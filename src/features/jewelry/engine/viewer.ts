@@ -2,16 +2,15 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, PiecePose, SetStone, StoneId } from "../types";
+import { lensAt, setDawn, underLamp } from "./dawn";
 import { createEnamel, createFinish, createPearl, createWorn, paintEnamel, STONES } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
 
 const FOV = 22;
-const IDLE_SPEED = 0.22; // рад/с
-const IDLE_DELAY = 1800; // мс после жеста
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
@@ -101,11 +100,24 @@ function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
   return geometry;
 }
 
+/** Обычный въезд изделия и медленный, при входе на страницу. */
+const ENTRY = { from: -1.1, time: 0.9, zoom: 0.12, ease: (t: number) => Math.pow(1 - t, 3) };
+const DAWN = { from: 0.8, time: 5, zoom: 0, ease: (t: number) => 1 - THREE.MathUtils.smootherstep(t, 0, 1) };
+
+function hasMaterial(root: THREE.Object3D, name: string): boolean {
+  let found = false;
+  root.traverse((node) => {
+    if (node instanceof THREE.Mesh && (node.material as THREE.Material).name === name) found = true;
+  });
+  return found;
+}
+
 export class JewelryViewer {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   private studio: Studio;
+  private rock: Promise<THREE.Texture> | null = null;
   private readonly lens = new Lens(innerWidth < 700 ? 20 : 40);
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Promise<Loaded>>();
@@ -117,7 +129,7 @@ export class JewelryViewer {
   private finish: FinishId = "silver";
   private stone: StoneId = "clear";
   private enamel: EnamelId = "none";
-  private readonly enamelMaterial = createEnamel();
+  private readonly enamelMaterial = underLamp(createEnamel());
   private request = 0;
 
   private ratio = Math.min(devicePixelRatio, 2);
@@ -134,6 +146,10 @@ export class JewelryViewer {
   private swipe: { x: number; y: number; turning: boolean | null } | null = null;
   private touchedAt = -Infinity;
   private enter = 1;
+  /** Въезд: с какого угла и за сколько секунд. */
+  private entry = ENTRY;
+  /** Свет при входе на страницу: 0 — темнота, 1 — студия целиком. */
+  private dawn = 1;
   /** Подход к детали: 0 — изделие целиком, 1 — деталь в центре. */
   private close = 0;
   private closing = false;
@@ -198,22 +214,47 @@ export class JewelryViewer {
     this.touchedAt = performance.now();
     this.enter = this.still.matches ? 1 : 0;
     /* Изделие въезжает поворотом и останавливается ровно в своём ракурсе. */
-    this.turned = this.enter ? 0 : -1.1;
+    this.entry = ENTRY;
+    this.turned = this.enter ? 0 : ENTRY.from;
     this.rotate(0, this.turned);
     this.wake();
   }
 
-  /** Пока человек смотрит первое изделие, скачиваем и разбираем остальные: дальше они открываются сразу. */
-  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean }[]): Promise<void> {
-    /* По одной: выбранное изделие не должно делить канал с целой очередью. */
+  /** Вход на страницу: изделие выходит из темноты и поворачивается в свой ракурс. Один медленный поворот оставляем и при «уменьшить движение». */
+  appear(): void {
+    if (this.disposed) return;
+    this.dawn = 0;
+    setDawn(0);
+    this.reset();
+    this.entry = DAWN;
+    this.enter = 0;
+    this.turned = DAWN.from;
+    this.rotate(0, this.turned);
+    this.wake();
+  }
+
+  /** Под полосой загрузки скачиваем и разбираем все изделия: дальше они открываются сразу. onProgress получает долю от 0 до 1. */
+  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean }[], onProgress: (part: number) => void): Promise<void> {
+    let fetched = 0, parsed = 0;
+    const tell = () => !this.disposed && onProgress((fetched * 0.8 + parsed * 0.2) / models.length);
+    /* Качаем по четыре файла сразу, разбираем по очереди: разбор занимает главный поток. */
+    const queue = models.map(({ url }) => url);
+    const pull = async () => {
+      for (let url = queue.shift(); url && !this.disposed; url = queue.shift()) {
+        if (!this.cache.has(url)) await this.file(url, "low").catch(() => undefined);
+        fetched++;
+        tell();
+      }
+    };
+    await Promise.all([pull(), pull(), pull(), pull()]);
     for (const { url, seats, stones, worn } of models) {
       if (this.disposed) return;
-      if (!this.cache.has(url)) await this.file(url, "low").catch(() => undefined);
       await this.wanted?.catch(() => undefined);
       await idle();
       const loaded = await this.load(url, seats, stones, worn).catch(() => undefined);
-      if (this.disposed || !loaded) continue;
-      for (const gem of loaded.gems) await this.compile(gem);
+      for (const gem of loaded?.gems ?? []) if (!this.disposed) await this.compile(gem);
+      parsed++;
+      tell();
     }
     await this.warmFinishes();
     await forgetOld(models.map(({ url }) => url)).catch(() => undefined);
@@ -298,6 +339,7 @@ export class JewelryViewer {
 
   dispose(): void {
     this.disposed = true;
+    setDawn(1);
     cancelAnimationFrame(this.frame);
     this.observers.forEach((o) => o.disconnect());
     this.canvas.removeEventListener("pointerdown", this.onDown);
@@ -309,8 +351,8 @@ export class JewelryViewer {
     this.canvas.removeEventListener("dblclick", this.reset);
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.cache.forEach((promise) =>
-      promise.then(({ metal, gems, enamel, chain, inlay }) => {
-        [...metal, ...enamel, ...chain, ...inlay].forEach((m) => m.geometry.dispose());
+      promise.then(({ metal, gems, enamel, inlay }) => {
+        [...metal, ...enamel, ...inlay].forEach((m) => m.geometry.dispose());
         inlay.forEach((m) => (m.material as THREE.Material).dispose());
         gems.forEach((m) => { if (m instanceof THREE.InstancedMesh) m.dispose(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
       }).catch(() => undefined),
@@ -319,20 +361,34 @@ export class JewelryViewer {
     this.enamelMaterial.dispose();
     this.lens.dispose();
     this.studio.dispose();
+    void this.rock?.then((texture) => texture.dispose()).catch(() => undefined);
     this.renderer.dispose();
+  }
+
+  /** Фотография породы для горного хрусталя, нужна только одному кольцу. */
+  private quartz(): Promise<THREE.Texture> {
+    this.rock ??= new THREE.TextureLoader().loadAsync("/jewelry/quartz.webp").then((texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 8;
+      if (this.disposed) texture.dispose();
+      return texture;
+    });
+    this.rock.catch(() => (this.rock = null));
+    return this.rock;
   }
 
   private load(url: string, seats?: number[][], stones?: SetStone[], worn = false): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
-    const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then((gltf) => {
+    const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then(async (gltf) => {
+      const rock = hasMaterial(gltf.scene, "glass") ? await this.quartz() : null;
       this.files.delete(url);
       gltf.scene.updateMatrixWorld(true);
       const group = new THREE.Group();
       const metal: THREE.Mesh[] = [];
       const gems: THREE.Mesh[] = [];
       const enamel: THREE.Mesh[] = [];
-      const chain: THREE.Mesh[] = [];
       const inlay: THREE.Mesh[] = []; // жемчуг: свой материал, выбор металла его не меняет
       gltf.scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
@@ -347,23 +403,22 @@ export class JewelryViewer {
         }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
-        ({ gem: gems, enamel, chain, glass: gems, pearl: inlay }[kind] ?? metal).push(mesh);
+        ({ gem: gems, enamel, glass: gems, pearl: inlay }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
-        if (kind === "glass") {
-          mesh.material = createCrystal(geometry, this.studio.cube);
+        if (kind === "glass" && rock) {
+          mesh.material = createCrystal(geometry, this.studio.cube, rock);
           mesh.userData.ownColor = true;
         }
-        if (kind === "pearl") mesh.material = createPearl();
+        if (kind === "pearl") mesh.material = underLamp(createPearl());
         group.add(mesh);
       });
-      /* Кадр считаем без цепи: она уходит за край, как на съёмке. */
       const box = new THREE.Box3();
-      group.children.filter((m) => !chain.includes(m as THREE.Mesh)).forEach((m) => box.expandByObject(m));
+      box.expandByObject(group);
       const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
       const coated = new THREE.Box3();
       enamel.forEach((m) => coated.expandByObject(m));
       const detail = coated.isEmpty() ? null : coated.getBoundingSphere(new THREE.Sphere());
-      return { group, metal, gems, enamel, chain, inlay, worn, radius, detail };
+      return { group, metal, gems, enamel, inlay, worn, radius, detail };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
@@ -373,7 +428,7 @@ export class JewelryViewer {
   private material(id: FinishId, worn = false): THREE.Material {
     const key = worn ? `${id}-worn` : id;
     let material = this.finishes.get(key);
-    if (!material) this.finishes.set(key, (material = (worn ? createWorn : createFinish)(id, this.studio.gold)));
+    if (!material) this.finishes.set(key, (material = underLamp((worn ? createWorn : createFinish)(id, this.studio.gold))));
     return material;
   }
 
@@ -385,10 +440,6 @@ export class JewelryViewer {
     const material = this.material(this.finish, piece.worn);
     piece.metal.forEach((m) => (m.material = material));
     const cast = this.finish !== "wax" && this.finish !== "zebra";
-    piece.chain.forEach((m) => {
-      m.material = material;
-      m.visible = cast;
-    });
     piece.inlay.forEach((m) => (m.visible = cast));
     paintEnamel(this.enamelMaterial, this.enamel);
     piece.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));
@@ -510,7 +561,7 @@ export class JewelryViewer {
   private tick = (now: number): void => {
     this.frame = 0;
     this.adapt(now - this.last);
-    const dt = Math.min((now - this.last) / 1000, 0.05);
+    const dt = THREE.MathUtils.clamp((now - this.last) / 1000, 0, 0.05);
     this.last = now;
     const { current } = this;
     if (!current || this.disposed) return;
@@ -522,16 +573,18 @@ export class JewelryViewer {
       this.velocity.multiplyScalar(Math.exp(-3.2 * dt));
       moving = true;
     }
-    if (!this.still.matches && this.touchedAt !== Infinity) {
-      if (!this.pointer && now - this.touchedAt > IDLE_DELAY) this.rotate(0, IDLE_SPEED * dt);
-      moving = true;
-    }
     if (this.enter < 1) {
-      this.enter = Math.min(1, this.enter + dt / 0.9);
-      const turn = -1.1 * Math.pow(1 - this.enter, 3);
+      this.enter = Math.min(1, this.enter + dt / this.entry.time);
+      const turn = this.entry.from * this.entry.ease(this.enter);
       const step = turn - this.turned;
       this.turned = turn;
       this.rotate(0, step);
+      moving = true;
+    }
+
+    if (this.dawn < 1) {
+      this.dawn = Math.min(1, this.dawn + dt / DAWN.time);
+      setDawn(this.dawn);
       moving = true;
     }
 
@@ -540,7 +593,7 @@ export class JewelryViewer {
       moving = true;
     }
 
-    const scale = 1 - Math.pow(1 - this.enter, 3) * 0.12;
+    const scale = 1 - this.entry.ease(this.enter) * this.entry.zoom;
     current.group.scale.setScalar(scale / current.radius);
     /* Вписываем единичную сферу в меньшую сторону кадра. */
     const half = THREE.MathUtils.degToRad(FOV / 2);
@@ -566,7 +619,7 @@ export class JewelryViewer {
         .applyMatrix4(m.matrixWorld.clone().invert()),
     );
     this.placeMarker();
-    this.lens.render(this.renderer, this.scene, this.camera, this.finish !== "zebra");
+    this.lens.render(this.renderer, this.scene, this.camera, this.finish === "zebra" ? 0 : lensAt(this.dawn));
     if (moving && this.visible) this.frame = requestAnimationFrame(this.tick);
   };
 }

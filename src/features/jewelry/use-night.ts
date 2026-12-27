@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 const KEY = "jewelry-night";
 /** Запасное значение, если браузер не даёт хранилище. */
-let fallback = false;
+let fallback = true;
 
 function subscribe(notify: () => void): () => void {
   window.addEventListener(KEY, notify);
@@ -15,15 +15,15 @@ function subscribe(notify: () => void): () => void {
 
 function read(): boolean {
   try {
-    return localStorage.getItem(KEY) === "1";
+    return localStorage.getItem(KEY) !== "0";
   } catch {
     return fallback;
   }
 }
 
-/** Ночной режим: выбор запоминает браузер, без выбора страница светлая. */
+/** Ночной режим: выбор запоминает браузер, без выбора страница тёмная. */
 export function useNight(): [boolean, (night: boolean) => void] {
-  const night = useSyncExternalStore(subscribe, read, () => false);
+  const night = useSyncExternalStore(subscribe, read, () => true);
   const setNight = (next: boolean) => {
     fallback = next;
     try {
