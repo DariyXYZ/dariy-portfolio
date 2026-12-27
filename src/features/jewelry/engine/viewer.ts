@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, PiecePose, SetStone, StoneId } from "../types";
-import { createEnamel, createFinish, createFrosted, createPearl, createWorn, paintEnamel, STONES } from "./finishes";
-import { createGemMaterial, extractPlanes } from "./gem-material";
+import { createEnamel, createFinish, createPearl, createWorn, paintEnamel, STONES } from "./finishes";
+import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { createStudio, type Studio } from "./studio";
 
 type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; chain: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
@@ -319,7 +319,7 @@ export class JewelryViewer {
       const gems: THREE.Mesh[] = [];
       const enamel: THREE.Mesh[] = [];
       const chain: THREE.Mesh[] = [];
-      const inlay: THREE.Mesh[] = []; // матовый камень и жемчуг: свой материал, выбор металла их не меняет
+      const inlay: THREE.Mesh[] = []; // жемчуг: свой материал, выбор металла его не меняет
       gltf.scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
         const kind = (node.material as THREE.Material).name;
@@ -333,9 +333,12 @@ export class JewelryViewer {
         }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
-        ({ gem: gems, enamel, chain, glass: inlay, pearl: inlay }[kind] ?? metal).push(mesh);
+        ({ gem: gems, enamel, chain, glass: gems, pearl: inlay }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
-        if (kind === "glass") mesh.material = createFrosted(geometry, this.studio.cube);
+        if (kind === "glass") {
+          mesh.material = createCrystal(geometry, this.studio.cube);
+          mesh.userData.ownColor = true;
+        }
         if (kind === "pearl") mesh.material = createPearl();
         group.add(mesh);
       });

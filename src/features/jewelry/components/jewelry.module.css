@@ -44,7 +44,7 @@ body:has(.page) footer { display: none; }
   .page :is(a, button):hover:not(:active, [aria-pressed="true"]) { color: var(--hover, var(--other)); }
 }
 .index, .thumbs { --hover: var(--project); }
-.top, .client, .contact { --hover: var(--contact); }
+.top, .clients, .contact { --hover: var(--contact); }
 
 /* Картинки и подписи к ним не выделяются и не перетаскиваются. */
 .page img, .stage, .thumbs { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
@@ -101,10 +101,9 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .status[data-busy] { animation: appear 0.18s 0.12s both; }
 @keyframes appear { from { opacity: 0; } }
 
-.index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; gap: 30px; }
-/* Заказчик стоит у края, его изделия сдвинуты вправо. */
-.index p { margin-bottom: 7px; color: var(--soft); }
-.index button { display: block; margin-left: 11px; padding-block: 3px; }
+.index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; justify-items: start; }
+.index[data-wait] { visibility: hidden; }
+.index button { margin-left: -7px; padding-block: 3px; }
 
 .specs { position: absolute; right: var(--pad); top: 50%; width: calc(var(--options) - 14px); display: grid; gap: 14px; transform: translateY(-50%); pointer-events: none; }
 .specs dt { color: var(--soft); }
@@ -115,20 +114,23 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .page .controls [data-off] button { background-color: transparent; color: var(--soft); cursor: default; }
 .controls [data-off] { opacity: 0.4; }
 
+.feed { padding: 120px var(--pad) 0; }
+
 /* --- Заказчики ------------------------------------------- */
 .clients { padding: 120px var(--pad) 0; }
 .clients > h2,
 .make > h2 { color: var(--soft); }
-.clients ul { margin-top: 28px; display: grid; gap: 56px; }
-.clients li,
+.clients ul { margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .make { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 20px; align-items: start; }
-.client p { max-width: 30ch; color: var(--soft); }
-.client a { margin: 6px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
-.thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.clients p { max-width: 30ch; color: var(--soft); }
+.clients li a { margin: 6px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
+.thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 6px; }
 .page .thumbs a { padding: 0 0 7px; }
 /* Нажатие чернит только подпись: на чёрной плитке изделия не видно. */
 .page .thumbs a:active { background-color: transparent; color: inherit; }
 .thumbs span { display: inline-block; padding: 3px 7px; }
+.thumbs small { display: block; font-size: inherit; color: var(--soft); }
+.thumbs a:active small { color: inherit; }
 .thumbs a:active span { background-color: var(--fg); color: #fff; }
 .thumbs a:active img { opacity: 0.6; }
 .thumbs img { display: block; width: 100%; height: auto; margin-bottom: 6px; }
@@ -158,10 +160,10 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   /* Зона нажатия 40px, а чёрная плашка ниже: соседние ряды не слипаются. */
   .stage button,
   .page .top :is(a, button),
-  .page .client a,
+  .page .clients a,
   .page .contact a { padding: 5px 6px; border-block: 6px solid transparent; background-clip: padding-box; }
   .menu { gap: 8px; margin: -11px -6px 0 0; }
-  .page .client a { margin: 0 0 0 -6px; }
+  .page .clients li a { margin: 0 0 0 -6px; }
 
   .hero { min-height: 520px; }
   .canvas { inset: 104px 0 auto; height: calc(100% - 104px - 230px - env(safe-area-inset-bottom)); mask-image: linear-gradient(transparent, #000 44px); }
@@ -180,27 +182,26 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
     left: 0;
     bottom: calc(var(--pad) + 168px + env(safe-area-inset-bottom));
     display: flex;
-    gap: 20px;
+    gap: 6px;
     padding-inline: calc(var(--pad) - 6px) 48px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
   }
-  .index > div { flex: none; white-space: nowrap; }
-  .index p { margin: 0; padding-left: 6px; }
-  .index button { display: inline-block; margin: 0; }
+  .index button { flex: none; margin: 0; white-space: nowrap; }
 
   .controls { right: 0; left: 0; bottom: calc(var(--pad) - 6px + env(safe-area-inset-bottom)); height: 160px; align-content: start; gap: 0; }
   .controls > div { width: auto; overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
   .controls span { flex: none; width: 62px; margin-right: 2px; font-size: 12px; }
   .controls button { flex: none; }
 
+  .feed,
   .clients { padding-top: 72px; }
-  .clients li,
+  .clients ul { grid-template-columns: 1fr; gap: 28px; }
   .casting,
   .make { grid-template-columns: 1fr; }
-  .client p { max-width: none; }
+  .clients p { max-width: none; }
   .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 6px; }
   .casting { padding-top: 88px; }
   .about p { max-width: 48ch; }

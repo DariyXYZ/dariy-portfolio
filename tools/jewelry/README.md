@@ -25,6 +25,6 @@
 Все четыре .json собраны в `spider-eyes.json`. Версии изделия — поле `versions`, кнопки появляются сами. Цвета камней — `spiderTones` в `data.ts`, поле `gems` у изделия. Матовый металл включает поле `worn`.
 
 Кольца по фото (`square-glass`, `pearl-bar`): `JEWELRY_SRC` указывает на папку `photo-rings/out` генератора колец.
-Части `glass` и `pearl` получают свой материал в `finishes.ts`, в воске и зебре они скрыты.
+Части `glass` и `pearl` получают свой материал: горный хрусталь `createCrystal()` в `gem-material.ts`, жемчуг в `finishes.ts`, в воске и зебре они скрыты.
 
 Кольцо из рук (`hand-mill`): руки сначала сплавляет в Rhino скрипт `GradientShrinkWrap.cs`, результат `hand mill - wrap.3dm` упрощает `wrapped()`.

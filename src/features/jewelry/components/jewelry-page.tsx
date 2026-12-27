@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { site } from "@/config/site";
 import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../copy";
-import { clients, pieces } from "../data";
+import { clients } from "../data";
 import type { Lang } from "../types";
 import { useLang } from "../use-lang";
+import { useOrder } from "../use-order";
 import { ViewerStage } from "./viewer-stage";
 import styles from "./jewelry.module.css";
 
@@ -16,6 +17,7 @@ const langs: { id: Lang; label: string; name: string }[] = [
 
 export function JewelryPage({ models }: { models: Record<string, string> }) {
   const [lang, setLang] = useLang();
+  const order = useOrder();
 
   return (
     <div className={styles.page} lang={lang}>
@@ -38,7 +40,21 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
             </a>
           </div>
         </div>
-        <ViewerStage lang={lang} models={models} />
+        <ViewerStage lang={lang} order={order} models={models} />
+      </section>
+
+      <section className={styles.feed} aria-label={say(copy.pieces, lang)}>
+        <div className={styles.thumbs}>
+          {order.map((p) => (
+            <a key={p.id} href={"#" + p.id}>
+              <Image src={`/jewelry/thumbs/${p.id}.webp`} alt="" width={480} height={480} />
+              <span>
+                {say(p.name, lang)}
+                <small>{clients.find((c) => c.id === p.client)?.name}</small>
+              </span>
+            </a>
+          ))}
+        </div>
       </section>
 
       <section className={styles.clients} aria-labelledby="clients">
@@ -46,26 +62,14 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
         <ul>
           {clients.map((client) => (
             <li key={client.id}>
-              <div className={styles.client}>
-                <h3>{client.name}</h3>
-                <p>{say(client.role, lang)}</p>
-                <p>{say(client.work, lang)}</p>
-                {client.href && (
-                  <a href={client.href} target="_blank" rel="noreferrer">
-                    {client.linkLabel}
-                  </a>
-                )}
-              </div>
-              <div className={styles.thumbs}>
-                {pieces
-                  .filter((p) => p.client === client.id)
-                  .map((p) => (
-                    <a key={p.id} href={"#" + p.id}>
-                      <Image src={`/jewelry/thumbs/${p.id}.webp`} alt="" width={480} height={480} />
-                      <span>{say(p.name, lang)}</span>
-                    </a>
-                  ))}
-              </div>
+              <h3>{client.name}</h3>
+              <p>{say(client.role, lang)}</p>
+              <p>{say(client.work, lang)}</p>
+              {client.href && (
+                <a href={client.href} target="_blank" rel="noreferrer">
+                  {client.linkLabel}
+                </a>
+              )}
             </li>
           ))}
         </ul>

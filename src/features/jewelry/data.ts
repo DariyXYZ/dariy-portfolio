@@ -19,7 +19,7 @@ const spiderTones: [number, number, number][] = [
 const spiderGems = (version: keyof typeof spiderEyes): SetStone[] =>
   spiderEyes[version].map((seat, i) => ({ seat, tone: spiderTones[i] }));
 
-/** Порядок здесь = порядок на странице. Заказчик без изделий виден только в разделе «С кем работал». */
+/** Изделия на странице идут вперемешку, см. use-order.ts. Заказчик без изделий виден только в разделе «С кем работал». */
 export const clients: Client[] = [
   {
     id: "copine",
@@ -113,6 +113,7 @@ export const pieces: Piece[] = [
     weight: 19.5,
     approx: true,
     note: { en: "Raised lettering, texture, weight without the chain", ru: "Название рельефом, фактура, вес без цепи" },
+    photos: ["/jewelry/photos/rave-pendant-1.webp"],
   },
   {
     id: "hand-mill",
@@ -147,13 +148,13 @@ export const pieces: Piece[] = [
   {
     id: "square-glass",
     client: "hkl",
-    name: { en: "Frosted stone ring", ru: "Кольцо с матовым камнем" },
+    name: { en: "Rock crystal ring", ru: "Кольцо с горным хрусталём" },
     pose: { rotation: [0.0, -0.66, -0.41], fit: 1 },
     hasStone: false,
     hasEnamel: false,
     size: [21.3, 18.3, 23.8],
-    weight: 13.1,
-    note: { en: "Milky frosted plate in four claws, made after a photo reference", ru: "Матовая молочная пластина в четырёх крапанах, по фото-референсу" },
+    weight: 12.7,
+    note: { en: "Rock crystal, bevelled on both sides, in four claws, made after a photo reference", ru: "Горный хрусталь с фаской с двух сторон в четырёх крапанах, по фото-референсу" },
   },
   {
     id: "pearl-bar",

@@ -3,14 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
-import { clients, enamels, finishes, modelsOf, pieceModels, pieces, stones } from "../data";
+import { enamels, finishes, modelsOf, pieceModels, pieces, stones } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
-import type { EnamelColor, FinishId, Lang, StoneId, Text } from "../types";
+import type { EnamelColor, FinishId, Lang, Piece, StoneId, Text } from "../types";
 import styles from "./jewelry.module.css";
-
-const groups = clients
-  .map((client) => ({ client, items: pieces.filter((p) => p.client === client.id) }))
-  .filter((g) => g.items.length > 0);
 
 const coating: { id: "off" | "on"; label: Text }[] = [
   { id: "off", label: copy.coatingOff },
@@ -26,7 +22,7 @@ function pieceFromHash(): string | undefined {
   return pieces.find((p) => p.id === hash || p.client === hash)?.id;
 }
 
-export function ViewerStage({ lang, models }: { lang: Lang; models: Record<string, string> }) {
+export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[]; models: Record<string, string> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const index = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
@@ -132,7 +128,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
     if (!list || !button || list.scrollWidth <= list.clientWidth) return;
     const shift = button.getBoundingClientRect().left - list.getBoundingClientRect().left;
     list.scrollTo({ left: list.scrollLeft + shift - (list.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
-  }, [activeId, lang]);
+  }, [activeId, lang, order]);
 
   const retry = (model: string) => {
     if (missed !== model) return;
@@ -243,16 +239,12 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
         </>
       )}
 
-      <div ref={index} className={styles.index}>
-        {groups.map(({ client, items }) => (
-          <div key={client.id} role="group" aria-label={client.name}>
-            <p>{client.name}</p>
-            {items.map((item) => (
-              <button key={item.id} type="button" aria-pressed={item.id === piece.id} onClick={() => select(item.id)}>
-                {say(item.name, lang)}
-              </button>
-            ))}
-          </div>
+      {/* До перемешивания список скрыт, чтобы строки не прыгали. */}
+      <div ref={index} className={styles.index} data-wait={order === pieces || undefined}>
+        {order.map((item) => (
+          <button key={item.id} type="button" aria-pressed={item.id === piece.id} onClick={() => select(item.id)}>
+            {say(item.name, lang)}
+          </button>
         ))}
       </div>
 
