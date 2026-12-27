@@ -21,7 +21,7 @@
 Мятая каффа (`cuff-pave`): `polish()` убирает изломы мельче `soft` мм, вмятины крупнее не трогает; скругление торцов — `bevel`.
 Набор из трёх кафф: `python build_glb.py cuff-trio`, наклон и зазор задаются в `trio()`. Рядом ляжет .json с местами камней, как у россыпи.
 
-Печатка Spider Eyes, четыре фактуры (`spider-eyes-cast`, `-hammer`, `-fur`, `-shell`): `JEWELRY_SRC` указывает на папку `signets-v10/out` генератора колец. Рядом с .glb ложится .json: место, направление и диаметр каждого камня.
+Печатка Spider Eyes, четыре фактуры (`spider-eyes-cast`, `-hammer`, `-fur`, `-shell`): `JEWELRY_SRC` указывает на папку `signets-v10/out` (для версии `cast` — `signets-v11/out`) генератора колец. Рядом с .glb ложится .json: место, направление и диаметр каждого камня.
 Все четыре .json собраны в `spider-eyes.json`. Версии изделия — поле `versions`, кнопки появляются сами. Цвета камней — `spiderTones` в `data.ts`, поле `gems` у изделия. Матовый металл включает поле `worn`.
 
 Кольца по фото (`square-glass`, `pearl-bar`): `JEWELRY_SRC` указывает на папку `photo-rings/out` генератора колец.

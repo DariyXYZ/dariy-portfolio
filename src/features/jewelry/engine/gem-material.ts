@@ -104,34 +104,32 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
           }
           return far;
         }
-        /* Мельчайшие пузырьки: в кварце они лежат тонкими изогнутыми вуалями, между ними камень чистый. */
-        float dust(vec3 ro, vec3 rd, float far, float pixel){
-          float sum = 0.0;
-          for (int i = 0; i < 30; i++) {
-            float s = (float(i) + 0.5) * 0.14; if (s > far) break;
-            vec3 cell = floor((ro + rd * s) / 0.3);
-            vec3 h = vec3(hash(cell + 3.1), hash(cell + 17.7), hash(cell + 41.3));
-            float veil = 1.0 - smoothstep(0.0, 0.07, abs(noise(cell * 0.085 + 6.0) - 0.5));
-            veil *= smoothstep(0.35, 0.65, noise(cell * 0.11 + 31.0));
-            if (hash(cell + 71.9) > mix(0.006, 0.95, veil)) continue;
-            vec3 to = (cell + 0.2 + 0.6 * h) * 0.3 - ro;
-            float at = dot(to, rd); if (at < 0.0 || at > far) continue;
-            float g = hash(cell + 97.3), size = mix(0.008, 0.026, g * g * g);
-            float wide = max(size, pixel * 0.6); // мельче пикселя: точка бледнеет, а не мерцает
-            sum += smoothstep(wide * 1.5, wide * 0.4, length(to - rd * at)) * size / wide * mix(0.4, 1.0, h.x);
-          }
-          return min(sum, 0.9);
+        float fbm(vec3 p){ return noise(p) * 0.5 + noise(p * 2.03 + 7.0) * 0.3 + noise(p * 4.1 + 3.0) * 0.2; }
+        /* Рыхлый участок на внутренней плоскости: мелкая крошка с размытым краем. */
+        float loose(vec3 ro, vec3 rd, float far, vec3 at, vec3 n, float size){
+          float q = dot(n, rd); q = abs(q) < 0.04 ? 0.04 : q;
+          float s = dot(uCore + at - ro, n) / q;
+          vec3 p = ro + rd * s - uCore;
+          float edge = length(p - at) / size + 1.1 * (fbm(p * 0.7 + at) - 0.5);
+          return smoothstep(1.0, 0.2, edge) * (0.25 + 0.75 * smoothstep(0.35, 0.7, fbm(p * 3.6))) * step(0.0, s) * step(s, far);
         }
-        /* Перистая трещинка: маленькая изогнутая плоскость с шелковистыми штрихами, ярче под скользящим углом. */
-        float feather(vec3 ro, vec3 rd, float far, vec3 at, vec3 n, float size){
-          float q = dot(n, rd); if (abs(q) < 0.02) return 0.0;
-          float s = dot(uCore + at - ro, n) / q; if (s < 0.0 || s > far) return 0.0;
-          vec3 p = ro + rd * s - uCore - at, u = normalize(cross(n, vec3(0.2, 0.3, 0.9))), v = cross(n, u);
-          vec2 m = vec2(dot(p, u), dot(p, v)) / size;
-          m.y += 0.12 * m.x * m.x; // изгиб
-          float edge = length(m * vec2(1.0, 2.1)) + 0.5 * (noise(vec3(m * 3.0, 1.0)) - 0.5);
-          float silk = noise(vec3(m.x * 5.0 + m.y * 3.0, m.y * 38.0, 2.0)) * 0.6 + noise(vec3(m.x * 14.0, m.y * 80.0, 7.0)) * 0.4;
-          return smoothstep(1.0, 0.25, edge) * smoothstep(0.35, 0.85, silk) * mix(0.85, 0.4, abs(q));
+        /* Волосяная трещина: почти прямой отрезок в толще, чуть ломаный, местами прерывается. */
+        float hair(vec3 ro, vec3 rd, vec3 a, vec3 b, float pixel){
+          vec3 o = ro - uCore - a, d = b - a;
+          float dd = dot(d, d), dr = dot(d, rd), k = clamp((dot(o, d) - dot(o, rd) * dr) / (dd - dr * dr), 0.0, 1.0);
+          vec3 w = o - d * k; w -= rd * dot(w, rd);
+          float t = k * sqrt(dd);
+          w += 0.16 * (vec3(noise(vec3(t * 1.3, a.xy)), noise(vec3(a.yx, t * 1.3)), 0.5) - 0.5) + 0.05 * (noise(vec3(t * 5.0, a.yz)) - 0.5);
+          float wide = 0.012 + pixel * 0.35, gap = smoothstep(0.25, 0.5, noise(vec3(t * 2.2, a.zx * 3.0)));
+          return (1.0 - smoothstep(wide * 0.4, wide * 1.6, length(w))) * gap * smoothstep(0.0, 0.1, k) * smoothstep(1.0, 0.75, k);
+        }
+        /* Тёмная иголка рутила: отрезок в толще, к концам сходит на нет. */
+        float needle(vec3 ro, vec3 rd, vec3 a, vec3 b, float pixel){
+          vec3 o = ro - uCore - a, d = b - a;
+          float dd = dot(d, d), dr = dot(d, rd), k = clamp((dot(o, d) - dot(o, rd) * dr) / (dd - dr * dr), 0.0, 1.0);
+          vec3 w = o - d * k; w -= rd * dot(w, rd);
+          float wide = 0.035 * sin(3.1416 * clamp(k, 0.02, 0.98)) + pixel * 0.4;
+          return 1.0 - smoothstep(wide * 0.5, wide * 1.4, length(w));
         }
       #endif
 
@@ -171,16 +169,29 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
         c.b = trace(vP, refract(rd, n, 1.0 / (uIor + uDispersion)), uIor + uDispersion, r0).b;
         float solid = 1.0;
         #ifdef CLEAR
-          /* Сквозь кристалл видно кольцо, прозрачность чуть неровная, как у природного кварца. */
-          solid = 0.3 + 0.24 * (noise(vP * 0.42 + 2.0) - 0.5);
-          c = c * 1.15 + 0.06;
           vec3 inner = refract(rd, n, 1.0 / uIor);
           float far = exitAt(vP, inner), pixel = length(fwidth(vP));
-          float mote = dust(vP, inner, far, pixel);
-          mote = max(mote, feather(vP, inner, far, vec3(-4.3, 3.6, 0.0), normalize(vec3(0.7, 0.25, 0.6)), 1.7));
-          mote = max(mote, feather(vP, inner, far, vec3(4.6, -2.2, -0.1), normalize(vec3(-0.3, 0.75, 0.55)), 1.3));
-          c = mix(c, vec3(1.15), mote);
-          solid = mix(mix(solid, 1.0, f), 1.0, mote);
+          /* Молочная толща: чем длиннее путь луча, тем плотнее, поэтому фаски светлее и прозрачнее середины. */
+          vec3 mid = vP + inner * far * 0.5;
+          float milk = 1.0 - exp(-far * mix(0.45, 1.05, smoothstep(0.3, 0.7, fbm(mid * 0.2 + 5.0))));
+          vec3 world = normalize(mat3(modelMatrix) * n);
+          float glow = 0.6 + 0.2 * clamp(world.y * 0.6 + world.z * 0.5, -0.4, 1.0) + 0.16 * (fbm(mid * 0.5 + 11.0) - 0.5);
+          vec3 body = vec3(0.97, 1.0, 0.985) * glow;
+          float line = hair(vP, inner, vec3(-4.6, 4.9, 0.4), vec3(-2.2, 1.4, -0.3), pixel);
+          line = max(line, hair(vP, inner, vec3(-3.4, 4.6, 0.2), vec3(-3.0, 2.2, 0.5), pixel) * 0.7);
+          line = max(line, hair(vP, inner, vec3(0.8, 5.4, -0.4), vec3(4.9, 2.6, 0.3), pixel) * 0.8);
+          line = max(line, hair(vP, inner, vec3(2.0, 0.9, 0.5), vec3(3.4, -3.8, -0.2), pixel));
+          line = max(line, hair(vP, inner, vec3(1.3, -0.6, -0.5), vec3(4.4, -1.7, 0.1), pixel) * 0.6);
+          line = max(line, hair(vP, inner, vec3(-5.4, -3.2, 0.3), vec3(-1.2, -5.3, 0.1), pixel) * 0.7);
+          float crumb = loose(vP, inner, far, vec3(2.6, -0.4, -0.1), normalize(vec3(-0.35, 0.3, 0.85)), 2.6);
+          crumb = max(crumb, loose(vP, inner, far, vec3(-3.4, 2.9, 0.2), normalize(vec3(0.5, 0.2, 0.8)), 1.9) * 0.8);
+          crumb = max(crumb, loose(vP, inner, far, vec3(-0.6, -5.2, 0.0), normalize(vec3(0.1, 0.6, 0.75)), 2.4) * 0.9);
+          vec2 flaw = vec2(line, crumb);
+          c = mix(c * 1.1, body, milk * 0.88);
+          c = mix(c, vec3(1.0), clamp(flaw.x * 0.75 + flaw.y * 0.4, 0.0, 0.85));
+          float dark = needle(vP, inner, vec3(-3.4, -1.9, 0.3), vec3(-0.4, -2.9, -0.4), pixel);
+          c = mix(c, vec3(0.12, 0.12, 0.115), dark * 0.65);
+          solid = max(mix(0.34 + 0.62 * milk, 1.0, f), max(dark * 0.8, clamp(flaw.x * 0.8 + flaw.y * 0.5, 0.0, 0.9)));
         #endif
         gl_FragColor = vec4(mix(c, env(reflect(rd, n)), f), solid);
         #include <tonemapping_fragment>

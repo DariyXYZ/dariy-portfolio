@@ -141,7 +141,7 @@ export const pieces: Piece[] = [
     ],
     worn: true,
     hasEnamel: false,
-    size: [24.4, 22.7, 13.2],
+    size: [24.0, 22.5, 12.8],
     weight: 13.7,
     note: { en: "Nine stones like spider eyes, set flush with textured metal", ru: "Девять камней, как глаза паука, вровень с фактурным металлом" },
   },
