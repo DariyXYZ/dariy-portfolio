@@ -136,52 +136,34 @@ export function createWorn(id: FinishId): THREE.Material {
 }
 
 /**
- * Матовый лист: тонкая штриховка наждаком в пять направлений, блик от неё широкий и мягкий.
- * Штрихи рисуются наклоном нормали, на мелком виде гаснут и остаётся ровный сатин. Воск и зебра не меняются.
+ * Матовый лист в царапинах. Поверхность остаётся ровной: картинка меняет только блеск и немного тон.
+ * В картинке средний серый это чистый металл, светлое и тёмное штрихи. Воск и зебра не меняются.
  */
-export function createSatin(id: FinishId): THREE.Material {
+export function createSatin(id: FinishId, scratches: THREE.Texture): THREE.Material {
   const material = createFinish(id);
   if (!(material instanceof THREE.MeshPhysicalMaterial) || material.metalness !== 1) return material;
   const compile = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer);
+    shader.uniforms.uScratches = { value: scratches };
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", "varying vec3 vSpot;\nvarying vec3 vFace;\nvoid main() {\n  vSpot = position;\n  vFace = normal;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", `varying vec3 vSpot;
+      .replace("void main() {", `uniform sampler2D uScratches;
+        varying vec3 vSpot;
         varying vec3 vFace;
-        ${NOISE}
-        /* Высота штрихов в мм в плоскости грани. Штрих длинный, чуть изогнутый, шириной около 0,1 мм. */
-        float strokes(vec2 p, float pixel){
-          float keep = 1.0 - smoothstep(0.35, 1.1, 8.0 * pixel), sum = 0.0;
-          for (int i = 0; i < 5; i++) {
-            float turn = 0.35 + float(i) * 0.67, c = cos(turn), s = sin(turn);
-            vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x);
-            q.y += 0.012 * q.x * q.x;
-            float line = grainNoise(vec3(q.x * 0.22, q.y * 8.0, float(i) * 7.0 + 3.0));
-            float patchy = smoothstep(0.3, 0.7, grainNoise(vec3(p * 0.16, float(i) * 5.0 + 1.0)));
-            sum += (line + 0.6 * smoothstep(0.72, 0.95, line)) * patchy;
-          }
-          return sum * keep * 0.006;
-        }
         void main() {
-          vec3 side = abs(vFace);
-          float across = side.z > max(side.x, side.y) ? 0.0 : side.x > side.y ? 1.0 : 2.0;
-          vec2 sheet = across < 0.5 ? vSpot.xy : across < 1.5 ? vSpot.yz : vSpot.xz;`)
+          /* Картинка 26 мм ложится с трёх сторон, на изгибе ленты стороны плавно сменяются. */
+          vec3 side = pow(abs(normalize(vFace)), vec3(6.0));
+          side /= side.x + side.y + side.z;
+          vec3 mark = side.z * texture2D(uScratches, vSpot.xy / 26.0).rgb
+            + side.x * texture2D(uScratches, vSpot.zy / 26.0 + 0.37).rgb
+            + side.y * texture2D(uScratches, vSpot.xz / 26.0 + 0.71).rgb;
+          float scratch = pow(mark.g, 1.0 / 2.2) - 0.5;`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        diffuseColor.rgb *= 0.86 + 1.45 * scratch;`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-        roughnessFactor = 0.3;`)
-      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-        {
-          vec2 dx = dFdx(sheet), dy = dFdy(sheet);
-          float pixel = max(length(dx), length(dy));
-          float h = strokes(sheet, pixel);
-          vec2 slope = vec2(strokes(sheet + dx, pixel) - h, strokes(sheet + dy, pixel) - h);
-          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-          float unit = length(sx) / max(length(dFdx(vSpot)), 1e-6);
-          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-          float det = dot(sx, r1);
-          normal = normalize(abs(det) * normal - sign(det) * unit * (slope.x * r1 + slope.y * r2));
-        }`);
+        roughnessFactor = clamp(0.32 - 0.12 * scratch, 0.2, 0.5);`);
   };
   material.customProgramCacheKey = () => `satin-${id}`;
   return material;

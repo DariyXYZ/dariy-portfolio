@@ -14,12 +14,7 @@ const FOV = 22;
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
-/** Цветные огранённые вставки по имени части в модели: какой цвет остаётся от белого света. У зелёного турмалина два конца разные. */
-const TINTS: Record<string, { ior: number; tone: number[]; end?: number[] }> = {
-  red: { ior: 1.76, tone: [0.85, 0.06, 0.16] },
-  rose: { ior: 1.63, tone: [0.84, 0.2, 0.15] },
-  green: { ior: 1.63, tone: [0.03, 0.4, 0.42], end: [0.04, 0.4, 0.17] },
-};
+const RUBY = { ior: 1.76, tone: [0.85, 0.06, 0.16] };
 
 const STORE = "jewelry-models";
 
@@ -112,27 +107,10 @@ const ENTRY = { from: -1.1, time: 0.9, zoom: 0.12, ease: (t: number) => Math.pow
 /** Свет открывается за light секунд, а поворот всё это время тормозит и сходит на нет позже, без заметной остановки. */
 const DAWN = { from: 0.95, time: 14, light: 5, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
 
-/** Длинная ось кристалла, лежащего в плоскости XY, делённая на его длину: вдоль камня получается от -0,5 до 0,5. Направлена вправо. */
-function longAxis(geometry: THREE.BufferGeometry): THREE.Vector3 {
-  const points = geometry.getAttribute("position");
-  const center = geometry.boundingBox!.getCenter(new THREE.Vector3());
-  let xx = 0, xy = 0, yy = 0;
-  for (let i = 0; i < points.count; i++) {
-    const x = points.getX(i) - center.x, y = points.getY(i) - center.y;
-    xx += x * x;
-    xy += x * y;
-    yy += y * y;
-  }
-  const turn = Math.atan2(2 * xy, xx - yy) / 2;
-  const axis = new THREE.Vector3(Math.cos(turn), Math.sin(turn), 0);
-  const along = Array.from({ length: points.count }, (_, i) => points.getX(i) * axis.x + points.getY(i) * axis.y);
-  return axis.divideScalar(Math.max(...along) - Math.min(...along));
-}
-
 function hasMaterial(root: THREE.Object3D, name: string): boolean {
   let found = false;
   root.traverse((node) => {
-    if (node instanceof THREE.Mesh && (node.material as THREE.Material).name === name) found = true;
+    if (node instanceof THREE.Mesh && (node.material as THREE.Material).name.startsWith(name)) found = true;
   });
   return found;
 }
@@ -143,6 +121,7 @@ export class JewelryViewer {
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   private studio: Studio;
   private photos = new Map<string, Promise<THREE.Texture>>();
+  private scratches: THREE.Texture | null = null;
   private readonly lens = new Lens(innerWidth < 700 ? 20 : 40);
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Promise<Loaded>>();
@@ -408,7 +387,8 @@ export class JewelryViewer {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then(async (gltf) => {
-      const rock = hasMaterial(gltf.scene, "glass") ? await this.photo("quartz") : null;
+      const rock = hasMaterial(gltf.scene, "glass") || hasMaterial(gltf.scene, "facet-quartz") ? await this.photo("quartz") : null;
+      if (worn === "satin") this.scratches = await this.photo("scratches");
       const ore = hasMaterial(gltf.scene, "rock") ? await this.photo("pink-stone") : null;
       this.files.delete(url);
       gltf.scene.updateMatrixWorld(true);
@@ -431,21 +411,20 @@ export class JewelryViewer {
         }
         if (kind.startsWith("facet")) {
           /* Багет или овал: материал у каждого свой, потому что плоскости граней свои. */
-          const cut = new THREE.Mesh(geometry, createGemMaterial(extractPlanes(geometry), this.studio.cube));
-          const tint = TINTS[kind.split("-")[1]];
-          cut.material.uniforms.uIor.value = tint?.ior ?? STONE.ior;
-          cut.material.uniforms.uDispersion.value = tint ? 0.008 : STONE.dispersion;
-          const size = geometry.boundingBox!.getSize(new THREE.Vector3());
-          const across = Math.min(size.x, size.y, tint?.ior === 1.63 ? size.z : Infinity);
-          const absorb = (tone: number[]) => tone.map((part) => -Math.log(part) / (1.6 * across));
-          cut.material.uniforms.uAbsorb.value.set(...(tint ? absorb(tint.tone) : STONE.absorb));
-          if (tint?.ior === 1.63) cut.material.defines.OPEN = 1;
-          if (tint?.end) {
-            const axis = longAxis(geometry);
-            cut.material.defines.TWO_TONE = 1;
-            cut.material.uniforms.uAbsorbEnd.value.set(...absorb(tint.end));
-            cut.material.uniforms.uGrow.value.set(...axis.toArray(), axis.dot(geometry.boundingBox!.getCenter(new THREE.Vector3())));
+          if (kind.startsWith("facet-quartz") && rock) {
+            const crystal = new THREE.Mesh(geometry, createCrystal(geometry, this.studio.cube, rock, true));
+            crystal.userData.ownColor = true;
+            gems.push(crystal);
+            group.add(crystal);
+            return;
           }
+          const cut = new THREE.Mesh(geometry, createGemMaterial(extractPlanes(geometry), this.studio.cube));
+          const ruby = kind.startsWith("facet-red");
+          cut.material.uniforms.uIor.value = ruby ? RUBY.ior : STONE.ior;
+          cut.material.uniforms.uDispersion.value = ruby ? 0.008 : STONE.dispersion;
+          const size = geometry.boundingBox!.getSize(new THREE.Vector3());
+          const depth = 1.6 * Math.min(size.x, size.y);
+          cut.material.uniforms.uAbsorb.value.set(...(ruby ? RUBY.tone.map((part) => -Math.log(part) / depth) : STONE.absorb));
           cut.userData.ownColor = true;
           gems.push(cut);
           group.add(cut);
@@ -490,7 +469,10 @@ export class JewelryViewer {
   private material(id: FinishId, worn: Wear = false): THREE.Material {
     const key = `${id}-${worn}`;
     let material = this.finishes.get(key);
-    if (!material) this.finishes.set(key, (material = underLamp((worn === "satin" ? createSatin : worn ? createWorn : createFinish)(id))));
+    if (!material) {
+      const bare = worn === "satin" && this.scratches ? createSatin(id, this.scratches) : worn ? createWorn(id) : createFinish(id);
+      this.finishes.set(key, (material = underLamp(bare)));
+    }
     return material;
   }
 

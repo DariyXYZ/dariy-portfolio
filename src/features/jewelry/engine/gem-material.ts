@@ -34,10 +34,11 @@ export function extractPlanes(geometry: THREE.BufferGeometry): THREE.Vector4[] {
   return planes.slice(0, MAX_PLANES);
 }
 
-/** Горный хрусталь: прозрачный кварц почти без игры цвета, внутри фотография породы. */
-export function createCrystal(geometry: THREE.BufferGeometry, cube: THREE.CubeTexture, rock: THREE.Texture): THREE.ShaderMaterial {
+/** Горный хрусталь: прозрачный кварц почти без игры цвета, внутри фотография породы. raw — природный кристалл: грани матовые, металл под ним просвечивает. */
+export function createCrystal(geometry: THREE.BufferGeometry, cube: THREE.CubeTexture, rock: THREE.Texture, raw = false): THREE.ShaderMaterial {
   const material = createGemMaterial(extractPlanes(geometry), cube);
   material.defines.CLEAR = 1;
+  if (raw) material.defines.RAW = 1;
   material.uniforms.uCore = { value: geometry.boundingBox!.getCenter(new THREE.Vector3()) };
   material.uniforms.uRock = { value: rock };
   material.transparent = true;
@@ -57,8 +58,6 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       uIor: { value: 2.2 },
       uDispersion: { value: 0.045 },
       uAbsorb: { value: new THREE.Vector3() },
-      uAbsorbEnd: { value: new THREE.Vector3() },
-      uGrow: { value: new THREE.Vector4() },
       uEye: { value: new THREE.Vector3() },
       ...lampUniforms,
     },
@@ -79,13 +78,6 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
     fragmentShader: `
       uniform vec4 uPlanes[PLANES]; uniform samplerCube uEnv; uniform float uIor; uniform float uDispersion;
       uniform vec3 uAbsorb; uniform mat4 modelMatrix;
-      #ifdef TWO_TONE
-        /* Кристалл рос слоями: вдоль оси uGrow один цвет переходит в другой. */
-        uniform vec3 uAbsorbEnd; uniform vec4 uGrow;
-        #define ABSORB(p) mix(uAbsorb, uAbsorbEnd, smoothstep(-0.12, 0.12, dot(p, uGrow.xyz) - uGrow.w))
-      #else
-        #define ABSORB(p) uAbsorb
-      #endif
       varying vec3 vP; varying vec3 vN; varying vec3 vEye; varying mat3 vTurn;
       ${lampShader}
       uniform float uStones;
@@ -100,12 +92,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       #else
         #define FLOOR 0.22
       #endif
-      #ifdef OPEN
-        /* Кристалл в лапках лежит на матовой пластине: вниз он видит её ровный свет. */
-        vec3 outside(vec3 d){ return mix(vec3(0.26 * uStudio) + 0.3 * env(d), env(d), smoothstep(-0.35, 0.25, d.z)); }
-      #else
-        vec3 outside(vec3 d){ return env(d) * mix(FLOOR, 1.0, smoothstep(-0.35, 0.25, d.z)); }
-      #endif
+      vec3 outside(vec3 d){ return env(d) * mix(FLOOR, 1.0, smoothstep(-0.35, 0.25, d.z)); }
 
       #ifdef CLEAR
         uniform vec3 uCore; uniform sampler2D uRock;
@@ -121,6 +108,9 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
         vec3 rock(vec3 p, float turn, float scale, vec2 shift, float blur){
           p -= uCore;
           vec2 q = p.xy + p.z * vec2(0.5, 0.35);
+          #ifdef RAW
+            q += uCore.xy * 1.7; /* у каждого камня своё место на фотографии */
+          #endif
           return texture2D(uRock, mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q * scale + shift, blur).rgb;
         }
       #endif
@@ -139,7 +129,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
             }
           }
           t = max(t, 0.0);
-          k *= exp(-ABSORB(ro + rd * t * 0.5) * t); ro += rd * t;
+          ro += rd * t; k *= exp(-uAbsorb * t);
           vec3 o = refract(rd, -n, ior);
           if (dot(o, o) > 0.0) {
             float f = fresnel(dot(o, n), r0);
@@ -179,6 +169,21 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
           c = min(c, vec3(1.6)); c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.25);
           c = mix(c, body, milk * 0.92);
           solid = mix(0.34 + 0.64 * milk, 1.0, f);
+          #ifdef RAW
+            /* Свет рассеивается в толще: у каждой грани свой ровный тон, рёбра светлее, середина прозрачнее. */
+            float rib = 1e9;
+            for (int i = 0; i < PLANES; i++) {
+              float turn = dot(uPlanes[i].xyz, n);
+              if (turn < 0.995) rib = min(rib, (uPlanes[i].w - dot(uPlanes[i].xyz, vP)) / sqrt(1.0 - turn * turn));
+            }
+            rib = max(rib, 0.0);
+            float veil = smoothstep(0.2, 0.75, l), side = dot(world, normalize(vec3(-0.45, 0.75, 0.5)));
+            float tone = (0.5 + 0.34 * side) * mix(0.82, 1.14, veil) + 0.3 * exp(-rib * 9.0) + 0.1 * exp(-rib * 1.6);
+            float haze = 1.0 - exp(-far * mix(0.3, 0.75, veil));
+            c = mix(c * 0.8, vec3(0.93, 0.99, 1.03) * tone * (uStudio + 0.03 * uLampPower * uStones), 0.35 + 0.6 * haze);
+            solid = clamp(0.3 + 0.55 * haze + 0.3 * exp(-rib * 5.0), 0.0, 0.97);
+            f *= 0.45;
+          #endif
         #endif
         gl_FragColor = vec4(mix(c, env(reflect(rd, n)), f), solid);
         #include <tonemapping_fragment>
