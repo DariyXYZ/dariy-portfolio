@@ -121,9 +121,9 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
     void viewer.current?.preload(all, grow).finally(() => grow(1));
   }, [warm, models, epoch]);
 
-  /* Слишком медленная сеть: через 25 секунд показываем то, что есть. */
+  /* Слишком медленная сеть: через 7 секунд открываем то, что есть, остальное догружается в фоне. */
   useEffect(() => {
-    const timer = setTimeout(() => setProgress(1), 25_000);
+    const timer = setTimeout(() => setProgress(1), 7_000);
     return () => clearTimeout(timer);
   }, []);
   const opened = progress === 1 || engine === "failed" || missed !== null;
