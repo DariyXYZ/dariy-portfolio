@@ -1,20 +1,25 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { EnamelId, FinishId, PiecePose, SetStone } from "../types";
+import type { EnamelId, FinishId, PiecePose, SetStone, Wear } from "../types";
 import { lensAt, setDawn, underLamp } from "./dawn";
-import { createEnamel, createFinish, createOpal, createPearl, createRock, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
+import { createEnamel, createFinish, createOpal, createPearl, createRock, createSatin, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: Wear; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
 
 const FOV = 22;
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
-const RUBY = [0.85, 0.06, 0.16];
+/** Цветные огранённые вставки по имени части в модели: какой цвет остаётся от белого света. У зелёного турмалина два конца разные. */
+const TINTS: Record<string, { ior: number; tone: number[]; end?: number[] }> = {
+  red: { ior: 1.76, tone: [0.85, 0.06, 0.16] },
+  rose: { ior: 1.63, tone: [0.84, 0.2, 0.15] },
+  green: { ior: 1.63, tone: [0.03, 0.4, 0.42], end: [0.04, 0.4, 0.17] },
+};
 
 const STORE = "jewelry-models";
 
@@ -107,6 +112,23 @@ const ENTRY = { from: -1.1, time: 0.9, zoom: 0.12, ease: (t: number) => Math.pow
 /** Свет открывается за light секунд, а поворот всё это время тормозит и сходит на нет позже, без заметной остановки. */
 const DAWN = { from: 0.95, time: 14, light: 5, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
 
+/** Длинная ось кристалла, лежащего в плоскости XY, делённая на его длину: вдоль камня получается от -0,5 до 0,5. Направлена вправо. */
+function longAxis(geometry: THREE.BufferGeometry): THREE.Vector3 {
+  const points = geometry.getAttribute("position");
+  const center = geometry.boundingBox!.getCenter(new THREE.Vector3());
+  let xx = 0, xy = 0, yy = 0;
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i) - center.x, y = points.getY(i) - center.y;
+    xx += x * x;
+    xy += x * y;
+    yy += y * y;
+  }
+  const turn = Math.atan2(2 * xy, xx - yy) / 2;
+  const axis = new THREE.Vector3(Math.cos(turn), Math.sin(turn), 0);
+  const along = Array.from({ length: points.count }, (_, i) => points.getX(i) * axis.x + points.getY(i) * axis.y);
+  return axis.divideScalar(Math.max(...along) - Math.min(...along));
+}
+
 function hasMaterial(root: THREE.Object3D, name: string): boolean {
   let found = false;
   root.traverse((node) => {
@@ -193,7 +215,7 @@ export class JewelryViewer {
     this.resize();
   }
 
-  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean, keepView = false): Promise<void> {
+  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: Wear, keepView = false): Promise<void> {
     const request = ++this.request;
     this.wanted = this.load(url, seats, stones, worn);
     const next = await this.wanted;
@@ -241,7 +263,7 @@ export class JewelryViewer {
   }
 
   /** Под полосой загрузки скачиваем и разбираем все изделия: дальше они открываются сразу. onProgress получает долю от 0 до 1. */
-  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean }[], onProgress: (part: number) => void): Promise<void> {
+  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: Wear }[], onProgress: (part: number) => void): Promise<void> {
     let fetched = 0, parsed = 0;
     const tell = () => !this.disposed && onProgress((fetched * 0.8 + parsed * 0.2) / models.length);
     /* Качаем по четыре файла сразу, разбираем по очереди: разбор занимает главный поток. */
@@ -382,7 +404,7 @@ export class JewelryViewer {
     return photo;
   }
 
-  private load(url: string, seats?: number[][], stones?: SetStone[], worn = false): Promise<Loaded> {
+  private load(url: string, seats?: number[][], stones?: SetStone[], worn: Wear = false): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then(async (gltf) => {
@@ -410,11 +432,20 @@ export class JewelryViewer {
         if (kind.startsWith("facet")) {
           /* Багет или овал: материал у каждого свой, потому что плоскости граней свои. */
           const cut = new THREE.Mesh(geometry, createGemMaterial(extractPlanes(geometry), this.studio.cube));
-          const tint = kind.startsWith("facet-red") ? RUBY : null;
-          cut.material.uniforms.uIor.value = tint ? 1.76 : STONE.ior;
+          const tint = TINTS[kind.split("-")[1]];
+          cut.material.uniforms.uIor.value = tint?.ior ?? STONE.ior;
           cut.material.uniforms.uDispersion.value = tint ? 0.008 : STONE.dispersion;
-          const across = Math.min(...geometry.boundingBox!.getSize(new THREE.Vector3()).toArray().slice(0, 2));
-          cut.material.uniforms.uAbsorb.value.set(...(tint?.map((part) => -Math.log(part) / (1.6 * across)) ?? STONE.absorb));
+          const size = geometry.boundingBox!.getSize(new THREE.Vector3());
+          const across = Math.min(size.x, size.y, tint?.ior === 1.63 ? size.z : Infinity);
+          const absorb = (tone: number[]) => tone.map((part) => -Math.log(part) / (1.6 * across));
+          cut.material.uniforms.uAbsorb.value.set(...(tint ? absorb(tint.tone) : STONE.absorb));
+          if (tint?.ior === 1.63) cut.material.defines.OPEN = 1;
+          if (tint?.end) {
+            const axis = longAxis(geometry);
+            cut.material.defines.TWO_TONE = 1;
+            cut.material.uniforms.uAbsorbEnd.value.set(...absorb(tint.end));
+            cut.material.uniforms.uGrow.value.set(...axis.toArray(), axis.dot(geometry.boundingBox!.getCenter(new THREE.Vector3())));
+          }
           cut.userData.ownColor = true;
           gems.push(cut);
           group.add(cut);
@@ -456,10 +487,10 @@ export class JewelryViewer {
     return promise;
   }
 
-  private material(id: FinishId, worn = false): THREE.Material {
-    const key = worn ? `${id}-worn` : id;
+  private material(id: FinishId, worn: Wear = false): THREE.Material {
+    const key = `${id}-${worn}`;
     let material = this.finishes.get(key);
-    if (!material) this.finishes.set(key, (material = underLamp((worn ? createWorn : createFinish)(id))));
+    if (!material) this.finishes.set(key, (material = underLamp((worn === "satin" ? createSatin : worn ? createWorn : createFinish)(id))));
     return material;
   }
 

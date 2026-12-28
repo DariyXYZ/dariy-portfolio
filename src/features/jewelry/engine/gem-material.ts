@@ -57,6 +57,8 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       uIor: { value: 2.2 },
       uDispersion: { value: 0.045 },
       uAbsorb: { value: new THREE.Vector3() },
+      uAbsorbEnd: { value: new THREE.Vector3() },
+      uGrow: { value: new THREE.Vector4() },
       uEye: { value: new THREE.Vector3() },
       ...lampUniforms,
     },
@@ -77,6 +79,13 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
     fragmentShader: `
       uniform vec4 uPlanes[PLANES]; uniform samplerCube uEnv; uniform float uIor; uniform float uDispersion;
       uniform vec3 uAbsorb; uniform mat4 modelMatrix;
+      #ifdef TWO_TONE
+        /* Кристалл рос слоями: вдоль оси uGrow один цвет переходит в другой. */
+        uniform vec3 uAbsorbEnd; uniform vec4 uGrow;
+        #define ABSORB(p) mix(uAbsorb, uAbsorbEnd, smoothstep(-0.12, 0.12, dot(p, uGrow.xyz) - uGrow.w))
+      #else
+        #define ABSORB(p) uAbsorb
+      #endif
       varying vec3 vP; varying vec3 vN; varying vec3 vEye; varying mat3 vTurn;
       ${lampShader}
       uniform float uStones;
@@ -91,7 +100,12 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
       #else
         #define FLOOR 0.22
       #endif
-      vec3 outside(vec3 d){ return env(d) * mix(FLOOR, 1.0, smoothstep(-0.35, 0.25, d.z)); }
+      #ifdef OPEN
+        /* Кристалл в лапках лежит на матовой пластине: вниз он видит её ровный свет. */
+        vec3 outside(vec3 d){ return mix(vec3(0.26 * uStudio) + 0.3 * env(d), env(d), smoothstep(-0.35, 0.25, d.z)); }
+      #else
+        vec3 outside(vec3 d){ return env(d) * mix(FLOOR, 1.0, smoothstep(-0.35, 0.25, d.z)); }
+      #endif
 
       #ifdef CLEAR
         uniform vec3 uCore; uniform sampler2D uRock;
@@ -125,7 +139,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
             }
           }
           t = max(t, 0.0);
-          ro += rd * t; k *= exp(-uAbsorb * t);
+          k *= exp(-ABSORB(ro + rd * t * 0.5) * t); ro += rd * t;
           vec3 o = refract(rd, -n, ior);
           if (dot(o, o) > 0.0) {
             float f = fresnel(dot(o, n), r0);

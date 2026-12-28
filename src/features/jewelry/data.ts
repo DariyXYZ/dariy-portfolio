@@ -1,5 +1,6 @@
 import beamRing from "./beam-ring.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
+import flatTrio from "./flat-trio.json";
 import openworkPendant from "./openwork-pendant.json";
 import opalNecklace from "./opal-necklace.json";
 import pinkNecklace from "./pink-necklace.json";
@@ -10,6 +11,9 @@ import type { Client, EnamelColor, FinishId, Piece, SetStone, Text } from "./typ
 
 /** Все девять камней Spider Eyes одного бледно-голубого цвета. */
 const spiderTone: [number, number, number] = [0.6, 0.82, 0.94];
+
+/** Два тёмных камня вровень с металлом и красный на ребре, в порядке модели. */
+const smoky: [number, number, number] = [0.3, 0.34, 0.32];
 
 const garnet: [number, number, number] = [0.6, 0.06, 0.08];
 
@@ -42,7 +46,7 @@ export const clients: Client[] = [
 ];
 
 /** Размеры и вес сняты с моделей: вес = объём × 10,36 г/см³ (серебро 925), без камня. Файл модели: public/jewelry/models/<id>.glb. */
-/** Порядок здесь и есть порядок на странице: первое открывается при входе, сначала сложные и необычные, простые в конце. */
+/** Порядок здесь и есть порядок на странице: первое открывается при входе, сначала сложные и необычные, между ними для передышки минималистичные, простые в конце. */
 export const pieces: Piece[] = [
   {
     id: "openwork-pendant",
@@ -69,6 +73,17 @@ export const pieces: Piece[] = [
     note: { en: "Eroded cast silver, seven opals, a ruby, a garnet, a diamond and a grey cabochon in collets, made after a photo reference", ru: "Литое серебро с рваным краем, в кастах семь опалов, рубин, гранат, бриллиант и серый кабошон, по фото-референсу" },
   },
   {
+    id: "trapeze-ring",
+    client: "hkl",
+    name: { en: "Trapeze ring", ru: "Кольцо-трапеция" },
+    pose: { rotation: [0.3, -0.42, 0.06], fit: 1.1 },
+    worn: "satin",
+    hasEnamel: false,
+    size: [26.0, 21.6, 22.5],
+    weight: 14.6,
+    note: { en: "One bent strip: a flat trapeze in front, a band behind, a tourmaline crystal 21 mm long that turns from teal to green, four square claws, made after a photo reference", ru: "Одна согнутая полоса: спереди плоская трапеция, сзади лента, кристалл турмалина 21 мм с переходом из бирюзового в зелёный, четыре квадратных крапана, по фото-референсу" },
+  },
+  {
     id: "beam-ring",
     client: "hkl",
     name: { en: "Beam ring", ru: "Кольцо с балкой" },
@@ -92,6 +107,18 @@ export const pieces: Piece[] = [
     note: { en: "Hinged collar, 79 layered trays, blades and rods, two fields of rough pink stone, eight diamonds, made after a photo reference", ru: "Шарнирный обод, 79 лотков, пластин и прутков в несколько слоёв, два поля грубого розового камня, восемь бриллиантов, по фото-референсу" },
   },
   {
+    id: "flat-trio",
+    client: "hkl",
+    name: { en: "Three flat rings", ru: "Три плоских кольца" },
+    pose: { rotation: [0.22, -0.4, 0], fit: 1.1 },
+    gems: flatTrio.map((seat, i) => ({ seat, tone: i === 2 ? garnet : smoky })),
+    worn: "satin",
+    hasEnamel: false,
+    size: [104.4, 58.6, 24.1],
+    weight: 135.5,
+    note: { en: "A drop, a ring for two fingers and a horn, cut from 5.6 mm plate, inner diameter 17 mm, three stones, weight of all three, made after a photo reference", ru: "Капля, кольцо на два пальца и рог, вырезаны из пластины 5,6 мм, внутренний диаметр 17 мм, три камня, вес общий, по фото-референсу" },
+  },
+  {
     id: "gothic-ring",
     client: "hkl",
     name: { en: "Gothic ring", ru: "Готическое кольцо" },
@@ -101,6 +128,17 @@ export const pieces: Piece[] = [
     size: [22.2, 22.4, 21.2],
     weight: 7.1,
     note: { en: "Broken frames, blackletter h k l, a shield and a lily in layers, grained crust on the joints", ru: "Обломки рам, готические h k l, щит и лилия слоями, на стыках зернистая корка" },
+  },
+  {
+    id: "pearl-nest",
+    client: "hkl",
+    name: { en: "Pearl nest ring", ru: "Кольцо-гнездо" },
+    pose: { rotation: [0.1, -0.35, 0], fit: 1.05 },
+    worn: true,
+    hasEnamel: false,
+    size: [24.9, 26.9, 9.0],
+    weight: 10.1,
+    note: { en: "Melted crumpled silver with a nest on top, two round pearls 4 and 2.8 mm, made after a photo reference", ru: "Оплавленное мятое серебро, сверху гнездо с двумя круглыми жемчужинами 4 и 2,8 мм, по фото-референсу" },
   },
   {
     id: "skyline-ring",
@@ -115,6 +153,17 @@ export const pieces: Piece[] = [
     note: { en: "25 diamonds in claws on stepped prisms, the largest 4.2 mm, openwork band, inner diameter about 16 mm, made after a photo reference", ru: "25 бриллиантов в крапанах на призмах разной высоты, самый крупный 4,2 мм, ажурная шинка, внутренний диаметр около 16 мм, по фото-референсу" },
   },
   {
+    id: "kite-ring",
+    client: "hkl",
+    name: { en: "Kite ring", ru: "Кольцо-парус" },
+    pose: { rotation: [0.3, -0.4, 0.04], fit: 1.1 },
+    worn: "satin",
+    hasEnamel: false,
+    size: [30.0, 18.4, 22.9],
+    weight: 13,
+    note: { en: "An uneven flat plate that folds into a band, a rose tourmaline crystal 12 mm long in four square claws, made after a photo reference", ru: "Неровная плоская пластина переходит в ленту, кристалл розового турмалина 12 мм в четырёх квадратных крапанах, по фото-референсу" },
+  },
+  {
     id: "face-piece",
     client: "hkl",
     name: { en: "Face piece", ru: "Украшение на лицо" },
@@ -124,6 +173,17 @@ export const pieces: Piece[] = [
     size: [145.6, 137.8, 61.8],
     weight: 83.3,
     note: { en: "Worn like glasses, without lenses: smooth pointed branches with a fine cast texture, two hinged temples, soft nose pads", ru: "Носится как очки, но без линз: гладкие острые ветви с мелкой литой фактурой, две дужки на шарнирах, мягкие носоупоры" },
+  },
+  {
+    id: "slab-earrings",
+    client: "hkl",
+    name: { en: "Slab earrings", ru: "Серьги-пластины" },
+    pose: { rotation: [0.1, -0.42, 0], fit: 1.05 },
+    worn: "satin",
+    hasEnamel: false,
+    size: [73.3, 51.4, 14.5],
+    weight: 21.7,
+    note: { en: "A pair of flat plates split by a slanted line, tourmaline crystals across the lower edge, posts at the back, made after a photo reference", ru: "Пара плоских пластин с косым разрезом, кристаллы турмалина у нижнего края, сзади штифты, по фото-референсу" },
   },
   {
     id: "spider-eyes",

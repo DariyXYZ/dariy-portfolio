@@ -338,6 +338,23 @@ def ao(V, N, scene, size, rays=96, near=None):
     return (1 - hit / w, pit / w) if near else 1 - hit / w
 
 
+def rest(V, N, F, light, pit, scene, stones, size, step=0.45):
+    """Мягкая тень под камнем на лицевой стороне листа: её мельчим, иначе тень тянется полосами по большим треугольникам."""
+    T = V[F]; top = np.median(T[(N[F][:, :, 2] > 0.9999).all(1)][:, :, 2].max(1))
+    face = (N[F][:, :, 2] > 0.9999).all(1) & (np.abs(T[:, :, 2] - top) < 0.03).all(1)
+    tone = light[F[face]].mean()
+    v, f = trimesh.remesh.subdivide_to_size(V, F[face], max_edge=step, max_iter=20)
+    v, at = np.unique(v.round(5), axis=0, return_inverse=True); f = at.ravel()[f]
+    n = np.tile([0.0, 0.0, 1.0], (len(v), 1))
+    both = trimesh.util.concatenate([scene, *(trimesh.Trimesh(a, c, process=False) for a, _, c in stones)])
+    sky = ao(v, n, both, size, rays=700)
+    shade = np.minimum(sky - np.percentile(sky, 95), 0)
+    print("тень под камнем", len(v), "точек, глубина", shade.min().round(2))
+    keep = F[~face]; used, back = np.unique(keep, return_inverse=True)
+    return (np.vstack([V[used], v]), np.vstack([N[used], n]), np.vstack([back.reshape(-1, 3), f + len(used)]),
+            np.r_[light[used], tone + 0.75 * shade], np.r_[pit[used], np.zeros(len(v))])
+
+
 def chain(lug=(12.5, 17.06), wire=0.4, bend=0.95, half=1.3):
     """Якорная цепь через два ушка подвески, лежит петлёй вокруг шеи. В исходном файле цепи нет, эта построена кодом."""
     from scipy.interpolate import CubicSpline
@@ -534,10 +551,11 @@ def signet(path, keep=0.35):
 OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
 GOTHIC = {"gothic-ring": 0.13, "gothic-bracelet": 0.13, "gothic-earring": 0.17}  # из ring-generator/gothic (gothic.py): какую долю треугольников оставить
 # beam-ring строит beam_set.py
-BUILT = ("beam-ring", "skyline-ring", "plate-ring", "pink-necklace", "opal-necklace")  # из ring-generator/photo-rings (built_rings.py и photo_set.py): камни в .json, золотые касты отдельной частью gold
-PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, *GOTHIC, *BUILT, "face-piece")  # face-piece из ring-generator/face-piece
+BUILT = ("beam-ring", "skyline-ring", "plate-ring", "pink-necklace", "opal-necklace", "trapeze-ring", "kite-ring", "slab-earrings", "flat-trio")  # из ring-generator/photo-rings (built_rings.py и photo_set.py): камни в .json, золотые касты отдельной частью gold
+PHOTO = ("square-glass", "pearl-bar", "fang-crown", "pearl-nest", *OPENWORK, *GOTHIC, *BUILT, "face-piece")  # face-piece из ring-generator/face-piece
 
 
+SHEET = ("trapeze-ring", "kite-ring", "slab-earrings", "flat-trio")  # плоский лист: у каждой грани один тон, иначе от лапок тянутся полосы
 SMOOTH = ("pearl", "silicone", "gold", "rock", "opal")  # без патины и литейного зерна
 TONE = {}
 
@@ -605,7 +623,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, "plate-ring": 0.12, "pink-necklace": 0.08, "opal-necklace": 0.2, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
+        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, "plate-ring": 0.12, "pink-necklace": 0.08, "opal-necklace": 0.2, "trapeze-ring": 0.06, "kite-ring": 0.06, "slab-earrings": 0.05, "flat-trio": 0.05, "pearl-nest": 0.25, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -663,16 +681,20 @@ for name in names:
         clear = mat == "gem" or mat.startswith("facet")
         if not clear:
             around = coated if mat == "enamel" else solid
-            if stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
+            if name not in SHEET and (stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts)):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
+                if name == "pearl-nest" and mat == "pearl":  # в гнезде жемчуг освещён и отражением от стенок
+                    light = 0.6 + 0.4 * light
                 if pores is not None and mat not in SMOOTH:
                     light = light * (0.25 + 0.75 * pores)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
+                if name in SHEET and (stones := [p for k, p in parts.items() if k.startswith("facet")]):
+                    V, N, F, light, pit = rest(V, N, F, light, pit, around, stones, size)
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
         if not clear:
             k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))
-            own = TONE.get(mat, None if mat in SMOOTH else grain)
+            own = TONE.get(mat, None if mat in SMOOTH or name in SHEET else grain)
             b = k * 0 if own is None else (np.clip(own, 0, 1) * 255).astype(np.uint8)
             col = np.c_[k, g, b, np.full(len(k), 255)].astype(np.uint8)  # R — затенение, G — впадины, B — зерно
             m.visual = TextureVisuals(material=PBRMaterial(name=mat, metallicFactor=1.0, roughnessFactor=0.1))

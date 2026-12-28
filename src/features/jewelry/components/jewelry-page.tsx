@@ -98,23 +98,21 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
 
       <section className={styles.make} aria-labelledby="make">
         <h2 id="make">{say(copy.production, lang)}</h2>
-        <div>
-          <figure className={styles.sizes}>
-            <Image src="/jewelry/signet-sizes.webp" alt={say(copy.sizes, lang)} width={2400} height={460} />
-            <figcaption>
-              {ringSizes.map(([size, diameter]) => (
-                <span key={size}>
-                  {size}
-                  <small>⌀ {decimal(diameter, lang)}</small>
-                </span>
-              ))}
-            </figcaption>
-          </figure>
-          <div className={styles.ways}>
-            {ways.map((way) => (
-              <p key={way.en}>{say(way, lang)}</p>
+        <figure className={styles.sizes}>
+          <Image src="/jewelry/signet-sizes.webp" alt={say(copy.sizes, lang)} width={2400} height={460} />
+          <figcaption>
+            {ringSizes.map(([size, diameter]) => (
+              <span key={size}>
+                {size}
+                <small>⌀ {decimal(diameter, lang)}</small>
+              </span>
             ))}
-          </div>
+          </figcaption>
+        </figure>
+        <div className={styles.ways}>
+          {ways.map((way) => (
+            <p key={way.en}>{say(way, lang)}</p>
+          ))}
         </div>
       </section>
 

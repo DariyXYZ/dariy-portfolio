@@ -28,6 +28,8 @@ export type SetStone = { seat: number[]; tone?: [number, number, number] };
 /** Вариант изделия со своей моделью: public/jewelry/models/<изделие>-<версия>.glb. */
 export type Version = { id: string; label: Text; gems?: SetStone[] };
 
+export type Wear = boolean | "satin";
+
 export type Piece = {
   /** Он же якорь миниатюры: #signet */
   id: string;
@@ -40,8 +42,8 @@ export type Piece = {
   gems?: SetStone[];
   /** Версии одного изделия, переключаются кнопками. Первая открывается сразу, габарит и вес у всех близкие. */
   versions?: Version[];
-  /** Матовый потёртый металл вместо полировки: на мелкой фактуре зеркало рябит. */
-  worn?: boolean;
+  /** Металл вместо полировки: true — потёртый литой (на мелкой фактуре зеркало рябит), "satin" — плоский лист в тонкой штриховке. */
+  worn?: Wear;
   hasEnamel: boolean;
   /** Габарит, мм. */
   size: number[];
