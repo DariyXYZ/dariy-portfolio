@@ -11,7 +11,7 @@ from trimesh.visual import TextureVisuals
 # Папки с исходными .3dm и для готовых .glb: переменные окружения JEWELRY_SRC и JEWELRY_OUT.
 SRC = os.path.join(os.environ.get("JEWELRY_SRC", os.path.expanduser("~/Downloads")), "")
 OUT = os.path.join(os.environ.get("JEWELRY_OUT", "."), "")
-SIZES = ("ring - size chart 2.3dm", [94, 126, 142, 156, 173, 35])  # печатка, размеры 45–58: python build_glb.py sizes
+SIZES = ("ring - size chart 2.3dm", [126, 126, 142, 156, 173, 35])  # гладкая печатка, размеры 45–58: python build_glb.py sizes
 # имя: файл, {материал: номера объектов}, поворот в градусах вокруг X (модель лицом к +Z)
 PIECES = {
     "signet": ("ring - no logo - 14.4.3dm", {"metal": [25], "gem": [0], "enamel": [4]}, -90),
@@ -429,26 +429,13 @@ def seats(V, F, r_hole=0.343, up=0.813):
 
 
 def sized(k):
-    """Печатка размера k: металл из размерной сетки, камень из signet, эмаль — слой 0,2 мм поверх металла."""
-    V, N, F = brep(list(r.File3dm.Read(SRC + SIZES[0]).Objects)[SIZES[1][k]].Geometry)
-    ref = list(r.File3dm.Read(SRC + PIECES["signet"][0]).Objects)
-    gem, body = brep(ref[0].Geometry), brep(ref[25].Geometry)[0]
-    seat = lambda P: np.array([(P[:, 0].min() + P[:, 0].max()) / 2, 0, P[:, 2].max()])
-    at = seat(V)
-    EV, EN, EF = crease_normals(trimesh.Trimesh(V, F, process=True), 60)
-    for _ in range(4):  # у площадки сетку мельчим, чтобы край эмали вокруг камня был ровным
-        T = EV[EF]
-        c = np.linalg.norm((T.mean(1) - at) / [4.7, 3.7, 1.2], axis=1)
-        edge = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1)
-        near = np.where((c < 1.35) & (edge > 0.08))[0]
-        if not len(near):
-            break
-        EV, EF, more = trimesh.remesh.subdivide(EV, EF, face_index=near, vertex_attributes={"n": EN})
-        EN = more["n"] / np.linalg.norm(more["n"], axis=1)[:, None]
-    d = (EV - at) / [4.55, 3.55, 1]
-    inside = (np.hypot(d[:, 0], d[:, 1]) < 1) & (d[:, 2] > -1.2)
-    EV = EV + EN * np.where(inside, -0.15, 0.19)[:, None]
-    return {"metal": [V, N, F], "gem": [gem[0] - seat(body) + at, gem[1], gem[2]], "enamel": [EV, EN, EF]}
+    """Печатка размера k: только металл, гладкая площадка без гнезда. Закрытой заготовки 45 в файле нет: берём 47 и ужимаем до ⌀ 14,4, ширина та же."""
+    V, N, F = brep(list(r.File3dm.Read(SRC + SIZES[0]).Objects)[SIZES[1][k]].Geometry, True)
+    if k == 0:
+        q = np.array([0.96, 1, 0.96])
+        V, N = V * q, N / q
+        N /= np.linalg.norm(N, axis=1)[:, None]
+    return {"metal": [V, N, F]}
 
 
 def trio(tilt=9, gap=0.25, coat=0.12):
