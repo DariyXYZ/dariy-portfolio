@@ -1,5 +1,7 @@
+import beamRing from "./beam-ring.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
 import openworkPendant from "./openwork-pendant.json";
+import skylineRing from "./skyline-ring.json";
 import spiderEyes from "./spider-eyes.json";
 import type { Client, EnamelColor, FinishId, Piece, SetStone, Text } from "./types";
 
@@ -174,6 +176,30 @@ export const pieces: Piece[] = [
     size: [46.0, 8.7, 26.0],
     weight: 9.3,
     note: { en: "Bar split like a crystal, pearl 7.7 mm", ru: "Брусок, как скол кристалла, жемчужина 7,7 мм" },
+  },
+  {
+    id: "beam-ring",
+    client: "hkl",
+    name: { en: "Beam ring", ru: "Кольцо с балкой" },
+    pose: { rotation: [0.26, 0.5, 0], fit: 1.35 },
+    gems: beamRing.map((seat) => ({ seat })),
+    worn: true,
+    hasEnamel: false,
+    size: [53.5, 44.8, 15.7],
+    weight: 16.7,
+    note: { en: "Two open frames with a slotted beam between them, five gold collets with 2 mm diamonds, made after a photo reference", ru: "Две ажурные рамы, между ними сквозная балка, пять золотых кастов с бриллиантами 2 мм, по фото-референсу" },
+  },
+  {
+    id: "skyline-ring",
+    client: "hkl",
+    name: { en: "Skyline ring", ru: "Кольцо-город" },
+    pose: { rotation: [0.62, -0.42, 0], fit: 1.1 },
+    gems: skylineRing.map((seat) => ({ seat })),
+    worn: true,
+    hasEnamel: false,
+    size: [24.7, 38.8, 15.3],
+    weight: 29.5,
+    note: { en: "31 diamonds in claws on stepped prisms, the largest 4.8 mm, stepped openwork band, made after a photo reference", ru: "31 бриллиант в крапанах на призмах разной высоты, самый крупный 4,8 мм, ступенчатая ажурная шинка, по фото-референсу" },
   },
   {
     id: "face-piece",

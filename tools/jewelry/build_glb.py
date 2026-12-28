@@ -533,7 +533,23 @@ def signet(path, keep=0.35):
 
 OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
 GOTHIC = {"gothic-ring": 0.13, "gothic-bracelet": 0.13, "gothic-earring": 0.17}  # из ring-generator/gothic (gothic.py): какую долю треугольников оставить
-PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, *GOTHIC, "face-piece")  # face-piece из ring-generator/face-piece
+BUILT = ("beam-ring", "skyline-ring")  # из ring-generator/photo-rings (built_rings.py): камни в .json, золотые касты отдельной частью gold
+PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, *GOTHIC, *BUILT, "face-piece")  # face-piece из ring-generator/face-piece
+
+
+def planes(V, N, F, tree, dense, turn=1.0):
+    """Плоским треугольникам — точная нормаль плоскости, иначе у рёбер отражение гнётся. Плоский тот, внутри которого нормали плотной сетки
+    расходятся меньше чем на turn градусов. Возвращает части и номера исходных вершин."""
+    P = V[F]; n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); area = np.linalg.norm(n, axis=1) / 2; n /= np.maximum(2 * area, 1e-12)[:, None]
+    mid = P.mean(1); Q = np.stack([mid, *(mid * 0.4 + P[:, k] * 0.6 for k in range(3))], 1)
+    q = dense[tree.query(Q.reshape(-1, 3), workers=8)[1]].reshape(-1, 4, 3)
+    flat = (area > 4e-3) & ((q * n[:, None]).sum(2).min(1) > np.cos(np.radians(turn)))
+    print("плоских треугольников", flat.sum(), "из", len(F), "площадь", round(area[flat].sum() / area.sum(), 2))
+    # одинаковые вершины с одинаковой нормалью остаются общими
+    key = np.c_[F[flat].ravel(), np.repeat(n[flat], 3, 0).round(2) * 100].astype(int); _, one, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    f = F.copy(); f[flat] = len(V) + inv.reshape(-1, 3); back = np.r_[np.arange(len(V)), F[flat].ravel()[one]]
+    used, f = np.unique(f, return_inverse=True); NN = np.vstack([N, np.repeat(n[flat], 3, 0)[one]])
+    return V[back][used], NN[used], f.reshape(-1, 3), back[used]
 
 
 def photo_ring(name, keep=0.3):
@@ -548,8 +564,12 @@ def photo_ring(name, keep=0.3):
         subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", "0.0006"], check=True, stdout=subprocess.DEVNULL)
         low = trimesh.load(b, process=False, force="mesh")
     print("после упрощения", len(low.faces))
-    at = cKDTree(D["v"]).query(low.vertices)[1]
+    tree = cKDTree(D["v"]); at = tree.query(low.vertices)[1]
     parts = {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)]}
+    if name in BUILT:
+        *parts["stamp"], back = planes(*parts["stamp"], tree, D["n"]); at = at[back]
+    if "gv" in D:
+        parts["gold"] = [D["gv"], D["gn"].astype(float), D["gf"]]
     if "kind" in D:
         if "seats" not in D:  # вставку в местах seats build кладёт в .json, в .glb она одна, размером 1 мм
             parts[str(D["kind"])] = [D["sv"], D["sn"], D["sf"]]
@@ -574,7 +594,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
+        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -622,24 +642,25 @@ for name in names:
         print("камни", S.round(2).tolist())
         V, N, F = brilliant(0.99)
         parts["gem"] = [V @ R + c, N @ R, F]
-    if name in OPENWORK and "seats" in (D := np.load(SRC + name + ".npz")):
+    if name in (*OPENWORK, *BUILT) and "seats" in (D := np.load(SRC + name + ".npz")):
         S = D["seats"].astype(float); S[:, :3] -= c
         json.dump(S.round(4).tolist(), open(OUT + name + ".json", "w"))
-        parts["gem"] = [D["sv"] + c, D["sn"], D["sf"]]
+        V, N, F = (D["sv"], D["sn"], D["sf"]) if "sv" in D else brilliant(0.99)
+        parts["gem"] = [V + c, N, F]
     sc = trimesh.Scene()
     for mat, (V, N, F) in parts.items():
         if mat != "gem":
             around = coated if mat == "enamel" else solid
             if stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
-                if pores is not None and mat not in ("pearl", "silicone"):
+                if pores is not None and mat not in ("pearl", "silicone", "gold"):
                     light = light * (0.25 + 0.75 * pores)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
         if mat != "gem":
             k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))
-            b = k * 0 if grain is None or mat in ("pearl", "silicone") else (np.clip(grain, 0, 1) * 255).astype(np.uint8)
+            b = k * 0 if grain is None or mat in ("pearl", "silicone", "gold") else (np.clip(grain, 0, 1) * 255).astype(np.uint8)
             col = np.c_[k, g, b, np.full(len(k), 255)].astype(np.uint8)  # R — затенение, G — впадины, B — зерно
             m.visual = TextureVisuals(material=PBRMaterial(name=mat, metallicFactor=1.0, roughnessFactor=0.1))
             m.visual.vertex_attributes["color"] = col

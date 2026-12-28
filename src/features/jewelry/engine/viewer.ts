@@ -8,7 +8,7 @@ import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material"
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
 
 const FOV = 22;
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
@@ -55,10 +55,10 @@ function setStones(geometry: THREE.BufferGeometry, stones: SetStone[], cube: THR
     const diameter = seat[6];
     const mesh = scatter(geometry.clone().scale(diameter, diameter, diameter), [seat]);
     const material = createGemMaterial(extractPlanes(mesh.geometry), cube);
-    material.uniforms.uIor.value = 1.76;
-    material.uniforms.uDispersion.value = 0.008;
+    material.uniforms.uIor.value = tone ? 1.76 : STONE.ior;
+    material.uniforms.uDispersion.value = tone ? 0.008 : STONE.dispersion;
     /* Цвет не зависит от размера: поглощение на мм обратно пропорционально диаметру. */
-    material.uniforms.uAbsorb.value.set(...tone.map((part) => -Math.log(part) / (1.6 * diameter)));
+    material.uniforms.uAbsorb.value.set(...(tone?.map((part) => -Math.log(part) / (1.6 * diameter)) ?? STONE.absorb));
     mesh.material = material;
     mesh.userData.ownColor = true;
     return mesh;
@@ -350,8 +350,8 @@ export class JewelryViewer {
     this.canvas.removeEventListener("dblclick", this.reset);
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.cache.forEach((promise) =>
-      promise.then(({ metal, gems, enamel, inlay }) => {
-        [...metal, ...enamel, ...inlay].forEach((m) => m.geometry.dispose());
+      promise.then(({ metal, gold, gems, enamel, inlay }) => {
+        [...metal, ...gold, ...enamel, ...inlay].forEach((m) => m.geometry.dispose());
         inlay.forEach((m) => (m.material as THREE.Material).dispose());
         gems.forEach((m) => { if (m instanceof THREE.InstancedMesh) m.dispose(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
       }).catch(() => undefined),
@@ -386,6 +386,7 @@ export class JewelryViewer {
       gltf.scene.updateMatrixWorld(true);
       const group = new THREE.Group();
       const metal: THREE.Mesh[] = [];
+      const gold: THREE.Mesh[] = []; // золотые детали серебряного изделия
       const gems: THREE.Mesh[] = [];
       const enamel: THREE.Mesh[] = [];
       const inlay: THREE.Mesh[] = []; // жемчуг и силикон: свой материал, выбор металла его не меняет
@@ -402,7 +403,7 @@ export class JewelryViewer {
         }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
-        ({ gem: gems, enamel, glass: gems, pearl: inlay, silicone: inlay }[kind] ?? metal).push(mesh);
+        ({ gem: gems, gold, enamel, glass: gems, pearl: inlay, silicone: inlay }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
         if (kind === "glass" && rock) {
           mesh.material = createCrystal(geometry, this.studio.cube, rock);
@@ -424,7 +425,7 @@ export class JewelryViewer {
         const step = Math.max(1, Math.floor(points.count / 400));
         return Array.from({ length: Math.floor(points.count / step) }, (_, i) => new THREE.Vector3().fromBufferAttribute(points, i * step));
       });
-      return { group, metal, gems, enamel, inlay, worn, radius, detail, outline };
+      return { group, metal, gold, gems, enamel, inlay, worn, radius, detail, outline };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
@@ -446,6 +447,8 @@ export class JewelryViewer {
     const material = this.material(this.finish, piece.worn);
     piece.metal.forEach((m) => (m.material = material));
     const cast = this.finish !== "wax" && this.finish !== "zebra";
+    const accent = cast ? this.material("gold") : material;
+    piece.gold.forEach((m) => (m.material = accent));
     piece.inlay.forEach((m) => (m.visible = cast));
     paintEnamel(this.enamelMaterial, this.enamel);
     piece.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));

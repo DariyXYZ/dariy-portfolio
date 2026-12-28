@@ -22,8 +22,8 @@ export type Client = {
   linkLabel?: string;
 };
 
-/** tone — какая доля красного, зелёного и синего света проходит камень насквозь, от 0 до 1. */
-export type SetStone = { seat: number[]; tone: [number, number, number] };
+/** tone — какая доля красного, зелёного и синего света проходит камень насквозь, от 0 до 1. Без tone камень белый, как бриллиант. */
+export type SetStone = { seat: number[]; tone?: [number, number, number] };
 
 /** Вариант изделия со своей моделью: public/jewelry/models/<изделие>-<версия>.glb. */
 export type Version = { id: string; label: Text; gems?: SetStone[] };

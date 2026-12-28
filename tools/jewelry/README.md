@@ -33,3 +33,6 @@
 Ажурная коллекция (`openwork-ring`, `openwork-pendant`, `openwork-earring`): `JEWELRY_SRC` указывает на `openwork/out` генератора колец. Места аметистов подвески ложатся в .json рядом с .glb, его копируем в `src/features/jewelry/`.
 
 Кольцо из рук (`hand-mill`): руки сначала сплавляет в Rhino скрипт `GradientShrinkWrap.cs`, результат `hand mill - wrap.3dm` упрощает `wrapped()`.
+
+Кольца `beam-ring` и `skyline-ring` строит `ring-generator/photo-rings/built_rings.py`, вся цепочка до сайта: `bash site.sh имя` там же. Места камней ложатся в `src/features/jewelry/<имя>.json`.
+Плоские грани этих колец получают точную нормаль, см. `planes()`. Часть `gold` в .glb остаётся золотой в серебре и чернении.
