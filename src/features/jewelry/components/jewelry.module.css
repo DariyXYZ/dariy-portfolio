@@ -149,13 +149,14 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 
 /* --- Детали и производство ------------------------------- */
 .make img { display: block; width: 100%; height: auto; }
-.casting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 20px; align-items: start; padding: 120px var(--pad) 0; }
+.casting { padding: 120px var(--pad) 0; }
 .about h2 { color: var(--soft); }
 .about p { max-width: 36ch; margin-top: 16px; }
 .about a { margin: 8px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
-.maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 20px; }
+/* Та же сетка, что у ленты изделий. */
+.maps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 6px; margin-top: 28px; }
 .maps img { display: block; width: 100%; height: auto; }
-.maps figcaption { margin-top: 10px; }
+.maps figcaption { margin-top: 6px; padding: 3px 7px; }
 .make { padding: 120px var(--pad) 0; }
 .sizes figcaption { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; text-align: center; }
 .sizes small { display: block; font-size: inherit; color: var(--soft); }
@@ -211,13 +212,12 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .feed,
   .clients { padding-top: 72px; }
   .clients ul { grid-template-columns: 1fr; gap: 28px; }
-  .casting,
   .make { grid-template-columns: 1fr; }
   .clients p { max-width: none; }
   .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 6px; }
   .casting { padding-top: 88px; }
   .about p { max-width: 48ch; }
-  .maps { gap: 24px 12px; margin-top: 12px; }
+  .maps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 6px; }
   .make { padding-top: 88px; }
   .ways { margin-top: 36px; }
   .ways { grid-template-columns: 1fr; gap: 12px; }
