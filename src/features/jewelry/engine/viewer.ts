@@ -3,16 +3,18 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, PiecePose, SetStone } from "../types";
 import { lensAt, setDawn, underLamp } from "./dawn";
-import { createEnamel, createFinish, createPearl, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
+import { createEnamel, createFinish, createOpal, createPearl, createRock, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; own: FinishId; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
 
 const FOV = 22;
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
+
+const RUBY = [0.85, 0.06, 0.16];
 
 const STORE = "jewelry-models";
 
@@ -127,7 +129,8 @@ export class JewelryViewer {
   private finishes = new Map<string, THREE.Material>();
   private current: Loaded | null = null;
   private pose: PiecePose = { rotation: [0, 0, 0], fit: 1 };
-  private finish: FinishId = "silver";
+  /** Выбор человека; пока его нет, у каждого изделия свой металл. */
+  private finish: FinishId | null = null;
   private enamel: EnamelId = "none";
   private readonly enamelMaterial = underLamp(createEnamel());
   private request = 0;
@@ -191,9 +194,9 @@ export class JewelryViewer {
     this.resize();
   }
 
-  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean, keepView = false): Promise<void> {
+  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean, own?: FinishId, keepView = false): Promise<void> {
     const request = ++this.request;
-    this.wanted = this.load(url, seats, stones, worn);
+    this.wanted = this.load(url, seats, stones, worn, own);
     const next = await this.wanted;
     if (this.disposed || request !== this.request || next === this.current) return;
     /* Шейдеры готовим до показа: прежнее изделие остаётся на экране и не замирает. */
@@ -239,7 +242,7 @@ export class JewelryViewer {
   }
 
   /** Под полосой загрузки скачиваем и разбираем все изделия: дальше они открываются сразу. onProgress получает долю от 0 до 1. */
-  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean }[], onProgress: (part: number) => void): Promise<void> {
+  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean; own?: FinishId }[], onProgress: (part: number) => void): Promise<void> {
     let fetched = 0, parsed = 0;
     const tell = () => !this.disposed && onProgress((fetched * 0.8 + parsed * 0.2) / models.length);
     /* Качаем по четыре файла сразу, разбираем по очереди: разбор занимает главный поток. */
@@ -252,11 +255,11 @@ export class JewelryViewer {
       }
     };
     await Promise.all([pull(), pull(), pull(), pull()]);
-    for (const { url, seats, stones, worn } of models) {
+    for (const { url, seats, stones, worn, own } of models) {
       if (this.disposed) return;
       await this.wanted?.catch(() => undefined);
       await idle();
-      const loaded = await this.load(url, seats, stones, worn).catch(() => undefined);
+      const loaded = await this.load(url, seats, stones, worn, own).catch(() => undefined);
       for (const gem of loaded?.gems ?? []) if (!this.disposed) await this.compile(gem);
       parsed++;
       tell();
@@ -306,7 +309,7 @@ export class JewelryViewer {
     this.wake();
   }
 
-  setFinish(finish: FinishId): void {
+  setFinish(finish: FinishId | null): void {
     this.finish = finish;
     this.applyFinish();
     this.wake();
@@ -377,7 +380,7 @@ export class JewelryViewer {
     return this.rock;
   }
 
-  private load(url: string, seats?: number[][], stones?: SetStone[], worn = false): Promise<Loaded> {
+  private load(url: string, seats?: number[][], stones?: SetStone[], worn = false, own: FinishId = "silver"): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then(async (gltf) => {
@@ -389,7 +392,7 @@ export class JewelryViewer {
       const gold: THREE.Mesh[] = []; // золотые детали серебряного изделия
       const gems: THREE.Mesh[] = [];
       const enamel: THREE.Mesh[] = [];
-      const inlay: THREE.Mesh[] = []; // жемчуг и силикон: свой материал, выбор металла его не меняет
+      const inlay: THREE.Mesh[] = []; // жемчуг, силикон, опал и розовый камень: свой материал, выбор металла его не меняет
       gltf.scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
         const kind = (node.material as THREE.Material).name;
@@ -401,15 +404,30 @@ export class JewelryViewer {
           group.add(...set);
           return;
         }
+        if (kind.startsWith("facet")) {
+          /* Багет или овал: материал у каждого свой, потому что плоскости граней свои. */
+          const cut = new THREE.Mesh(geometry, createGemMaterial(extractPlanes(geometry), this.studio.cube));
+          const tint = kind.startsWith("facet-red") ? RUBY : null;
+          cut.material.uniforms.uIor.value = tint ? 1.76 : STONE.ior;
+          cut.material.uniforms.uDispersion.value = tint ? 0.008 : STONE.dispersion;
+          const across = Math.min(...geometry.boundingBox!.getSize(new THREE.Vector3()).toArray().slice(0, 2));
+          cut.material.uniforms.uAbsorb.value.set(...(tint?.map((part) => -Math.log(part) / (1.6 * across)) ?? STONE.absorb));
+          cut.userData.ownColor = true;
+          gems.push(cut);
+          group.add(cut);
+          return;
+        }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
-        ({ gem: gems, gold, enamel, glass: gems, pearl: inlay, silicone: inlay }[kind] ?? metal).push(mesh);
+        ({ gem: gems, gold, enamel, glass: gems, pearl: inlay, silicone: inlay, rock: inlay, opal: inlay }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
         if (kind === "glass" && rock) {
           mesh.material = createCrystal(geometry, this.studio.cube, rock);
           mesh.userData.ownColor = true;
         }
         if (kind === "pearl") mesh.material = underLamp(createPearl());
+        if (kind === "rock") mesh.material = underLamp(createRock());
+        if (kind === "opal") mesh.material = underLamp(createOpal());
         if (kind === "silicone") mesh.material = underLamp(createSilicone());
         group.add(mesh);
       });
@@ -425,7 +443,7 @@ export class JewelryViewer {
         const step = Math.max(1, Math.floor(points.count / 400));
         return Array.from({ length: Math.floor(points.count / step) }, (_, i) => new THREE.Vector3().fromBufferAttribute(points, i * step));
       });
-      return { group, metal, gold, gems, enamel, inlay, worn, radius, detail, outline };
+      return { group, metal, gold, gems, enamel, inlay, worn, own, radius, detail, outline };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
@@ -444,9 +462,10 @@ export class JewelryViewer {
   }
 
   private dress(piece: Loaded): void {
-    const material = this.material(this.finish, piece.worn);
+    const finish = this.finish ?? piece.own;
+    const material = this.material(finish, piece.worn);
     piece.metal.forEach((m) => (m.material = material));
-    const cast = this.finish !== "wax" && this.finish !== "zebra";
+    const cast = finish !== "wax" && finish !== "zebra";
     const accent = cast ? this.material("gold") : material;
     piece.gold.forEach((m) => (m.material = accent));
     piece.inlay.forEach((m) => (m.visible = cast));

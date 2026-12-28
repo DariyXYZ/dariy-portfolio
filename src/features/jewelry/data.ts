@@ -1,12 +1,17 @@
 import beamRing from "./beam-ring.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
 import openworkPendant from "./openwork-pendant.json";
+import opalNecklace from "./opal-necklace.json";
+import pinkNecklace from "./pink-necklace.json";
+import plateRing from "./plate-ring.json";
 import skylineRing from "./skyline-ring.json";
 import spiderEyes from "./spider-eyes.json";
 import type { Client, EnamelColor, FinishId, Piece, SetStone, Text } from "./types";
 
 /** Все девять камней Spider Eyes одного бледно-голубого цвета. */
 const spiderTone: [number, number, number] = [0.6, 0.82, 0.94];
+
+const garnet: [number, number, number] = [0.6, 0.06, 0.08];
 
 const amethyst: [number, number, number] = [0.74, 0.5, 0.9];
 
@@ -199,7 +204,43 @@ export const pieces: Piece[] = [
     hasEnamel: false,
     size: [20.5, 30.2, 12.5],
     weight: 8.3,
-    note: { en: "25 diamonds in claws on stepped prisms, the largest 4.2 mm, openwork band, inner diameter 16 mm, reconstructed from a photo of a vintage platinum ring", ru: "25 бриллиантов в крапанах на призмах разной высоты, самый крупный 4,2 мм, ажурная шинка, внутренний диаметр 16 мм, восстановлено по фото винтажного платинового кольца" },
+    note: { en: "25 diamonds in claws on stepped prisms, the largest 4.2 mm, openwork band, inner diameter about 16 mm, made after a photo reference", ru: "25 бриллиантов в крапанах на призмах разной высоты, самый крупный 4,2 мм, ажурная шинка, внутренний диаметр около 16 мм, по фото-референсу" },
+  },
+  {
+    id: "plate-ring",
+    client: "hkl",
+    name: { en: "Plate ring", ru: "Кольцо-пластина" },
+    pose: { rotation: [0.42, -0.45, 0], fit: 1.15 },
+    gems: plateRing.map((seat) => ({ seat })),
+    worn: true,
+    hasEnamel: false,
+    size: [19.7, 30.2, 12.3],
+    weight: 5.8,
+    note: { en: "Square plate with three baguettes in a channel, 15 diamonds on prisms of different height, inner diameter 16 mm, made after a photo reference", ru: "Квадратная пластина, три багета в пазу, 15 бриллиантов на призмах разной высоты, внутренний диаметр 16 мм, по фото-референсу" },
+  },
+  {
+    id: "pink-necklace",
+    client: "hkl",
+    name: { en: "Pink stone necklace", ru: "Колье с розовым камнем" },
+    pose: { rotation: [-0.12, -0.3, 0], fit: 1.1 },
+    gems: pinkNecklace.map((seat) => ({ seat })),
+    finish: "gold",
+    hasEnamel: false,
+    size: [133.7, 190.5, 4.5],
+    weight: 41.1,
+    note: { en: "Hinged collar, slanted bars and a mosaic of rough pink stone, eight diamonds, made after a photo reference", ru: "Шарнирный обод, наклонные прутки и мозаика из грубого розового камня, восемь бриллиантов, по фото-референсу" },
+  },
+  {
+    id: "opal-necklace",
+    client: "hkl",
+    name: { en: "Opal necklace", ru: "Колье с опалами" },
+    pose: { rotation: [-0.12, -0.3, 0], fit: 1.1 },
+    gems: opalNecklace.map((seat, i) => ({ seat, tone: i === 9 ? garnet : undefined })),
+    worn: true,
+    hasEnamel: false,
+    size: [139.1, 206.5, 4.6],
+    weight: 67.2,
+    note: { en: "Eroded cast silver, seven opals, a ruby, a garnet, a diamond and a grey cabochon in gold collets, made after a photo reference", ru: "Литое серебро с рваным краем, в золотых кастах семь опалов, рубин, гранат, бриллиант и серый кабошон, по фото-референсу" },
   },
   {
     id: "face-piece",
@@ -270,8 +311,8 @@ export const pieces: Piece[] = [
 ];
 
 /** Что показывает просмотрщик: одна модель у обычного изделия, по модели на версию у остальных. */
-export const modelsOf = ({ id, seats, gems, worn, versions }: Piece) =>
-  versions?.map((v) => ({ id: `${id}-${v.id}`, seats, gems: v.gems, worn })) ?? [{ id, seats, gems, worn }];
+export const modelsOf = ({ id, seats, gems, worn, finish: own, versions }: Piece) =>
+  versions?.map((v) => ({ id: `${id}-${v.id}`, seats, gems: v.gems, worn, own })) ?? [{ id, seats, gems, worn, own }];
 
 export const pieceModels = pieces.flatMap(modelsOf);
 

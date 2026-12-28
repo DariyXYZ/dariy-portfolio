@@ -174,6 +174,66 @@ export function createPearl(): THREE.MeshPhysicalMaterial {
   return material;
 }
 
+/** Общая часть опала и розового камня: место в мм и тон, записанный в модели (атрибут grain). */
+function stoneShader(material: THREE.MeshPhysicalMaterial, color: string, after: string): THREE.MeshPhysicalMaterial {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "attribute float grain;\nvarying float vTone;\nvarying vec3 vSpot;\nvarying mat3 vTurn;\nvoid main() {\n  vSpot = position;\n  vTone = grain;\n  vTurn = normalMatrix;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `varying float vTone;
+        varying vec3 vSpot;
+        varying mat3 vTurn;
+        ${NOISE}
+        float layers(vec3 p){ return 0.5 * grainNoise(p) + 0.3 * grainNoise(p * 2.3 + 5.0) + 0.2 * grainNoise(p * 5.1 + 11.0); }
+        void main() {`)
+      .replace("#include <color_fragment>", `#include <color_fragment>\n${color}`)
+      .replace("#include <opaque_fragment>", `${after}\n#include <opaque_fragment>`);
+  };
+  /* Тексты функций у опала и розового камня одинаковы: без своего ключа оба получили бы один шейдер. */
+  material.customProgramCacheKey = () => color + after;
+  return material;
+}
+
+/** Грубый розовый камень вроде родонита: непрозрачный, с тёмными прожилками и светлыми сколами. Тон у каждой плитки мозаики свой. */
+export function createRock(): THREE.MeshPhysicalMaterial {
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.16, vertexColors: true });
+  return stoneShader(material, `
+        float cloud = layers(vSpot * 0.22 + 2.0);
+        float fold = grainNoise(vec3(vSpot.x * 0.16 + vSpot.y * 0.1, vSpot.y * 0.5 - vSpot.x * 0.3, 3.0 + 9.0 * vTone) + 2.0 * cloud);
+        float vein = 1.0 - smoothstep(0.0, 0.03, abs(fold - 0.5) + 0.03 * cloud);
+        vec3 pink = mix(vec3(0.2, 0.012, 0.03), vec3(0.8, 0.2, 0.38), clamp(0.95 * vTone - 0.08 + 1.5 * (cloud - 0.45), 0.0, 1.0));
+        pink = mix(pink, vec3(0.2, 0.02, 0.035), 0.55 * vein);
+        diffuseColor.rgb *= mix(pink, vec3(0.92, 0.5, 0.62), 0.5 * smoothstep(0.62, 0.8, fold));`, "");
+}
+
+/**
+ * Болдер-опал: на тёмной основе пятна цвета. Каждое пятно отражает свою длину волны, и она меняется с углом взгляда,
+ * поэтому при повороте пятна вспыхивают и гаснут. Тон 1 — молочный кабошон почти без игры.
+ */
+export function createOpal(): THREE.MeshPhysicalMaterial {
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true });
+  return stoneShader(material, `
+        float milky = smoothstep(0.9, 0.98, vTone);
+        float light = smoothstep(0.55, 0.75, vTone);
+        diffuseColor.rgb *= mix(mix(vec3(0.012, 0.018, 0.05), vec3(0.16, 0.24, 0.28), light), vec3(0.5, 0.56, 0.5), milky);`, `{
+          vec3 seen = normalize(vViewPosition);
+          vec3 warp = vec3(layers(vSpot * 0.9), layers(vSpot * 0.9 + 21.0), 0.0) * 1.6;
+          vec3 cell = floor(vSpot * 1.3 + warp * 2.0), at = fract(vSpot * 1.3 + warp * 2.0);
+          vec3 lean = vec3(grainHash(cell + 3.0), grainHash(cell + 13.0), grainHash(cell + 29.0)) - 0.5;
+          vec3 plate = normalize(normal + 0.9 * normalize(vTurn * lean + 1e-5) * length(lean));
+          float turn = dot(plate, seen);
+          vec2 rim = smoothstep(0.0, 0.18, at.xy) * smoothstep(0.0, 0.18, 1.0 - at.xy);
+          /* 0 синий, 0,5 зелёный, 1 красный. */
+          float wave = clamp(vTone * 1.05 + 0.55 * (turn - 0.8) + 0.42 * (grainHash(cell + 41.0) - 0.42) + 0.2 * (layers(vSpot * 1.7) - 0.5), 0.0, 1.0);
+          vec3 hue = mix(vec3(0.02, 0.09, 0.85), vec3(0.0, 0.55, 0.6), smoothstep(0.05, 0.3, wave));
+          hue = mix(hue, vec3(0.08, 0.75, 0.16), smoothstep(0.3, 0.5, wave));
+          hue = mix(hue, vec3(0.95, 0.5, 0.06), smoothstep(0.62, 0.8, wave));
+          hue = mix(hue, vec3(0.9, 0.08, 0.05), smoothstep(0.84, 1.0, wave));
+          float flash = smoothstep(0.62, 0.98, turn) * mix(0.35, 1.0, rim.x * rim.y) * smoothstep(0.3, 0.6, layers(vSpot * 1.1 + 7.0));
+          outgoingLight += hue * flash * 1.1 * (1.0 - 0.93 * milky) * uStudio;
+        }`);
+}
+
 /** Подобраны так, чтобы в свете этой студии эмаль совпала с фотографиями Copine. */
 const ENAMEL_COLORS: Record<EnamelColor, number> = {
   burgundy: 0x682e36, navy: 0x2e3b5d, brown: 0x4a3431, white: 0xededea, grey: 0x99a7ae,

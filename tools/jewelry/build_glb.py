@@ -533,8 +533,12 @@ def signet(path, keep=0.35):
 
 OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
 GOTHIC = {"gothic-ring": 0.13, "gothic-bracelet": 0.13, "gothic-earring": 0.17}  # из ring-generator/gothic (gothic.py): какую долю треугольников оставить
-BUILT = ("beam-ring", "skyline-ring")  # из ring-generator/photo-rings (built_rings.py): камни в .json, золотые касты отдельной частью gold
+BUILT = ("beam-ring", "skyline-ring", "plate-ring", "pink-necklace", "opal-necklace")  # из ring-generator/photo-rings (built_rings.py и photo_set.py): камни в .json, золотые касты отдельной частью gold
 PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, *GOTHIC, *BUILT, "face-piece")  # face-piece из ring-generator/face-piece
+
+
+SMOOTH = ("pearl", "silicone", "gold", "rock", "opal")  # без патины и литейного зерна
+TONE = {}
 
 
 def planes(V, N, F, tree, dense, turn=1.0):
@@ -570,6 +574,12 @@ def photo_ring(name, keep=0.3):
         *parts["stamp"], back = planes(*parts["stamp"], tree, D["n"]); at = at[back]
     if "gv" in D:
         parts["gold"] = [D["gv"], D["gn"].astype(float), D["gf"]]
+    for kind in ("rock", "opal"):  # непрозрачные вставки: вместо зерна у них тон камня
+        if f"{kind}_v" in D:
+            parts[kind] = [D[f"{kind}_{k}"] for k in "vnf"]; TONE[kind] = D[f"{kind}_w"]
+    for k in D.files:  # огранённые вставки не круглой формы: у каждой свои плоскости, поэтому и своё имя материала
+        if k.startswith("cut-") and k.endswith("_v"):
+            parts["facet" + k[3:-2]] = [D[k[:-1] + q] for q in "vnf"]
     if "kind" in D:
         if "seats" not in D:  # вставку в местах seats build кладёт в .json, в .glb она одна, размером 1 мм
             parts[str(D["kind"])] = [D["sv"], D["sn"], D["sf"]]
@@ -594,7 +604,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
+        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, "plate-ring": 0.12, "pink-necklace": 0.1, "opal-necklace": 0.2, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -611,7 +621,7 @@ for name in names:
                 V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry, mat == "metal")
             VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
         parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
-    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel", "glass", "pearl", "silicone")])
+    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel", "glass", "pearl", "silicone", "rock", "opal") and not k.startswith("facet")])
     if "enamel" in parts:
         V, N, F = parts["enamel"]
         coated = trimesh.util.concatenate([solid, trimesh.Trimesh(V, F, process=False)])
@@ -649,18 +659,20 @@ for name in names:
         parts["gem"] = [V + c, N, F]
     sc = trimesh.Scene()
     for mat, (V, N, F) in parts.items():
-        if mat != "gem":
+        clear = mat == "gem" or mat.startswith("facet")
+        if not clear:
             around = coated if mat == "enamel" else solid
             if stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
-                if pores is not None and mat not in ("pearl", "silicone", "gold"):
+                if pores is not None and mat not in SMOOTH:
                     light = light * (0.25 + 0.75 * pores)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
-        if mat != "gem":
+        if not clear:
             k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))
-            b = k * 0 if grain is None or mat in ("pearl", "silicone", "gold") else (np.clip(grain, 0, 1) * 255).astype(np.uint8)
+            own = TONE.get(mat, None if mat in SMOOTH else grain)
+            b = k * 0 if own is None else (np.clip(own, 0, 1) * 255).astype(np.uint8)
             col = np.c_[k, g, b, np.full(len(k), 255)].astype(np.uint8)  # R — затенение, G — впадины, B — зерно
             m.visual = TextureVisuals(material=PBRMaterial(name=mat, metallicFactor=1.0, roughnessFactor=0.1))
             m.visual.vertex_attributes["color"] = col
