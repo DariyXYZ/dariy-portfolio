@@ -103,7 +103,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .page .arrow { --hover: var(--project); position: absolute; top: 50%; padding: 15px 18px; transform: translateY(-50%); }
 .arrow svg, .plus svg { display: block; }
 /* Место на экране задаёт просмотрщик: плюс держится у детали. */
-.page .plus { --hover: var(--project); position: absolute; top: 0; left: 0; padding: 13px; }
+.page .plus { --hover: var(--project); position: absolute; top: 0; left: 0; padding: 16px; }
 .arrow[data-side="left"] { left: 21%; }
 .arrow[data-side="right"] { right: 21%; }
 .arrow[data-side="left"] svg { transform: scaleX(-1); }
@@ -112,7 +112,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 @keyframes appear { from { opacity: 0; } }
 
 /* Вход на страницу: тонкая зелёная полоса, пока все модели не лягут в кеш. На медленной сети через 25 секунд открываем страницу, остальное догрузится. */
-.loader { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; background: var(--bg); transition: opacity 0.35s, visibility 0.35s; animation: leave 0.35s 27s forwards; }
+.loader { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; background: #0b0b0c; transition: opacity 0.35s, visibility 0.35s; animation: leave 0.35s 27s forwards; }
 .loader[data-done] { opacity: 0; visibility: hidden; }
 .loader > div { width: min(280px, 60vw); height: 2px; }
 .loader span { display: block; height: 100%; background: var(--project); transform-origin: left; transition: transform 0.3s; }
@@ -169,7 +169,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 }
 @media (max-width: 860px) {
   .page { --pad: 16px; font-size: 13px; }
-  /* Зона нажатия 40px. */
+  /* Зона нажатия 40px. Снизу вверх: список изделий, настройки, остальное место модели. */
+  .stage { --line: 40px; --head: 104px; --foot: calc(var(--pad) + var(--line) * (var(--rows) + 1) + env(safe-area-inset-bottom)); }
   .stage button,
   .page .top :is(a, button),
   .page .clients a,
@@ -178,12 +179,11 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .page .clients li a { margin: 0 0 0 -6px; }
 
   .hero { min-height: 520px; }
-  .canvas { inset: 104px 0 auto; height: calc(100% - 104px - 230px - env(safe-area-inset-bottom)); mask-image: linear-gradient(transparent, #000 44px); }
-  .status { bottom: 60%; }
+  .canvas { inset: var(--head) 0 auto; height: calc(100% - var(--head) - var(--foot)); mask-image: linear-gradient(transparent, #000 44px); }
   /* Фото и стрелки в той же области, что и модель: между шапкой и списком. */
-  .photo { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); height: min(calc(100% - 354px - env(safe-area-inset-bottom)), 96vw); }
-  .page .arrow { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); padding: 15px 16px; }
-  .page .plus { padding: 13px; }
+  .photo { top: calc((100% + var(--head) - var(--foot)) / 2); height: min(calc(100% - var(--head) - var(--foot) - 20px), 96vw); }
+  .page .arrow { top: calc((100% + var(--head) - var(--foot)) / 2); padding: 15px 16px; }
+  .page .plus { padding: 16px; }
   .arrow[data-side="left"] { left: 0; }
   .arrow[data-side="right"] { right: 0; }
   .specs { top: 66px; right: var(--pad); left: var(--pad); width: auto; grid-auto-flow: column; justify-content: start; gap: 22px; transform: none; }
@@ -192,7 +192,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .index {
     right: 0;
     left: 0;
-    bottom: calc(var(--pad) + 168px + env(safe-area-inset-bottom));
+    bottom: calc(var(--pad) - 11px + env(safe-area-inset-bottom));
     display: flex;
     gap: 6px;
     padding-inline: calc(var(--pad) - 6px) 48px;
@@ -203,7 +203,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   }
   .index button { flex: none; margin: 0; white-space: nowrap; }
 
-  .controls { right: 0; left: 0; bottom: calc(var(--pad) - 6px + env(safe-area-inset-bottom)); height: 160px; align-content: start; gap: 0; }
+  .controls { right: 0; left: 0; bottom: calc(var(--pad) - 11px + var(--line) + env(safe-area-inset-bottom)); gap: 0; }
   .controls > div { width: auto; overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
   .controls span { flex: none; width: 62px; margin-right: 2px; font-size: 12px; }
   .controls button { flex: none; }

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
 import { enamels, finishes, modelsOf, pieceModels, pieces } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
@@ -190,6 +190,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   const cast = model && finish !== "wax" && finish !== "zebra";
   const failed = engine === "failed" || missed === modelId;
   const busy = !failed && shown !== modelId;
+  const rows = 1 + (versions.length > 0 ? 1 : 0) + (piece.hasEnamel ? 2 : 0); // сколько рядов настроек: на телефоне от этого зависит место под модель
   const specs = [
     [copy.size, pieceSize(piece, lang)],
     [copy.weight, pieceWeight(piece, lang)],
@@ -197,7 +198,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   ] as const;
 
   return (
-    <div className={styles.stage}>
+    <div className={styles.stage} style={{ "--rows": rows } as CSSProperties}>
       <div className={styles.loader} data-done={opened || undefined}>
         <div role="progressbar" aria-label={say(copy.loadingAll, lang)} aria-valuenow={Math.round(progress * 100)}>
           <span style={{ transform: `scaleX(${Math.max(progress, 0.03)})` }} />
@@ -228,8 +229,8 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
           aria-label={say(close ? copy.wholePiece : piece.closeUp, lang)}
           onClick={() => setCloseId(close ? null : piece.id)}
         >
-          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" aria-hidden="true">
-            <path d={close ? "M0 7.5h15" : "M0 7.5h15M7.5 0v15"} />
+          <svg width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d={close ? "M0 4.5h9" : "M0 4.5h9M4.5 0v9"} />
           </svg>
         </button>
       )}

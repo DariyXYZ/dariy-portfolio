@@ -8,7 +8,7 @@ import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material"
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
 
 const FOV = 22;
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
@@ -175,7 +175,12 @@ export class JewelryViewer {
     canvas.addEventListener("dblclick", this.reset);
     canvas.addEventListener("webglcontextlost", this.onLost);
 
-    const resize = new ResizeObserver(() => this.resize());
+    /* Новый размер стирает холст: рисуем в том же кадре, иначе изделие мигает. */
+    const resize = new ResizeObserver(() => {
+      this.resize();
+      cancelAnimationFrame(this.frame);
+      this.tick(performance.now());
+    });
     resize.observe(canvas);
     const intersection = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
@@ -413,7 +418,13 @@ export class JewelryViewer {
       const coated = new THREE.Box3();
       enamel.forEach((m) => coated.expandByObject(m));
       const detail = coated.isEmpty() ? null : coated.getBoundingSphere(new THREE.Sphere());
-      return { group, metal, gems, enamel, inlay, worn, radius, detail };
+      /* По нескольким сотням точек детали видно, где её правый край на экране. */
+      const outline = enamel.flatMap(({ geometry }) => {
+        const points = geometry.getAttribute("position");
+        const step = Math.max(1, Math.floor(points.count / 400));
+        return Array.from({ length: Math.floor(points.count / step) }, (_, i) => new THREE.Vector3().fromBufferAttribute(points, i * step));
+      });
+      return { group, metal, gems, enamel, inlay, worn, radius, detail, outline };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
@@ -542,14 +553,15 @@ export class JewelryViewer {
   private placeMarker(): void {
     const { marker, current, canvas } = this;
     if (!marker || !current?.detail) return;
-    const radius = current.detail.radius * current.group.scale.x;
-    const at = this.place(current.detail.center).add(current.group.position);
-    at.x += radius * 0.98;
-    at.y += radius * 0.35;
-    at.project(this.camera);
+    /* Плюс стоит вплотную справа от детали, на высоте её правого края. */
+    const points = current.outline.map((point) => point.clone().applyMatrix4(current.group.matrixWorld).project(this.camera));
+    const right = Math.max(...points.map((p) => p.x));
+    const left = Math.min(...points.map((p) => p.x));
+    const rim = points.filter((p) => p.x > right - (right - left) * 0.2);
+    const middle = rim.reduce((sum, p) => sum + p.y, 0) / rim.length;
     const edge = 24;
-    const x = THREE.MathUtils.clamp(((at.x + 1) / 2) * canvas.clientWidth, edge, canvas.clientWidth - edge);
-    const y = THREE.MathUtils.clamp(((1 - at.y) / 2) * canvas.clientHeight, edge, canvas.clientHeight - edge);
+    const x = THREE.MathUtils.clamp(((right + 1) / 2) * canvas.clientWidth + 14, edge, canvas.clientWidth - edge);
+    const y = THREE.MathUtils.clamp(((1 - middle) / 2) * canvas.clientHeight, edge, canvas.clientHeight - edge);
     marker.style.transform = `translate(${canvas.offsetLeft + x}px, ${canvas.offsetTop + y}px) translate(-50%, -50%)`;
   }
 

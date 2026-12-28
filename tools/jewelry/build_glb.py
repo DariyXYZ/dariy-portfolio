@@ -545,7 +545,8 @@ def signet(path, keep=0.35):
 
 
 OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
-PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, "face-piece")  # face-piece из ring-generator/face-piece
+GOTHIC = {"gothic-ring": 0.13, "gothic-bracelet": 0.13, "gothic-earring": 0.17}  # из ring-generator/gothic (gothic.py): какую долю треугольников оставить
+PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, *GOTHIC, "face-piece")  # face-piece из ring-generator/face-piece
 
 
 def photo_ring(name, keep=0.3):
@@ -586,7 +587,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45}.get(name, 0.3))  # с цепью сетка втрое тяжелее
+        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
