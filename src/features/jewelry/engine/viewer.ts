@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { EnamelId, FinishId, PiecePose, SetStone, StoneId } from "../types";
+import type { EnamelId, FinishId, PiecePose, SetStone } from "../types";
 import { lensAt, setDawn, underLamp } from "./dawn";
-import { createEnamel, createFinish, createPearl, createSilicone, createWorn, paintEnamel, STONES } from "./finishes";
+import { createEnamel, createFinish, createPearl, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
@@ -128,7 +128,6 @@ export class JewelryViewer {
   private current: Loaded | null = null;
   private pose: PiecePose = { rotation: [0, 0, 0], fit: 1 };
   private finish: FinishId = "silver";
-  private stone: StoneId = "clear";
   private enamel: EnamelId = "none";
   private readonly enamelMaterial = underLamp(createEnamel());
   private request = 0;
@@ -308,12 +307,6 @@ export class JewelryViewer {
     this.wake();
   }
 
-  setStone(stone: StoneId): void {
-    this.stone = stone;
-    this.applyFinish();
-    this.wake();
-  }
-
   setEnamel(enamel: EnamelId): void {
     this.enamel = enamel;
     this.applyFinish();
@@ -445,7 +438,7 @@ export class JewelryViewer {
     piece.inlay.forEach((m) => (m.visible = cast));
     paintEnamel(this.enamelMaterial, this.enamel);
     piece.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));
-    const { ior, dispersion, absorb } = STONES[this.stone];
+    const { ior, dispersion, absorb } = STONE;
     piece.gems.forEach((m) => {
       m.visible = cast;
       if (m.userData.ownColor) return;

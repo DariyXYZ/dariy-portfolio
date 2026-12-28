@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
-import { enamels, finishes, modelsOf, pieceModels, pieces, stones } from "../data";
+import { enamels, finishes, modelsOf, pieceModels, pieces } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
-import type { EnamelColor, FinishId, Lang, Piece, StoneId, Text } from "../types";
+import type { EnamelColor, FinishId, Lang, Piece, Text } from "../types";
 import styles from "./jewelry.module.css";
 
 const coating: { id: "off" | "on"; label: Text }[] = [
@@ -32,7 +32,6 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   const [finish, setFinish] = useState<FinishId>("silver");
   const [coated, setCoated] = useState(true);
   const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
-  const [stone, setStone] = useState<StoneId>("clear");
   const [versionId, setVersionId] = useState("");
   const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
   const [shown, setShown] = useState<string | null>(null);
@@ -134,7 +133,6 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
 
   useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
   useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
-  useEffect(() => viewer.current?.setStone(stone), [engine, stone]);
   useEffect(() => viewer.current?.setCloseUp(close), [engine, close, shown]);
 
   /* На телефоне список едет вбок: выбранное изделие держим в кадре. */
@@ -295,7 +293,6 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
             <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
           </>
         )}
-        {piece.hasStone && <Options lang={lang} label={copy.stone} options={stones} value={stone} disabled={!cast} onSelect={setStone} />}
         <Options lang={lang} label={copy.material} options={finishes} value={finish} disabled={!model} onSelect={setFinish} />
       </div>
     </div>

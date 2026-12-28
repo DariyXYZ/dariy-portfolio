@@ -1,7 +1,7 @@
 import cuffTrioStones from "./cuff-trio-stones.json";
 import openworkPendant from "./openwork-pendant.json";
 import spiderEyes from "./spider-eyes.json";
-import type { Client, EnamelColor, FinishId, Piece, SetStone, StoneId, Text } from "./types";
+import type { Client, EnamelColor, FinishId, Piece, SetStone, Text } from "./types";
 
 /** Все девять камней Spider Eyes одного бледно-голубого цвета. */
 const spiderTone: [number, number, number] = [0.6, 0.82, 0.94];
@@ -42,7 +42,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Openwork pendant", ru: "Ажурная подвеска" },
     pose: { rotation: [0.12, -0.3, 0], fit: 1.3 },
-    hasStone: false,
     gems: openworkPendant.map((seat) => ({ seat, tone: amethyst })),
     worn: true,
     hasEnamel: false,
@@ -55,7 +54,6 @@ export const pieces: Piece[] = [
     client: "copine",
     name: { en: "Signet", ru: "Печатка" },
     pose: { rotation: [0.85, -0.55, 0.1], fit: 0.92 },
-    hasStone: true,
     hasEnamel: true,
     size: [19.8, 10.2, 22.5],
     weight: 8.0,
@@ -66,7 +64,6 @@ export const pieces: Piece[] = [
     client: "copine",
     name: { en: "Bonbon ring", ru: "Кольцо Bonbon" },
     pose: { rotation: [0.75, -0.6, 0], fit: 0.92 },
-    hasStone: true,
     hasEnamel: true,
     size: [19.4, 10.5, 22.7],
     weight: 4.7,
@@ -78,7 +75,6 @@ export const pieces: Piece[] = [
     client: "copine",
     name: { en: "Studs", ru: "Пуссеты" },
     pose: { rotation: [0.3, -0.7, 0], fit: 0.92 },
-    hasStone: true,
     hasEnamel: true,
     size: [9.6, 9.6, 14.7],
     weight: 1.8,
@@ -89,7 +85,6 @@ export const pieces: Piece[] = [
     client: "copine",
     name: { en: "Choker", ru: "Чокер" },
     pose: { rotation: [-0.35, -0.3, 0], fit: 1.15 },
-    hasStone: true,
     hasEnamel: true,
     size: [122.8, 105.4],
     weight: 5.6,
@@ -101,7 +96,6 @@ export const pieces: Piece[] = [
     client: "copine",
     name: { en: "Cuff trio", ru: "Три каффы" },
     pose: { rotation: [0.35, 0.9, 0], fit: 0.95 },
-    hasStone: true,
     seats: cuffTrioStones,
     hasEnamel: true,
     size: [23.3, 22.3, 20.0],
@@ -114,7 +108,6 @@ export const pieces: Piece[] = [
     client: "rave",
     name: { en: "Pendant", ru: "Подвеска" },
     pose: { rotation: [0.12, -0.3, 0], fit: 1.3 },
-    hasStone: false,
     hasEnamel: false,
     size: [36.4, 50.2, 3.7],
     weight: 19.5,
@@ -127,7 +120,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Hand Mill ring", ru: "Hand Mill ring" },
     pose: { rotation: [0, -0.45, 0], fit: 1 },
-    hasStone: false,
     hasEnamel: false,
     size: [39.1, 17.9, 40.2],
     weight: 57.3,
@@ -139,7 +131,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Spider Eyes", ru: "Spider Eyes" },
     pose: { rotation: [-0.6, -0.4, 0], fit: 1 },
-    hasStone: false,
     versions: [
       { id: "cast", label: { en: "Cast", ru: "Литьё" }, gems: spiderGems("cast") },
       { id: "hammer", label: { en: "Hammered", ru: "Чеканка" }, gems: spiderGems("hammer") },
@@ -157,7 +148,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Fang crown ring", ru: "Кольцо-корона с клыками" },
     pose: { rotation: [0.42, -0.12, 0], fit: 1 },
-    hasStone: false,
     worn: true,
     hasEnamel: false,
     size: [21.1, 20.8, 13.5],
@@ -169,7 +159,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Rock crystal ring", ru: "Кольцо с горным хрусталём" },
     pose: { rotation: [0.0, -0.66, -0.41], fit: 1 },
-    hasStone: false,
     hasEnamel: false,
     size: [21.3, 18.3, 23.8],
     weight: 12.7,
@@ -180,7 +169,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Pearl bar ring", ru: "Кольцо с жемчужиной" },
     pose: { rotation: [-0.45, -0.52, 1.02], fit: 1 },
-    hasStone: false,
     worn: true,
     hasEnamel: false,
     size: [46.0, 8.7, 26.0],
@@ -192,7 +180,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Face piece", ru: "Украшение на лицо" },
     pose: { rotation: [0.22, -0.5, 0], fit: 1.1 },
-    hasStone: false,
     worn: true,
     hasEnamel: false,
     size: [145.6, 137.8, 61.8],
@@ -204,7 +191,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Openwork ring", ru: "Ажурное кольцо" },
     pose: { rotation: [0.38, -0.42, 0], fit: 1 },
-    hasStone: false,
     worn: true,
     hasEnamel: false,
     size: [21.4, 15.4, 25.5],
@@ -216,7 +202,6 @@ export const pieces: Piece[] = [
     client: "hkl",
     name: { en: "Openwork earring", ru: "Ажурная серьга" },
     pose: { rotation: [0.05, -0.5, 0], fit: 1 },
-    hasStone: false,
     worn: true,
     hasEnamel: false,
     size: [16.2, 57.7, 15.7],
@@ -237,13 +222,6 @@ export const finishes: { id: FinishId; label: Text }[] = [
   { id: "black", label: { en: "Oxidized", ru: "Чернение" } },
   { id: "wax", label: { en: "Wax", ru: "Воск" } },
   { id: "zebra", label: { en: "Zebra", ru: "Зебра" } },
-];
-
-export const stones: { id: StoneId; label: Text }[] = [
-  { id: "clear", label: { en: "White", ru: "Белый" } },
-  { id: "garnet", label: { en: "Garnet", ru: "Гранат" } },
-  { id: "peridot", label: { en: "Peridot", ru: "Хризолит" } },
-  { id: "topaz", label: { en: "Topaz", ru: "Топаз" } },
 ];
 
 /** Палитра колец Bonbon Pinky на copinejewelry.com: Burgundy, Navy, Brown, White, Blue Grey. */

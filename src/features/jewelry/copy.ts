@@ -22,7 +22,6 @@ export const copy = {
   model: { en: "Model", ru: "Модель" },
   enamel: { en: "Enamel", ru: "Эмаль" },
   color: { en: "Color", ru: "Цвет" },
-  stone: { en: "Stone", ru: "Камень" },
   texture: { en: "Texture", ru: "Фактура" },
   material: { en: "Material", ru: "Материал" },
   coatingOff: { en: "Without enamel", ru: "Без эмали" },

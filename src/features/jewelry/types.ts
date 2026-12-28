@@ -1,7 +1,6 @@
 export type FinishId = "silver" | "gold" | "black" | "wax" | "zebra";
 export type EnamelColor = "burgundy" | "navy" | "brown" | "white" | "grey";
 export type EnamelId = EnamelColor | "none";
-export type StoneId = "clear" | "garnet" | "peridot" | "topaz";
 
 export type Lang = "en" | "ru";
 /** Одна надпись на двух языках страницы. */
@@ -35,10 +34,9 @@ export type Piece = {
   client: ClientId;
   name: Text;
   pose: PiecePose;
-  hasStone: boolean;
   /** Россыпь одинаковых камней: центр рундиста и направление площадки, [x, y, z, nx, ny, nz]. */
   seats?: number[][];
-  /** Разные камни: место как в seats, седьмое число — диаметр в мм, и свой цвет у каждого. Выбор камня такому изделию не нужен. */
+  /** Разные камни: место как в seats, седьмое число — диаметр в мм, и свой цвет у каждого. */
   gems?: SetStone[];
   /** Версии одного изделия, переключаются кнопками. Первая открывается сразу, габарит и вес у всех близкие. */
   versions?: Version[];
