@@ -545,7 +545,7 @@ def signet(path, keep=0.35):
 
 
 OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
-PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK)
+PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, "face-piece")  # face-piece из ring-generator/face-piece
 
 
 def photo_ring(name, keep=0.3):
@@ -575,7 +575,7 @@ if "sizes" in names:
     names = [n for n in names if n != "sizes"] + [f"size-{k}" for k in range(6)]
 
 for name in names:
-    f, groups, rx = PIECES.get(name, ("", {}, {"cuff-trio": 0, **dict.fromkeys(SPIDER, 90), **dict.fromkeys(PHOTO, 0)}.get(name, -90)))
+    f, groups, rx = PIECES.get(name, ("", {}, {"cuff-trio": 0, **dict.fromkeys(SPIDER, 90), **dict.fromkeys(PHOTO, 0), "face-piece": -90}.get(name, -90)))
     stl = f.endswith(".stl")
     objs = [] if stl or not f else list(r.File3dm.Read(SRC + f).Objects)
     placed = pores = grain = None  # pores — патина (1 светлый металл), grain — зерно (0 гладко, 1 грубо)
@@ -586,7 +586,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name, 0.16 if name == "openwork-pendant" else 0.3)  # с цепью сетка втрое тяжелее
+        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45}.get(name, 0.3))  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -603,7 +603,7 @@ for name in names:
                 V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry, mat == "metal")
             VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
         parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
-    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel", "glass", "pearl")])
+    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel", "glass", "pearl", "silicone")])
     if "enamel" in parts:
         V, N, F = parts["enamel"]
         coated = trimesh.util.concatenate([solid, trimesh.Trimesh(V, F, process=False)])
@@ -644,14 +644,14 @@ for name in names:
             around = coated if mat == "enamel" else solid
             if stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
-                if pores is not None and mat != "pearl":
+                if pores is not None and mat not in ("pearl", "silicone"):
                     light = light * (0.25 + 0.75 * pores)
             else:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
         if mat != "gem":
             k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))
-            b = k * 0 if grain is None or mat == "pearl" else (np.clip(grain, 0, 1) * 255).astype(np.uint8)
+            b = k * 0 if grain is None or mat in ("pearl", "silicone") else (np.clip(grain, 0, 1) * 255).astype(np.uint8)
             col = np.c_[k, g, b, np.full(len(k), 255)].astype(np.uint8)  # R — затенение, G — впадины, B — зерно
             m.visual = TextureVisuals(material=PBRMaterial(name=mat, metallicFactor=1.0, roughnessFactor=0.1))
             m.visual.vertex_attributes["color"] = col

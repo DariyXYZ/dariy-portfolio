@@ -13,7 +13,7 @@ const coating: { id: "off" | "on"; label: Text }[] = [
   { id: "on", label: copy.coatingOn },
 ];
 
-/** #signet открывает изделие, #copine — первое изделие заказчика. */
+/** Ссылка внутри страницы: #signet открывает изделие, #copine — первое изделие заказчика. */
 function pieceFromHash(): string | undefined {
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash.startsWith("cuff-")) return "cuff-trio"; // прежние ссылки на отдельные каффы
@@ -49,6 +49,11 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   const close = closeId === piece.id;
   const at = view.id === piece.id ? view.at : 0; // у нового изделия сначала модель
 
+  /* Показ всегда начинается с первого изделия. Якорь прошлого просмотра убираем, чтобы адрес не расходился с экраном. */
+  useEffect(() => {
+    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     import("../engine/viewer")
@@ -60,8 +65,6 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
           if (epoch < 3) setEpoch(epoch + 1);
         });
         if (process.env.NODE_ENV === "development") Object.assign(window, { jewelryViewer: viewer.current });
-        const linked = pieceFromHash();
-        if (linked) setActiveId(linked);
         setEngine("ready");
       })
       .catch(() => !cancelled && setEngine("failed"));

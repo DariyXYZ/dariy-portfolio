@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, PiecePose, SetStone, StoneId } from "../types";
 import { lensAt, setDawn, underLamp } from "./dawn";
-import { createEnamel, createFinish, createPearl, createWorn, paintEnamel, STONES } from "./finishes";
+import { createEnamel, createFinish, createPearl, createSilicone, createWorn, paintEnamel, STONES } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
@@ -390,7 +390,7 @@ export class JewelryViewer {
       const metal: THREE.Mesh[] = [];
       const gems: THREE.Mesh[] = [];
       const enamel: THREE.Mesh[] = [];
-      const inlay: THREE.Mesh[] = []; // жемчуг: свой материал, выбор металла его не меняет
+      const inlay: THREE.Mesh[] = []; // жемчуг и силикон: свой материал, выбор металла его не меняет
       gltf.scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
         const kind = (node.material as THREE.Material).name;
@@ -404,13 +404,14 @@ export class JewelryViewer {
         }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
-        ({ gem: gems, enamel, glass: gems, pearl: inlay }[kind] ?? metal).push(mesh);
+        ({ gem: gems, enamel, glass: gems, pearl: inlay, silicone: inlay }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
         if (kind === "glass" && rock) {
           mesh.material = createCrystal(geometry, this.studio.cube, rock);
           mesh.userData.ownColor = true;
         }
         if (kind === "pearl") mesh.material = underLamp(createPearl());
+        if (kind === "silicone") mesh.material = underLamp(createSilicone());
         group.add(mesh);
       });
       const box = new THREE.Box3();
@@ -429,7 +430,7 @@ export class JewelryViewer {
   private material(id: FinishId, worn = false): THREE.Material {
     const key = worn ? `${id}-worn` : id;
     let material = this.finishes.get(key);
-    if (!material) this.finishes.set(key, (material = underLamp((worn ? createWorn : createFinish)(id, this.studio.gold))));
+    if (!material) this.finishes.set(key, (material = underLamp((worn ? createWorn : createFinish)(id))));
     return material;
   }
 

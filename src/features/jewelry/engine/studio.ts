@@ -28,27 +28,7 @@ const NEUTRAL: Setup = {
   ],
 };
 
-/**
- * Свет для золота. Яркие софтбоксы выжигают жёлтый до белого, а серый пол делает его коричневым.
- * Поэтому панели больше и слабее, пол тёплый, а края размыты: цвет плавно идёт от светлого к густому.
- */
-const GOLD: Setup = {
-  floor: [0.5, 0.43, 0.28],
-  ceiling: [1.1, 1.07, 0.98],
-  blur: 1.3,
-  boxes: [
-    { size: [10, 7], at: [0, 9, 3], power: 2.4 },
-    { size: [4, 13], at: [-9, 1, 3], power: 3 },
-    { size: [6, 9], at: [9, 3, 0], power: 1.8 },
-    { size: [2.4, 11], at: [4.6, 1, 8.5], power: 3.4 },
-    { size: [5, 14], at: [-5.6, -0.5, 7.5], power: 0.015 },
-    { size: [5, 12], at: [8, -1.5, 5], power: 0.02 },
-    { size: [13, 4], at: [0, -4.4, 8.5], power: 0.06 },
-    { size: [9, 9], at: [3, 1, -9.5], power: 0.06 },
-  ],
-};
-
-export type Studio = { cube: THREE.CubeTexture; env: THREE.Texture; gold: THREE.Texture; dispose: () => void };
+export type Studio = { cube: THREE.CubeTexture; env: THREE.Texture; dispose: () => void };
 
 function shoot(renderer: THREE.WebGLRenderer, size: number, setup: Setup) {
   const scene = new THREE.Scene();
@@ -106,12 +86,9 @@ function shoot(renderer: THREE.WebGLRenderer, size: number, setup: Setup) {
 /** Строит студию кодом, поэтому HDR-файл страница не качает. */
 export function createStudio(renderer: THREE.WebGLRenderer, size: number): Studio {
   const neutral = shoot(renderer, size, NEUTRAL);
-  const gold = shoot(renderer, size, GOLD);
-  gold.target.dispose();
   return {
     cube: neutral.target.texture,
     env: neutral.env.texture,
-    gold: gold.env.texture,
-    dispose: () => [neutral.target, neutral.env, gold.env].forEach((item) => item.dispose()),
+    dispose: () => [neutral.target, neutral.env].forEach((item) => item.dispose()),
   };
 }

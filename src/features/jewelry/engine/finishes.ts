@@ -25,6 +25,24 @@ function createZebra(): THREE.ShaderMaterial {
   });
 }
 
+/**
+ * Золото 18К. Свет тот же, что у серебра, но золото узнаётся по перепаду цвета, а не по ровной жёлтой заливке:
+ * в тени оно коричневое (свет отразился от золота несколько раз), в середине насыщенно-жёлтое, в узком блике почти белое.
+ */
+function createGold(): THREE.MeshPhysicalMaterial {
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xffd978, metalness: 1, roughness: 0.07, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+      float peak = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+      float shade = 1.0 - smoothstep(0.22, 0.8, peak);
+      outgoingLight *= mix(vec3(1.35), vec3(0.4, 0.29, 0.13), shade);
+      peak = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+      outgoingLight = mix(outgoingLight, vec3(peak) * vec3(1.0, 0.965, 0.86), 0.9 * smoothstep(1.7, 4.6, peak));
+      #include <opaque_fragment>`);
+  };
+  return material;
+}
+
 /** Чернёное серебро: оксид остаётся во впадинах, а выступы отполированы до металла. */
 function createOxidized(): THREE.MeshPhysicalMaterial {
   const material = new THREE.MeshPhysicalMaterial({ color: 0xf1efeb, metalness: 1, roughness: 0.1, vertexColors: true });
@@ -51,15 +69,12 @@ const NOISE = `
                      mix(mix(grainHash(i + vec3(0,0,1)), grainHash(i + vec3(1,0,1)), f.x), mix(grainHash(i + vec3(0,1,1)), grainHash(i + vec3(1,1,1)), f.x), f.y), f.z);
         }`;
 
-/** goldLight — своя карта отражений золота, остальные материалы берут общую из сцены. */
-export function createFinish(id: FinishId, goldLight: THREE.Texture): THREE.Material {
+export function createFinish(id: FinishId): THREE.Material {
   switch (id) {
     case "silver":
       return new THREE.MeshPhysicalMaterial({ color: 0xf6f4f0, metalness: 1, roughness: 0.07, vertexColors: true });
     case "gold":
-      return new THREE.MeshPhysicalMaterial({
-        color: 0xffd47c, metalness: 1, roughness: 0.06, vertexColors: true, envMap: goldLight,
-      });
+      return createGold();
     case "black":
       return createOxidized();
     case "wax":
@@ -77,8 +92,8 @@ export function createFinish(id: FinishId, goldLight: THREE.Texture): THREE.Mate
  * На гладких местах глянец слегка неровный, как у оплавленного серебра.
  * Воск и зебра не меняются.
  */
-export function createWorn(id: FinishId, goldLight: THREE.Texture): THREE.Material {
-  const material = createFinish(id, goldLight);
+export function createWorn(id: FinishId): THREE.Material {
+  const material = createFinish(id);
   if (!(material instanceof THREE.MeshPhysicalMaterial) || material.metalness !== 1) return material;
   const compile = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
@@ -169,6 +184,13 @@ const ENAMEL_COLORS: Record<EnamelColor, number> = {
 };
 
 /** Горячая эмаль: цвет в глубине, сверху стекло. Слой в файлах местами открытый, поэтому две стороны. */
+/** Мягкие носоупоры: мутный светлый силикон, слегка просвечивает. */
+export function createSilicone(): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xe9ecee, metalness: 0, roughness: 0.38, transparent: true, opacity: 0.62, vertexColors: true,
+  });
+}
+
 export function createEnamel(): THREE.MeshPhysicalMaterial {
   const material = new THREE.MeshPhysicalMaterial({
     metalness: 0, roughness: 0.35, specularIntensity: 0, clearcoat: 1, clearcoatRoughness: 0.04,

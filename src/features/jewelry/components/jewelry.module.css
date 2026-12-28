@@ -13,7 +13,6 @@ body:has(.page) footer { display: none; }
   --project: #00b32d;
   --contact: #0a3cff;
   --other: #ff1493;
-  --on: #fff; /* текст на плашке */
   --pad: 20px;
   --hit: 5px 7px;
   --options: 286px; /* самый длинный ряд, «Материал» */
@@ -29,7 +28,6 @@ body:has(.page) footer { display: none; }
   --project: #1fd655;
   --contact: #7d97ff;
   --other: #ff4fae;
-  --on: #0b0b0c;
   color-scheme: dark;
 }
 .page[lang="en"] { --options: 258px; }
@@ -49,9 +47,9 @@ body:has(.page) footer { display: none; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.page button[aria-pressed="true"] { background-color: var(--fg); color: var(--on); }
-.page a:active,
-.page button:active { background-color: var(--fg); color: var(--on); }
+/* Плашек нет: выбранное слово яркое, остальные в ряду серые. Нажатие только красит слово. */
+.page button[aria-pressed="false"] { color: var(--soft); }
+.page :is(a, button):active:not([aria-pressed="true"]) { color: var(--hover, var(--other)); }
 .page :is(a, button, canvas):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (hover: hover) {
   .page :is(a, button):hover:not(:active, [aria-pressed="true"]) { color: var(--hover, var(--other)); }
@@ -104,7 +102,6 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .photo[data-on] { visibility: visible; }
 .page .arrow { --hover: var(--project); position: absolute; top: 50%; padding: 15px 18px; transform: translateY(-50%); }
 .arrow svg, .plus svg { display: block; }
-.page :is(.arrow, .plus):active { background-color: transparent; color: var(--project); }
 /* Место на экране задаёт просмотрщик: плюс держится у детали. */
 .page .plus { --hover: var(--project); position: absolute; top: 0; left: 0; padding: 13px; }
 .arrow[data-side="left"] { left: 21%; }
@@ -131,7 +128,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .controls { position: absolute; right: calc(var(--pad) - 7px); bottom: var(--pad); display: grid; gap: 6px; }
 .controls > div { display: flex; align-items: center; width: calc(72px + var(--options)); }
 .controls span { width: 72px; color: var(--soft); }
-.page .controls [data-off] button { background-color: transparent; color: var(--soft); cursor: default; }
+.page .controls [data-off] button { color: var(--soft); cursor: default; }
 .controls [data-off] { opacity: 0.4; }
 
 .feed { padding: 120px var(--pad) 0; }
@@ -146,13 +143,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .clients li a { margin: 6px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
 .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 6px; }
 .page .thumbs a { padding: 0 0 7px; }
-/* Нажатие чернит только подпись: на чёрной плитке изделия не видно. */
-.page .thumbs a:active { background-color: transparent; color: inherit; }
 .thumbs span { display: inline-block; padding: 3px 7px; }
 .thumbs small { display: block; font-size: inherit; color: var(--soft); }
-.thumbs a:active small { color: inherit; }
-.thumbs a:active span { background-color: var(--fg); color: var(--on); }
-.thumbs a:active img { opacity: 0.6; }
 .thumbs img { display: block; width: 100%; height: auto; margin-bottom: 6px; }
 
 /* --- Детали и производство ------------------------------- */
@@ -177,11 +169,11 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 }
 @media (max-width: 860px) {
   .page { --pad: 16px; font-size: 13px; }
-  /* Зона нажатия 40px, а чёрная плашка ниже: соседние ряды не слипаются. */
+  /* Зона нажатия 40px. */
   .stage button,
   .page .top :is(a, button),
   .page .clients a,
-  .page .contact a { padding: 5px 6px; border-block: 6px solid transparent; background-clip: padding-box; }
+  .page .contact a { padding: 11px 6px; }
   .menu { gap: 8px; margin: -11px -6px 0 0; }
   .page .clients li a { margin: 0 0 0 -6px; }
 
@@ -190,8 +182,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .status { bottom: 60%; }
   /* Фото и стрелки в той же области, что и модель: между шапкой и списком. */
   .photo { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); height: min(calc(100% - 354px - env(safe-area-inset-bottom)), 96vw); }
-  .page .arrow { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); padding: 15px 16px; border: 0; }
-  .page .plus { padding: 13px; border: 0; }
+  .page .arrow { top: calc(104px + (100% - 334px - env(safe-area-inset-bottom)) / 2); padding: 15px 16px; }
+  .page .plus { padding: 13px; }
   .arrow[data-side="left"] { left: 0; }
   .arrow[data-side="right"] { right: 0; }
   .specs { top: 66px; right: var(--pad); left: var(--pad); width: auto; grid-auto-flow: column; justify-content: start; gap: 22px; transform: none; }

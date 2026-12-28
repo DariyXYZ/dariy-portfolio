@@ -28,6 +28,8 @@
 Кольца по фото (`square-glass`, `pearl-bar`, `fang-crown`): `JEWELRY_SRC` указывает на папку `photo-rings/out` генератора колец.
 Части `glass` и `pearl` получают свой материал: горный хрусталь `createCrystal()` в `gem-material.ts` (внутри фотография породы `public/jewelry/quartz.webp`), жемчуг в `finishes.ts`, в воске и зебре они скрыты.
 
+Украшение на лицо (`face-piece`): `JEWELRY_SRC` указывает на `face-piece/out` генератора колец (`face_piece.py`), исходник Дария лежит рядом. Часть `silicone` — носоупоры, материал `createSilicone()` в `finishes.ts`.
+
 Ажурная коллекция (`openwork-ring`, `openwork-pendant`, `openwork-earring`): `JEWELRY_SRC` указывает на `openwork/out` генератора колец. Места аметистов подвески ложатся в .json рядом с .glb, его копируем в `src/features/jewelry/`.
 
 Кольцо из рук (`hand-mill`): руки сначала сплавляет в Rhino скрипт `GradientShrinkWrap.cs`, результат `hand mill - wrap.3dm` упрощает `wrapped()`.

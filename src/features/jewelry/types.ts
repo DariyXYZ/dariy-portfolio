@@ -30,7 +30,7 @@ export type SetStone = { seat: number[]; tone: [number, number, number] };
 export type Version = { id: string; label: Text; gems?: SetStone[] };
 
 export type Piece = {
-  /** Он же якорь ссылки: /jewelry/#signet */
+  /** Он же якорь миниатюры: #signet */
   id: string;
   client: ClientId;
   name: Text;
