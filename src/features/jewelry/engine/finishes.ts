@@ -174,7 +174,7 @@ export function createPearl(): THREE.MeshPhysicalMaterial {
   return material;
 }
 
-/** Общая часть опала и розового камня: место в мм и тон, записанный в модели (атрибут grain). */
+/** Место в мм и тон, записанный в модели (атрибут grain). */
 function stoneShader(material: THREE.MeshPhysicalMaterial, color: string, after: string): THREE.MeshPhysicalMaterial {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
@@ -189,47 +189,51 @@ function stoneShader(material: THREE.MeshPhysicalMaterial, color: string, after:
       .replace("#include <color_fragment>", `#include <color_fragment>\n${color}`)
       .replace("#include <opaque_fragment>", `${after}\n#include <opaque_fragment>`);
   };
-  /* Тексты функций у опала и розового камня одинаковы: без своего ключа оба получили бы один шейдер. */
   material.customProgramCacheKey = () => color + after;
   return material;
 }
 
 /**
- * Грубый розовый камень в сколах, вроде родонита или розового турмалина. Свет входит внутрь: под поверхностью лежат ещё два слоя,
- * которые сдвигаются при повороте. Грани сколов есть в самой модели и вспыхивают по одной. Светлые сколы отдают атласом. Тон измерен по месту.
+ * Колотый розовый камень. Цвет берётся из картинки, снятой сверху по габариту модели: у каждого осколка в ней свой кусок породы.
+ * Сколы и шершавость есть в самой модели, картинка добавляет мелкий рельеф. Лака нет: блестят только светлые чешуйки.
  */
-export function createRock(): THREE.MeshPhysicalMaterial {
-  const material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.1, vertexColors: true });
-  return stoneShader(material, `
-        /* Взгляд в координатах модели, после преломления он круче. */
-        vec3 look = normalize(normalize(vViewPosition) * vTurn);
-        vec3 inside = normalize(look + vec3(0.0, 0.0, 1.1));
-        vec3 upper = vSpot - inside * 0.7, lower = vSpot - inside * 2.2;
-        float mist = layers(vec3(upper.x * 0.32 + upper.y * 0.2, upper.y * 1.3 - upper.x * 0.8, upper.z) + 4.0);
-        float deep = layers(lower * 0.42 + 19.0);
-        float tone = clamp(1.02 * vTone - 0.06 + 0.3 * (mist - 0.46) + 0.3 * (deep - 0.46) + 0.1 * (layers(vSpot * 3.1) - 0.46), 0.0, 1.0);
-        vec3 stone = mix(vec3(0.055, 0.008, 0.01), vec3(0.3, 0.018, 0.04), smoothstep(0.02, 0.3, tone));
-        stone = mix(stone, vec3(0.62, 0.075, 0.19), smoothstep(0.25, 0.55, tone));
-        stone = mix(stone, vec3(0.85, 0.25, 0.48), smoothstep(0.55, 0.85, tone));
-        stone = mix(stone, vec3(0.96, 0.52, 0.74), smoothstep(0.85, 1.0, tone));
-        /* Местами камень краснее, местами бурый. */
-        stone = mix(stone, stone * vec3(1.0, 0.8, 0.5), smoothstep(0.42, 0.62, layers(vSpot * 0.16 + 40.0)) * (1.0 - smoothstep(0.4, 0.65, tone)));
-        /* Белёсые перья трещин в толще. */
-        float feather = 1.0 - smoothstep(0.0, 0.035, abs(fract(dot(upper, vec3(0.13, 0.21, 0.09)) + 0.9 * layers(upper * 0.6 + 60.0)) - 0.5));
-        stone = mix(stone, vec3(0.9, 0.55, 0.64), 0.3 * feather * smoothstep(0.45, 0.62, layers(upper * 1.4 + 9.0)));
-        diffuseColor.rgb *= stone;`, `{
-          vec3 seen = normalize(vViewPosition), sun = normalize(vec3(-0.35, 0.65, 0.68));
-          /* Грань скола вспыхивает целиком, когда поймает свет. */
-          float flash = pow(max(dot(reflect(-seen, normal), sun), 0.0), 22.0);
-          /* Мелкая искра на изломе. */
-          vec3 chip = floor(vSpot * 5.5);
-          vec3 tip = vec3(grainHash(chip + 2.0), grainHash(chip + 12.0), grainHash(chip + 23.0)) - 0.5;
-          float spark = pow(max(dot(reflect(-seen, normalize(normal + 0.8 * normalize(vTurn * tip + 1e-5))), sun), 0.0), 60.0) * step(0.62, grainHash(chip + 47.0));
-          /* Атлас вдоль спайности. */
-          float silk = pow(max(dot(reflect(-seen, normal), sun), 0.0), 7.0) * (0.55 + 0.9 * layers(vec3(vSpot.x * 0.7 + vSpot.y * 1.2, vSpot.y * 6.0 - vSpot.x * 3.5, 2.0)));
-          vec3 glow = mix(vec3(0.75, 0.16, 0.26), vec3(1.0, 0.72, 0.88), smoothstep(0.35, 0.8, tone));
-          outgoingLight += (glow * (0.5 * flash + 0.42 * silk * smoothstep(0.35, 0.9, tone)) + vec3(1.0, 0.85, 0.9) * 0.3 * spark) * uStudio;
+export function createRock(photo: THREE.Texture, box: THREE.Box3): THREE.MeshPhysicalMaterial {
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.7, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uPhoto = { value: photo };
+    shader.uniforms.uFrame = { value: new THREE.Vector4(box.min.x, box.min.y, box.max.x - box.min.x, box.max.y - box.min.y) };
+    shader.uniforms.uTop = { value: box.max.z };
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vSpot;\nvarying vec3 vFace;\nvoid main() {\n  vSpot = position;\n  vFace = normal;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", `varying vec3 vSpot;
+        varying vec3 vFace;
+        uniform sampler2D uPhoto;
+        uniform vec4 uFrame;
+        uniform float uTop;
+        const vec3 LUMA = vec3(0.3, 0.55, 0.15);
+        void main() {
+          /* На крутых стенках место в картинке сдвигается с глубиной, иначе породу растянуло бы в полосы. */
+          vec2 spot = vSpot.xy - uFrame.xy, wall = spot + vec2(0.6, 0.8) * (uTop - vSpot.z);
+          vec3 ore = mix(texture2D(uPhoto, spot / uFrame.zw).rgb, texture2D(uPhoto, wall / uFrame.zw).rgb, smoothstep(0.55, 0.8, length(normalize(vFace).xy)));`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        diffuseColor.rgb *= ore * vec3(1.25, 1.2, 1.35);`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        float flake = smoothstep(0.35, 0.8, dot(ore, LUMA));
+        roughnessFactor = mix(0.72, 0.34, flake);`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        {
+          float h = dot(ore, LUMA);
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          float unit = length(sx) / max(length(dFdx(vSpot)), 1e-6);
+          vec2 slope = clamp(vec2(dFdx(h), dFdy(h)) * 0.1 * unit, -0.5 * length(sx), 0.5 * length(sx));
+          normal = normalize(abs(det) * normal - sign(det) * (slope.x * r1 + slope.y * r2));
         }`);
+  };
+  material.customProgramCacheKey = () => "rock";
+  return material;
 }
 
 /**

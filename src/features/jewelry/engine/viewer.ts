@@ -120,7 +120,7 @@ export class JewelryViewer {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   private studio: Studio;
-  private rock: Promise<THREE.Texture> | null = null;
+  private photos = new Map<string, Promise<THREE.Texture>>();
   private readonly lens = new Lens(innerWidth < 700 ? 20 : 40);
   private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   private cache = new Map<string, Promise<Loaded>>();
@@ -362,28 +362,32 @@ export class JewelryViewer {
     this.enamelMaterial.dispose();
     this.lens.dispose();
     this.studio.dispose();
-    void this.rock?.then((texture) => texture.dispose()).catch(() => undefined);
+    this.photos.forEach((photo) => void photo.then((texture) => texture.dispose()).catch(() => undefined));
     this.renderer.dispose();
   }
 
-  /** Фотография породы для горного хрусталя, нужна только одному кольцу. */
-  private quartz(): Promise<THREE.Texture> {
-    this.rock ??= new THREE.TextureLoader().loadAsync("/jewelry/quartz.webp").then((texture) => {
+  /** Фотография породы: горному хрусталю и розовому камню, у каждого своё изделие. */
+  private photo(name: string): Promise<THREE.Texture> {
+    const cached = this.photos.get(name);
+    if (cached) return cached;
+    const photo = new THREE.TextureLoader().loadAsync(`/jewelry/${name}.webp`).then((texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.anisotropy = 8;
       if (this.disposed) texture.dispose();
       return texture;
     });
-    this.rock.catch(() => (this.rock = null));
-    return this.rock;
+    this.photos.set(name, photo);
+    photo.catch(() => this.photos.delete(name));
+    return photo;
   }
 
   private load(url: string, seats?: number[][], stones?: SetStone[], worn = false): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then(async (gltf) => {
-      const rock = hasMaterial(gltf.scene, "glass") ? await this.quartz() : null;
+      const rock = hasMaterial(gltf.scene, "glass") ? await this.photo("quartz") : null;
+      const ore = hasMaterial(gltf.scene, "rock") ? await this.photo("pink-stone") : null;
       this.files.delete(url);
       gltf.scene.updateMatrixWorld(true);
       const group = new THREE.Group();
@@ -425,7 +429,10 @@ export class JewelryViewer {
           mesh.userData.ownColor = true;
         }
         if (kind === "pearl") mesh.material = underLamp(createPearl());
-        if (kind === "rock") mesh.material = underLamp(createRock());
+        if (kind === "rock" && ore) {
+          geometry.computeBoundingBox();
+          mesh.material = underLamp(createRock(ore, geometry.boundingBox!));
+        }
         if (kind === "opal") mesh.material = underLamp(createOpal());
         if (kind === "silicone") mesh.material = underLamp(createSilicone());
         group.add(mesh);
