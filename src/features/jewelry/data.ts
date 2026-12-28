@@ -87,8 +87,8 @@ export const pieces: Piece[] = [
     pose: { rotation: [-0.12, -0.3, 0], fit: 1.1 },
     gems: pinkNecklace.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [133.5, 190.4, 4.6],
-    weight: 41.4,
+    size: [133.5, 190.4, 7.8],
+    weight: 49.6,
     note: { en: "Hinged collar, 79 layered trays, blades and rods, two fields of rough pink stone, eight diamonds, made after a photo reference", ru: "Шарнирный обод, 79 лотков, пластин и прутков в несколько слоёв, два поля грубого розового камня, восемь бриллиантов, по фото-референсу" },
   },
   {
