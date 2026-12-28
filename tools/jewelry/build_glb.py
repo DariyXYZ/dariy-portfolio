@@ -347,7 +347,7 @@ def rest(V, N, F, light, pit, scene, stones, size, step=0.45):
     v, at = np.unique(v.round(5), axis=0, return_inverse=True); f = at.ravel()[f]
     n = np.tile([0.0, 0.0, 1.0], (len(v), 1))
     both = trimesh.util.concatenate([scene, *(trimesh.Trimesh(a, c, process=False) for a, _, c in stones)])
-    sky = ao(v, n, both, size, rays=700)
+    sky = 0.75 * ao(v, n, scene, size, rays=400) + 0.25 * ao(v, n, both, size, rays=400)  # камень прозрачный и почти не заслоняет
     shade = np.minimum(sky - np.percentile(sky, 95), 0)
     print("тень под камнем", len(v), "точек, глубина", shade.min().round(2))
     keep = F[~face]; used, back = np.unique(keep, return_inverse=True)
@@ -581,6 +581,8 @@ def photo_ring(name, keep=0.3):
     import shutil, subprocess, tempfile
     from scipy.spatial import cKDTree
     D = np.load(SRC + name + ".npz")
+    if "sv" in D and name in SHEET:  # построено по точным контурам, а не по сетке: упрощать нечего, нормали уже верные
+        return {"stamp": [D["v"], D["n"].astype(float), D["f"]]}, D["pt"], D["w"]
     with tempfile.TemporaryDirectory() as tmp:
         a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
         trimesh.Trimesh(D["v"], D["f"], vertex_normals=D["n"], process=False).export(a, include_normals=True)

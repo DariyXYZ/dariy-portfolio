@@ -170,19 +170,19 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
           c = mix(c, body, milk * 0.92);
           solid = mix(0.34 + 0.64 * milk, 1.0, f);
           #ifdef RAW
-            /* Свет рассеивается в толще: у каждой грани свой ровный тон, рёбра светлее, середина прозрачнее. */
+            /* Прозрачный кристалл: грань к зрителю пропускает металл, боковые отражают свет и белеют, рёбра светятся. */
             float rib = 1e9;
             for (int i = 0; i < PLANES; i++) {
               float turn = dot(uPlanes[i].xyz, n);
               if (turn < 0.995) rib = min(rib, (uPlanes[i].w - dot(uPlanes[i].xyz, vP)) / sqrt(1.0 - turn * turn));
             }
             rib = max(rib, 0.0);
-            float veil = smoothstep(0.2, 0.75, l), side = dot(world, normalize(vec3(-0.45, 0.75, 0.5)));
-            float tone = (0.5 + 0.34 * side) * mix(0.82, 1.14, veil) + 0.3 * exp(-rib * 9.0) + 0.1 * exp(-rib * 1.6);
-            float haze = 1.0 - exp(-far * mix(0.3, 0.75, veil));
-            c = mix(c * 0.8, vec3(0.93, 0.99, 1.03) * tone * (uStudio + 0.03 * uLampPower * uStones), 0.35 + 0.6 * haze);
-            solid = clamp(0.3 + 0.55 * haze + 0.3 * exp(-rib * 5.0), 0.0, 0.97);
-            f *= 0.45;
+            float through = smoothstep(0.62, 0.97, -dot(n, rd)), veil = smoothstep(0.55, 0.9, l);
+            float side = dot(world, normalize(vec3(-0.45, 0.75, 0.5)));
+            float edge = exp(-rib * 14.0) + 0.22 * exp(-rib * 2.5);
+            vec3 light = vec3(0.95, 1.0, 1.03) * (uStudio + 0.03 * uLampPower * uStones);
+            solid = clamp(mix(0.62, 0.1, through) + 0.3 * veil + 0.55 * edge + 0.25 * smoothstep(0.35, 1.2, dot(c, vec3(0.333))), 0.0, 0.95);
+            c = mix(c * 0.7, light * (0.62 + 0.3 * side + 0.3 * edge), 0.65);
           #endif
         #endif
         gl_FragColor = vec4(mix(c, env(reflect(rd, n)), f), solid);

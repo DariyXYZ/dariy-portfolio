@@ -153,12 +153,12 @@ export function createSatin(id: FinishId, scratches: THREE.Texture): THREE.Mater
         varying vec3 vSpot;
         varying vec3 vFace;
         void main() {
-          /* Картинка 26 мм ложится с трёх сторон, на изгибе ленты стороны плавно сменяются. */
+          /* Картинка 38 мм ложится с трёх сторон, на изгибе ленты стороны плавно сменяются. */
           vec3 side = pow(abs(normalize(vFace)), vec3(6.0));
           side /= side.x + side.y + side.z;
-          vec3 mark = side.z * texture2D(uScratches, vSpot.xy / 26.0).rgb
-            + side.x * texture2D(uScratches, vSpot.zy / 26.0 + 0.37).rgb
-            + side.y * texture2D(uScratches, vSpot.xz / 26.0 + 0.71).rgb;
+          vec3 mark = side.z * texture2D(uScratches, vSpot.xy / 38.0).rgb
+            + side.x * texture2D(uScratches, vSpot.zy / 38.0 + 0.37).rgb
+            + side.y * texture2D(uScratches, vSpot.xz / 38.0 + 0.71).rgb;
           float scratch = pow(mark.g, 1.0 / 2.2) - 0.5;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
         diffuseColor.rgb *= 0.86 + 1.45 * scratch;`)
