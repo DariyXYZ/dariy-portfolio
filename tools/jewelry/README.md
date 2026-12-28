@@ -34,5 +34,5 @@
 
 Кольцо из рук (`hand-mill`): руки сначала сплавляет в Rhino скрипт `GradientShrinkWrap.cs`, результат `hand mill - wrap.3dm` упрощает `wrapped()`.
 
-Кольца `beam-ring` и `skyline-ring` строит `ring-generator/photo-rings/built_rings.py`, вся цепочка до сайта: `bash site.sh имя` там же. Места камней ложатся в `src/features/jewelry/<имя>.json`. `plate-ring`, `pink-necklace` и `opal-necklace` строит `photo_set.py` в той же папке; части `rock` и `opal` в .glb хранят в синем канале тон камня, части `facet-*` это гранёные вставки не круглой формы.
+Кольцо `beam-ring` строит `ring-generator/photo-rings/beam_set.py`, `skyline-ring` строит `built_rings.py` там же, вся цепочка до сайта: `bash site.sh имя` там же. Места камней ложатся в `src/features/jewelry/<имя>.json`. `plate-ring`, `pink-necklace` и `opal-necklace` строит `photo_set.py` в той же папке; части `rock` и `opal` в .glb хранят в синем канале тон камня, части `facet-*` это гранёные вставки не круглой формы.
 Плоские грани этих колец получают точную нормаль, см. `planes()`. Часть `gold` в .glb остаётся золотой в серебре и чернении.

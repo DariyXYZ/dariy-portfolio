@@ -203,7 +203,7 @@ export function createRock(): THREE.MeshPhysicalMaterial {
         float vein = 1.0 - smoothstep(0.0, 0.03, abs(fold - 0.5) + 0.03 * cloud);
         vec3 pink = mix(vec3(0.2, 0.012, 0.03), vec3(0.8, 0.2, 0.38), clamp(0.95 * vTone - 0.08 + 1.5 * (cloud - 0.45), 0.0, 1.0));
         pink = mix(pink, vec3(0.2, 0.02, 0.035), 0.55 * vein);
-        diffuseColor.rgb *= mix(pink, vec3(0.92, 0.5, 0.62), 0.5 * smoothstep(0.62, 0.8, fold));`, "");
+        diffuseColor.rgb *= mix(pink, vec3(0.9, 0.42, 0.56), 0.35 * smoothstep(0.55, 0.95, fold));`, "");
 }
 
 /**

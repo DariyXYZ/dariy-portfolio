@@ -8,7 +8,7 @@ import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material"
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
 
-type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; own: FinishId; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
+type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: boolean; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
 
 const FOV = 22;
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
@@ -129,8 +129,7 @@ export class JewelryViewer {
   private finishes = new Map<string, THREE.Material>();
   private current: Loaded | null = null;
   private pose: PiecePose = { rotation: [0, 0, 0], fit: 1 };
-  /** Выбор человека; пока его нет, у каждого изделия свой металл. */
-  private finish: FinishId | null = null;
+  private finish: FinishId = "silver";
   private enamel: EnamelId = "none";
   private readonly enamelMaterial = underLamp(createEnamel());
   private request = 0;
@@ -194,9 +193,9 @@ export class JewelryViewer {
     this.resize();
   }
 
-  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean, own?: FinishId, keepView = false): Promise<void> {
+  async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: boolean, keepView = false): Promise<void> {
     const request = ++this.request;
-    this.wanted = this.load(url, seats, stones, worn, own);
+    this.wanted = this.load(url, seats, stones, worn);
     const next = await this.wanted;
     if (this.disposed || request !== this.request || next === this.current) return;
     /* Шейдеры готовим до показа: прежнее изделие остаётся на экране и не замирает. */
@@ -242,7 +241,7 @@ export class JewelryViewer {
   }
 
   /** Под полосой загрузки скачиваем и разбираем все изделия: дальше они открываются сразу. onProgress получает долю от 0 до 1. */
-  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean; own?: FinishId }[], onProgress: (part: number) => void): Promise<void> {
+  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: boolean }[], onProgress: (part: number) => void): Promise<void> {
     let fetched = 0, parsed = 0;
     const tell = () => !this.disposed && onProgress((fetched * 0.8 + parsed * 0.2) / models.length);
     /* Качаем по четыре файла сразу, разбираем по очереди: разбор занимает главный поток. */
@@ -255,11 +254,11 @@ export class JewelryViewer {
       }
     };
     await Promise.all([pull(), pull(), pull(), pull()]);
-    for (const { url, seats, stones, worn, own } of models) {
+    for (const { url, seats, stones, worn } of models) {
       if (this.disposed) return;
       await this.wanted?.catch(() => undefined);
       await idle();
-      const loaded = await this.load(url, seats, stones, worn, own).catch(() => undefined);
+      const loaded = await this.load(url, seats, stones, worn).catch(() => undefined);
       for (const gem of loaded?.gems ?? []) if (!this.disposed) await this.compile(gem);
       parsed++;
       tell();
@@ -309,7 +308,7 @@ export class JewelryViewer {
     this.wake();
   }
 
-  setFinish(finish: FinishId | null): void {
+  setFinish(finish: FinishId): void {
     this.finish = finish;
     this.applyFinish();
     this.wake();
@@ -380,7 +379,7 @@ export class JewelryViewer {
     return this.rock;
   }
 
-  private load(url: string, seats?: number[][], stones?: SetStone[], worn = false, own: FinishId = "silver"): Promise<Loaded> {
+  private load(url: string, seats?: number[][], stones?: SetStone[], worn = false): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then(async (gltf) => {
@@ -389,7 +388,7 @@ export class JewelryViewer {
       gltf.scene.updateMatrixWorld(true);
       const group = new THREE.Group();
       const metal: THREE.Mesh[] = [];
-      const gold: THREE.Mesh[] = []; // золотые детали серебряного изделия
+      const gold: THREE.Mesh[] = []; // гладкие касты: металл общий, без литейного зерна
       const gems: THREE.Mesh[] = [];
       const enamel: THREE.Mesh[] = [];
       const inlay: THREE.Mesh[] = []; // жемчуг, силикон, опал и розовый камень: свой материал, выбор металла его не меняет
@@ -443,7 +442,7 @@ export class JewelryViewer {
         const step = Math.max(1, Math.floor(points.count / 400));
         return Array.from({ length: Math.floor(points.count / step) }, (_, i) => new THREE.Vector3().fromBufferAttribute(points, i * step));
       });
-      return { group, metal, gold, gems, enamel, inlay, worn, own, radius, detail, outline };
+      return { group, metal, gold, gems, enamel, inlay, worn, radius, detail, outline };
     });
     promise.catch(() => this.cache.delete(url));
     this.cache.set(url, promise);
@@ -462,12 +461,12 @@ export class JewelryViewer {
   }
 
   private dress(piece: Loaded): void {
-    const finish = this.finish ?? piece.own;
-    const material = this.material(finish, piece.worn);
+    const material = this.material(this.finish, piece.worn);
     piece.metal.forEach((m) => (m.material = material));
-    const cast = finish !== "wax" && finish !== "zebra";
-    const accent = cast ? this.material("gold") : material;
-    piece.gold.forEach((m) => (m.material = accent));
+    const cast = this.finish !== "wax" && this.finish !== "zebra";
+    /* Касты гладкие и без литейного зерна, но металл у них тот же, что у всего изделия. */
+    const smooth = this.material(this.finish);
+    piece.gold.forEach((m) => (m.material = smooth));
     piece.inlay.forEach((m) => (m.visible = cast));
     paintEnamel(this.enamelMaterial, this.enamel);
     piece.enamel.forEach((m) => (m.visible = cast && this.enamel !== "none"));

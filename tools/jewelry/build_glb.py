@@ -533,6 +533,7 @@ def signet(path, keep=0.35):
 
 OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
 GOTHIC = {"gothic-ring": 0.13, "gothic-bracelet": 0.13, "gothic-earring": 0.17}  # из ring-generator/gothic (gothic.py): какую долю треугольников оставить
+# beam-ring строит beam_set.py
 BUILT = ("beam-ring", "skyline-ring", "plate-ring", "pink-necklace", "opal-necklace")  # из ring-generator/photo-rings (built_rings.py и photo_set.py): камни в .json, золотые касты отдельной частью gold
 PHOTO = ("square-glass", "pearl-bar", "fang-crown", *OPENWORK, *GOTHIC, *BUILT, "face-piece")  # face-piece из ring-generator/face-piece
 
@@ -565,7 +566,7 @@ def photo_ring(name, keep=0.3):
     with tempfile.TemporaryDirectory() as tmp:
         a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
         trimesh.Trimesh(D["v"], D["f"], vertex_normals=D["n"], process=False).export(a, include_normals=True)
-        subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", "0.0006"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", f"{min(0.0006, 0.02 / np.ptp(D['v'], axis=0).max()):.7f}"], check=True, stdout=subprocess.DEVNULL)
         low = trimesh.load(b, process=False, force="mesh")
     print("после упрощения", len(low.faces))
     tree = cKDTree(D["v"]); at = tree.query(low.vertices)[1]

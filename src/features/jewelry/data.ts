@@ -186,13 +186,13 @@ export const pieces: Piece[] = [
     id: "beam-ring",
     client: "hkl",
     name: { en: "Beam ring", ru: "Кольцо с балкой" },
-    pose: { rotation: [0.26, 0.5, 0], fit: 1.35 },
+    pose: { rotation: [0.28, 0.5, 0], fit: 1.35 },
     gems: beamRing.map((seat) => ({ seat })),
     worn: true,
     hasEnamel: false,
-    size: [53.5, 44.8, 15.7],
-    weight: 16.7,
-    note: { en: "Two open frames with a slotted beam between them, five gold collets with 2 mm diamonds, made after a photo reference", ru: "Две ажурные рамы, между ними сквозная балка, пять золотых кастов с бриллиантами 2 мм, по фото-референсу" },
+    size: [56.5, 42, 9.5],
+    weight: 15,
+    note: { en: "A slotted beam held by three upright loops and three bent hooks, triple band, five collets with 1.9 mm diamonds, made after a photo reference", ru: "Сквозная балка в обхвате трёх петель и трёх гнутых крючьев, тройной обод, пять кастов с бриллиантами 1,9 мм, по фото-референсу" },
   },
   {
     id: "skyline-ring",
@@ -224,7 +224,6 @@ export const pieces: Piece[] = [
     name: { en: "Pink stone necklace", ru: "Колье с розовым камнем" },
     pose: { rotation: [-0.12, -0.3, 0], fit: 1.1 },
     gems: pinkNecklace.map((seat) => ({ seat })),
-    finish: "gold",
     hasEnamel: false,
     size: [133.7, 190.5, 4.5],
     weight: 41.1,
@@ -240,7 +239,7 @@ export const pieces: Piece[] = [
     hasEnamel: false,
     size: [139.1, 206.5, 4.6],
     weight: 67.2,
-    note: { en: "Eroded cast silver, seven opals, a ruby, a garnet, a diamond and a grey cabochon in gold collets, made after a photo reference", ru: "Литое серебро с рваным краем, в золотых кастах семь опалов, рубин, гранат, бриллиант и серый кабошон, по фото-референсу" },
+    note: { en: "Eroded cast silver, seven opals, a ruby, a garnet, a diamond and a grey cabochon in collets, made after a photo reference", ru: "Литое серебро с рваным краем, в кастах семь опалов, рубин, гранат, бриллиант и серый кабошон, по фото-референсу" },
   },
   {
     id: "face-piece",
@@ -311,8 +310,8 @@ export const pieces: Piece[] = [
 ];
 
 /** Что показывает просмотрщик: одна модель у обычного изделия, по модели на версию у остальных. */
-export const modelsOf = ({ id, seats, gems, worn, finish: own, versions }: Piece) =>
-  versions?.map((v) => ({ id: `${id}-${v.id}`, seats, gems: v.gems, worn, own })) ?? [{ id, seats, gems, worn, own }];
+export const modelsOf = ({ id, seats, gems, worn, versions }: Piece) =>
+  versions?.map((v) => ({ id: `${id}-${v.id}`, seats, gems: v.gems, worn })) ?? [{ id, seats, gems, worn }];
 
 export const pieceModels = pieces.flatMap(modelsOf);
 

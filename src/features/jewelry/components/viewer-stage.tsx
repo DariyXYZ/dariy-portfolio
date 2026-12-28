@@ -29,7 +29,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   const [activeId, setActiveId] = useState(pieces[0].id);
   const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото
   const [closeId, setCloseId] = useState<string | null>(null); // к детали какого изделия подошла камера
-  const [picked, setPicked] = useState<FinishId | null>(null); // пока человек не выбрал металл, у изделия свой
+  const [finish, setFinish] = useState<FinishId>("silver");
   const [coated, setCoated] = useState(true);
   const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
   const [versionId, setVersionId] = useState("");
@@ -40,7 +40,6 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   const [progress, setProgress] = useState(0); // доля загруженных изделий для полосы при входе
   const [epoch, setEpoch] = useState(0); // новый холст, если видеокарта сбросила старый
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
-  const finish = picked ?? piece.finish ?? "silver";
   const versions = piece.versions ?? [];
   const version = Math.max(0, versions.findIndex((v) => v.id === versionId));
   const modelId = modelsOf(piece)[version].id;
@@ -97,9 +96,9 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   useEffect(() => {
     if (engine !== "ready") return;
     let cancelled = false;
-    const { seats, gems, worn, own } = modelsOf(piece)[version];
+    const { seats, gems, worn } = modelsOf(piece)[version];
     viewer.current
-      ?.setPiece(models[modelId], piece.pose, seats, gems, worn, own, shownPiece.current === piece.id)
+      ?.setPiece(models[modelId], piece.pose, seats, gems, worn, shownPiece.current === piece.id)
       .then(() => {
         if (cancelled) return;
         shownPiece.current = piece.id;
@@ -117,7 +116,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (!warm) return;
-    const all = connection?.saveData ? [] : pieceModels.map(({ id, seats, gems, worn, own }) => ({ url: models[id], seats, stones: gems, worn, own }));
+    const all = connection?.saveData ? [] : pieceModels.map(({ id, seats, gems, worn }) => ({ url: models[id], seats, stones: gems, worn }));
     const grow = (part: number) => setProgress((was) => Math.max(was, part));
     void viewer.current?.preload(all, grow).finally(() => grow(1));
   }, [warm, models, epoch]);
@@ -132,7 +131,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
     if (opened) viewer.current?.appear();
   }, [opened]);
 
-  useEffect(() => viewer.current?.setFinish(picked), [engine, picked]);
+  useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
   useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
   useEffect(() => viewer.current?.setCloseUp(close), [engine, close, shown]);
 
@@ -295,7 +294,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
             <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
           </>
         )}
-        <Options lang={lang} label={copy.material} options={finishes} value={finish} disabled={!model} onSelect={setPicked} />
+        <Options lang={lang} label={copy.material} options={finishes} value={finish} disabled={!model} onSelect={setFinish} />
       </div>
     </div>
   );
