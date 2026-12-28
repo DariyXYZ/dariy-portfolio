@@ -1,37 +1,22 @@
 import { useSyncExternalStore } from "react";
 
-const KEY = "jewelry-night";
-/** Запасное значение, если браузер не даёт хранилище. */
-let fallback = true;
+/** Страница всегда открывается чёрной, поэтому дневной режим живёт только до перезагрузки. */
+let current = true;
+const listeners = new Set<() => void>();
 
 function subscribe(notify: () => void): () => void {
-  window.addEventListener(KEY, notify);
-  window.addEventListener("storage", notify);
+  listeners.add(notify);
   return () => {
-    window.removeEventListener(KEY, notify);
-    window.removeEventListener("storage", notify);
+    listeners.delete(notify);
   };
 }
 
-function read(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== "0";
-  } catch {
-    return fallback;
-  }
+function setNight(next: boolean): void {
+  current = next;
+  listeners.forEach((notify) => notify());
 }
 
-/** Ночной режим: выбор запоминает браузер, без выбора страница тёмная. */
+/** Ночной режим. */
 export function useNight(): [boolean, (night: boolean) => void] {
-  const night = useSyncExternalStore(subscribe, read, () => true);
-  const setNight = (next: boolean) => {
-    fallback = next;
-    try {
-      localStorage.setItem(KEY, next ? "1" : "0");
-    } catch {
-      /* Хранилище закрыто: режим живёт до перезагрузки. */
-    }
-    window.dispatchEvent(new Event(KEY));
-  };
-  return [night, setNight];
+  return [useSyncExternalStore(subscribe, () => current, () => true), setNight];
 }
