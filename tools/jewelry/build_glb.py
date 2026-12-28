@@ -605,7 +605,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, "plate-ring": 0.12, "pink-necklace": 0.1, "opal-necklace": 0.2, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
+        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, "plate-ring": 0.12, "pink-necklace": 0.08, "opal-necklace": 0.2, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():

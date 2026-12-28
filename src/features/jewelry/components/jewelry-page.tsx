@@ -3,11 +3,10 @@
 import Image from "next/image";
 import { site } from "@/config/site";
 import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../copy";
-import { clients } from "../data";
+import { clients, pieces } from "../data";
 import type { Lang } from "../types";
 import { useLang } from "../use-lang";
 import { useNight } from "../use-night";
-import { useOrder } from "../use-order";
 import { ViewerStage } from "./viewer-stage";
 import styles from "./jewelry.module.css";
 
@@ -19,7 +18,6 @@ const langs: { id: Lang; label: string; name: string }[] = [
 export function JewelryPage({ models }: { models: Record<string, string> }) {
   const [lang, setLang] = useLang();
   const [night, setNight] = useNight();
-  const order = useOrder();
 
   return (
     <div className={styles.page} lang={lang} data-night={night || undefined}>
@@ -45,12 +43,12 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
             </a>
           </div>
         </div>
-        <ViewerStage lang={lang} order={order} models={models} />
+        <ViewerStage lang={lang} order={pieces} models={models} />
       </section>
 
       <section className={styles.feed} aria-label={say(copy.pieces, lang)}>
         <div className={styles.thumbs}>
-          {order.map((p) => (
+          {pieces.map((p) => (
             <a key={p.id} href={"#" + p.id}>
               <Image src={`/jewelry/thumbs/${p.id}.webp`} alt="" width={480} height={480} />
               <span>

@@ -194,16 +194,42 @@ function stoneShader(material: THREE.MeshPhysicalMaterial, color: string, after:
   return material;
 }
 
-/** Грубый розовый камень вроде родонита: непрозрачный, с тёмными прожилками и светлыми сколами. Тон у каждой плитки мозаики свой. */
+/**
+ * Грубый розовый камень в сколах, вроде родонита или розового турмалина. Свет входит внутрь: под поверхностью лежат ещё два слоя,
+ * которые сдвигаются при повороте. Грани сколов есть в самой модели и вспыхивают по одной. Светлые сколы отдают атласом. Тон измерен по месту.
+ */
 export function createRock(): THREE.MeshPhysicalMaterial {
-  const material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.16, vertexColors: true });
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.1, vertexColors: true });
   return stoneShader(material, `
-        float cloud = layers(vSpot * 0.22 + 2.0);
-        float fold = grainNoise(vec3(vSpot.x * 0.16 + vSpot.y * 0.1, vSpot.y * 0.5 - vSpot.x * 0.3, 3.0 + 9.0 * vTone) + 2.0 * cloud);
-        float vein = 1.0 - smoothstep(0.0, 0.03, abs(fold - 0.5) + 0.03 * cloud);
-        vec3 pink = mix(vec3(0.2, 0.012, 0.03), vec3(0.8, 0.2, 0.38), clamp(0.95 * vTone - 0.08 + 1.5 * (cloud - 0.45), 0.0, 1.0));
-        pink = mix(pink, vec3(0.2, 0.02, 0.035), 0.55 * vein);
-        diffuseColor.rgb *= mix(pink, vec3(0.9, 0.42, 0.56), 0.35 * smoothstep(0.55, 0.95, fold));`, "");
+        /* Взгляд в координатах модели, после преломления он круче. */
+        vec3 look = normalize(normalize(vViewPosition) * vTurn);
+        vec3 inside = normalize(look + vec3(0.0, 0.0, 1.1));
+        vec3 upper = vSpot - inside * 0.7, lower = vSpot - inside * 2.2;
+        float mist = layers(vec3(upper.x * 0.32 + upper.y * 0.2, upper.y * 1.3 - upper.x * 0.8, upper.z) + 4.0);
+        float deep = layers(lower * 0.42 + 19.0);
+        float tone = clamp(1.02 * vTone - 0.06 + 0.3 * (mist - 0.46) + 0.3 * (deep - 0.46) + 0.1 * (layers(vSpot * 3.1) - 0.46), 0.0, 1.0);
+        vec3 stone = mix(vec3(0.055, 0.008, 0.01), vec3(0.3, 0.018, 0.04), smoothstep(0.02, 0.3, tone));
+        stone = mix(stone, vec3(0.62, 0.075, 0.19), smoothstep(0.25, 0.55, tone));
+        stone = mix(stone, vec3(0.85, 0.25, 0.48), smoothstep(0.55, 0.85, tone));
+        stone = mix(stone, vec3(0.96, 0.52, 0.74), smoothstep(0.85, 1.0, tone));
+        /* Местами камень краснее, местами бурый. */
+        stone = mix(stone, stone * vec3(1.0, 0.8, 0.5), smoothstep(0.42, 0.62, layers(vSpot * 0.16 + 40.0)) * (1.0 - smoothstep(0.4, 0.65, tone)));
+        /* Белёсые перья трещин в толще. */
+        float feather = 1.0 - smoothstep(0.0, 0.035, abs(fract(dot(upper, vec3(0.13, 0.21, 0.09)) + 0.9 * layers(upper * 0.6 + 60.0)) - 0.5));
+        stone = mix(stone, vec3(0.9, 0.55, 0.64), 0.3 * feather * smoothstep(0.45, 0.62, layers(upper * 1.4 + 9.0)));
+        diffuseColor.rgb *= stone;`, `{
+          vec3 seen = normalize(vViewPosition), sun = normalize(vec3(-0.35, 0.65, 0.68));
+          /* Грань скола вспыхивает целиком, когда поймает свет. */
+          float flash = pow(max(dot(reflect(-seen, normal), sun), 0.0), 22.0);
+          /* Мелкая искра на изломе. */
+          vec3 chip = floor(vSpot * 5.5);
+          vec3 tip = vec3(grainHash(chip + 2.0), grainHash(chip + 12.0), grainHash(chip + 23.0)) - 0.5;
+          float spark = pow(max(dot(reflect(-seen, normalize(normal + 0.8 * normalize(vTurn * tip + 1e-5))), sun), 0.0), 60.0) * step(0.62, grainHash(chip + 47.0));
+          /* Атлас вдоль спайности. */
+          float silk = pow(max(dot(reflect(-seen, normal), sun), 0.0), 7.0) * (0.55 + 0.9 * layers(vec3(vSpot.x * 0.7 + vSpot.y * 1.2, vSpot.y * 6.0 - vSpot.x * 3.5, 2.0)));
+          vec3 glow = mix(vec3(0.75, 0.16, 0.26), vec3(1.0, 0.72, 0.88), smoothstep(0.35, 0.8, tone));
+          outgoingLight += (glow * (0.5 * flash + 0.42 * silk * smoothstep(0.35, 0.9, tone)) + vec3(1.0, 0.85, 0.9) * 0.3 * spark) * uStudio;
+        }`);
 }
 
 /**
