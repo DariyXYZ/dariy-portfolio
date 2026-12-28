@@ -1,6 +1,6 @@
 import beamRing from "./beam-ring.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
-import flatTrio from "./flat-trio.json";
+import flatRings from "./flat-rings.json";
 import openworkPendant from "./openwork-pendant.json";
 import opalNecklace from "./opal-necklace.json";
 import pinkNecklace from "./pink-necklace.json";
@@ -73,15 +73,16 @@ export const pieces: Piece[] = [
     note: { en: "Eroded cast silver, seven opals, a ruby, a garnet, a diamond and a grey cabochon in collets, made after a photo reference", ru: "Литое серебро с рваным краем, в кастах семь опалов, рубин, гранат, бриллиант и серый кабошон, по фото-референсу" },
   },
   {
-    id: "trapeze-ring",
+    id: "flat-rings",
     client: "hkl",
-    name: { en: "Trapeze ring", ru: "Кольцо-трапеция" },
-    pose: { rotation: [0.3, -0.42, 0.06], fit: 1.1 },
+    name: { en: "Flat rings", ru: "Плоские кольца" },
+    pose: { rotation: [0.22, -0.4, 0], fit: 1.1 },
+    gems: flatRings.map((seat, i) => ({ seat, tone: i === 2 ? garnet : smoky })),
     worn: "satin",
     hasEnamel: false,
-    size: [26.0, 21.6, 23.1],
-    weight: 14.6,
-    note: { en: "One bent strip: a flat trapeze in front, a band behind, a raw rock crystal 21 mm long in four claws, made after a photo reference", ru: "Одна согнутая полоса: спереди плоская трапеция, сзади лента, природный кристалл горного хрусталя 21 мм в четырёх лапках, по фото-референсу" },
+    size: [104.4, 82, 25.6],
+    weight: 162.2,
+    note: { en: "Five rings of one collection. A drop, a ring for two fingers and a horn, cut from 6.4 mm plate with bevelled edges, and two bent plates, a trapeze and a kite, each with a raw rock crystal in four claws. Weight of all five, made after photo references", ru: "Пять колец одной коллекции. Капля, кольцо на два пальца и рог вырезаны из пластины 6,4 мм с фасками, трапеция и парус согнуты из листа, на них природные кристаллы горного хрусталя в четырёх лапках. Вес общий, по фото-референсам" },
   },
   {
     id: "beam-ring",
@@ -107,18 +108,6 @@ export const pieces: Piece[] = [
     note: { en: "Hinged collar, 79 layered trays, blades and rods, two fields of rough pink stone, eight diamonds, made after a photo reference", ru: "Шарнирный обод, 79 лотков, пластин и прутков в несколько слоёв, два поля грубого розового камня, восемь бриллиантов, по фото-референсу" },
   },
   {
-    id: "flat-trio",
-    client: "hkl",
-    name: { en: "Three flat rings", ru: "Три плоских кольца" },
-    pose: { rotation: [0.22, -0.4, 0], fit: 1.1 },
-    gems: flatTrio.map((seat, i) => ({ seat, tone: i === 2 ? garnet : smoky })),
-    worn: "satin",
-    hasEnamel: false,
-    size: [104.4, 56.4, 25.6],
-    weight: 134.6,
-    note: { en: "A drop, a ring for two fingers and a horn, cut from 6.4 mm plate with bevelled edges, inner diameter 17 mm, three stones, weight of all three, made after a photo reference", ru: "Капля, кольцо на два пальца и рог, вырезаны из пластины 6,4 мм с фасками, внутренний диаметр 17 мм, три камня, вес общий, по фото-референсу" },
-  },
-  {
     id: "gothic-ring",
     client: "hkl",
     name: { en: "Gothic ring", ru: "Готическое кольцо" },
@@ -133,12 +122,12 @@ export const pieces: Piece[] = [
     id: "pearl-nest",
     client: "hkl",
     name: { en: "Pearl nest ring", ru: "Кольцо-гнездо" },
-    pose: { rotation: [0.1, -0.35, 0], fit: 1.05 },
+    pose: { rotation: [0.5, -0.4, 0], fit: 1.05 },
     worn: true,
     hasEnamel: false,
-    size: [22.6, 26.3, 8.4],
-    weight: 7.7,
-    note: { en: "Crumpled silver leaves open into a bud on top, one fold of metal holds two round pearls, 4 and 2.8 mm, made after a photo reference", ru: "Мятые серебряные листья раскрываются сверху бутоном, складка металла держит две круглые жемчужины, 4 и 2,8 мм, по фото-референсу" },
+    size: [22.6, 26.2, 12.6],
+    weight: 6.5,
+    note: { en: "A cluster of nine round pearls, 2.4 to 6.2 mm, each in a smooth silver cup, on a band of crumpled leaves", ru: "Гроздь из девяти круглых жемчужин, от 2,4 до 6,2 мм, каждая в гладкой серебряной чаше, шинка из мятых листьев" },
   },
   {
     id: "skyline-ring",
@@ -151,17 +140,6 @@ export const pieces: Piece[] = [
     size: [20.5, 30.2, 12.5],
     weight: 8.3,
     note: { en: "25 diamonds in claws on stepped prisms, the largest 4.2 mm, openwork band, inner diameter about 16 mm, made after a photo reference", ru: "25 бриллиантов в крапанах на призмах разной высоты, самый крупный 4,2 мм, ажурная шинка, внутренний диаметр около 16 мм, по фото-референсу" },
-  },
-  {
-    id: "kite-ring",
-    client: "hkl",
-    name: { en: "Kite ring", ru: "Кольцо-парус" },
-    pose: { rotation: [0.3, -0.4, 0.04], fit: 1.1 },
-    worn: "satin",
-    hasEnamel: false,
-    size: [30.0, 18.4, 23.3],
-    weight: 13,
-    note: { en: "An uneven flat plate that folds into a band, a raw rock crystal 12 mm long in four claws, made after a photo reference", ru: "Неровная плоская пластина переходит в ленту, природный кристалл горного хрусталя 12 мм в четырёх лапках, по фото-референсу" },
   },
   {
     id: "face-piece",
