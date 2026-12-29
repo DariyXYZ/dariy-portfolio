@@ -119,8 +119,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
 
 .index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; justify-items: start; }
-.index[data-wait] { visibility: hidden; }
-.index button { margin-left: -7px; padding-block: 3px; }
+/* На низком экране строки ближе друг к другу, чтобы список не заходил на имя вверху. */
+.index button { margin-left: -7px; padding-block: clamp(0px, ((max(100svh, 600px) - var(--pad) - 64px) / var(--count) - 17px) / 2, 3px); }
 
 .specs { position: absolute; right: var(--pad); top: 50%; width: calc(var(--options) - 14px); display: grid; gap: 14px; transform: translateY(-50%); pointer-events: none; }
 .specs dt { color: var(--soft); }

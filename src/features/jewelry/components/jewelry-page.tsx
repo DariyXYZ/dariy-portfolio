@@ -47,7 +47,7 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
             </a>
           </div>
         </div>
-        <ViewerStage lang={lang} order={pieces} models={models} />
+        <ViewerStage lang={lang} models={models} />
       </section>
 
       <section className={styles.feed} aria-label={say(copy.pieces, lang)}>

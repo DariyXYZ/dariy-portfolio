@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import type { JewelryViewer } from "../engine/viewer";
 import { enamels, finishes, modelsOf, pieceModels, pieces } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
-import type { EnamelColor, FinishId, Lang, Piece, Text } from "../types";
+import type { EnamelColor, FinishId, Lang, Text } from "../types";
 import styles from "./jewelry.module.css";
 
 const coating: { id: "off" | "on"; label: Text }[] = [
@@ -22,7 +22,7 @@ function pieceFromHash(): string | undefined {
   return pieces.find((p) => p.id === hash || p.client === hash)?.id;
 }
 
-export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[]; models: Record<string, string> }) {
+export function ViewerStage({ lang, models }: { lang: Lang; models: Record<string, string> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const index = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
@@ -142,7 +142,7 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
     if (!list || !button || list.scrollWidth <= list.clientWidth) return;
     const shift = button.getBoundingClientRect().left - list.getBoundingClientRect().left;
     list.scrollTo({ left: list.scrollLeft + shift - (list.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
-  }, [activeId, lang, order]);
+  }, [activeId, lang]);
 
   const retry = (model: string) => {
     if (missed !== model) return;
@@ -259,9 +259,8 @@ export function ViewerStage({ lang, models, order }: { lang: Lang; order: Piece[
         </>
       )}
 
-      {/* До перемешивания список скрыт, чтобы строки не прыгали. */}
-      <div ref={index} className={styles.index} data-wait={order === pieces || undefined}>
-        {order.map((item) => (
+      <div ref={index} className={styles.index} style={{ "--count": pieces.length } as CSSProperties}>
+        {pieces.map((item) => (
           <button key={item.id} type="button" aria-pressed={item.id === piece.id} onClick={() => select(item.id)}>
             {say(item.name, lang)}
           </button>
