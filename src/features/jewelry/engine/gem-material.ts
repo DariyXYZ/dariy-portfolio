@@ -173,8 +173,9 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
             /* Прозрачный кристалл: грань к зрителю пропускает металл, боковые отражают свет и белеют, рёбра светятся. */
             float rib = 1e9;
             for (int i = 0; i < PLANES; i++) {
+              /* Сама грань и противоположная ей ребра не дают: там корень из нуля, и точка вспыхивает на весь кадр. */
               float turn = dot(uPlanes[i].xyz, n);
-              if (turn < 0.995) rib = min(rib, (uPlanes[i].w - dot(uPlanes[i].xyz, vP)) / sqrt(1.0 - turn * turn));
+              if (abs(turn) < 0.995) rib = min(rib, (uPlanes[i].w - dot(uPlanes[i].xyz, vP)) / sqrt(1.0 - turn * turn));
             }
             rib = max(rib, 0.0);
             float through = smoothstep(0.62, 0.97, -dot(n, rd)), veil = smoothstep(0.55, 0.9, l);
@@ -185,7 +186,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
             c = mix(c * 0.7, light * (0.62 + 0.3 * side + 0.3 * edge), 0.65);
           #endif
         #endif
-        gl_FragColor = vec4(mix(c, env(reflect(rd, n)), f), solid);
+        gl_FragColor = vec4(clamp(mix(c, env(reflect(rd, n)), f), 0.0, 9.0), solid);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

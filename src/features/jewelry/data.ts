@@ -1,6 +1,6 @@
 import beamRing from "./beam-ring.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
-import flatRings from "./flat-rings.json";
+import flatTrio from "./flat-trio.json";
 import openworkPendant from "./openwork-pendant.json";
 import opalNecklace from "./opal-necklace.json";
 import pinkNecklace from "./pink-necklace.json";
@@ -73,16 +73,15 @@ export const pieces: Piece[] = [
     note: { en: "Eroded cast silver, seven opals, a ruby, a garnet, a diamond and a grey cabochon in collets, made after a photo reference", ru: "Литое серебро с рваным краем, в кастах семь опалов, рубин, гранат, бриллиант и серый кабошон, по фото-референсу" },
   },
   {
-    id: "flat-rings",
+    id: "crystal-rings",
     client: "hkl",
-    name: { en: "Flat rings", ru: "Плоские кольца" },
-    pose: { rotation: [0.22, -0.4, 0], fit: 1.1 },
-    gems: flatRings.map((seat, i) => ({ seat, tone: i === 2 ? garnet : smoky })),
+    name: { en: "Rock crystal rings", ru: "Кольца с горным хрусталём" },
+    pose: { rotation: [0.3, -0.42, 0], fit: 1.1 },
     worn: "satin",
     hasEnamel: false,
-    size: [104.4, 82, 25.6],
-    weight: 162.2,
-    note: { en: "Five rings of one collection. A drop, a ring for two fingers and a horn, cut from 6.4 mm plate with bevelled edges, and two bent plates, a trapeze and a kite, each with a raw rock crystal in four claws. Weight of all five, made after photo references", ru: "Пять колец одной коллекции. Капля, кольцо на два пальца и рог вырезаны из пластины 6,4 мм с фасками, трапеция и парус согнуты из листа, на них природные кристаллы горного хрусталя в четырёх лапках. Вес общий, по фото-референсам" },
+    size: [60.9, 21.6, 24.1],
+    weight: 27.6,
+    note: { en: "A pair of bent plates, a trapeze and a kite, each with a raw rock crystal in four claws, 21 and 12 mm long. Weight of both, made after photo references", ru: "Два кольца из согнутого листа, трапеция и парус, на каждом природный кристалл горного хрусталя в четырёх лапках, 21 и 12 мм. Вес общий, по фото-референсам" },
   },
   {
     id: "beam-ring",
@@ -106,6 +105,18 @@ export const pieces: Piece[] = [
     size: [133.5, 190.4, 7.4],
     weight: 49.3,
     note: { en: "Hinged collar, 79 layered trays, blades and rods, two fields of rough pink stone, eight diamonds, made after a photo reference", ru: "Шарнирный обод, 79 лотков, пластин и прутков в несколько слоёв, два поля грубого розового камня, восемь бриллиантов, по фото-референсу" },
+  },
+  {
+    id: "flat-trio",
+    client: "hkl",
+    name: { en: "Three flat rings", ru: "Три плоских кольца" },
+    pose: { rotation: [0.22, -0.4, 0], fit: 1.1 },
+    gems: flatTrio.map((seat, i) => ({ seat, tone: i === 2 ? garnet : smoky })),
+    worn: "satin",
+    hasEnamel: false,
+    size: [104.4, 56.4, 25.6],
+    weight: 134.6,
+    note: { en: "A drop, a ring for two fingers and a horn, cut from 6.4 mm plate with bevelled edges, inner diameter 17 mm, three stones, weight of all three, made after a photo reference", ru: "Капля, кольцо на два пальца и рог, вырезаны из пластины 6,4 мм с фасками, внутренний диаметр 17 мм, три камня, вес общий, по фото-референсу" },
   },
   {
     id: "gothic-ring",

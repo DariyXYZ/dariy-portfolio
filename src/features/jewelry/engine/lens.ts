@@ -28,7 +28,7 @@ export class Lens {
   /** Из кадра берём только то, что ярче порога. */
   private readonly bright = pass(
     `uniform sampler2D uFrame; uniform vec2 uStep; varying vec2 vUv;
-    vec3 take(vec2 o){ vec3 c = min(texture2D(uFrame, vUv + o * uStep).rgb, vec3(6.0)); float l = max(c.r, max(c.g, c.b)); return c * max(l - ${GLOW_FROM.toFixed(2)}, 0.0) / max(l, 1e-4); }
+    vec3 take(vec2 o){ vec3 c = clamp(texture2D(uFrame, vUv + o * uStep).rgb, 0.0, 6.0); float l = max(c.r, max(c.g, c.b)); return c * max(l - ${GLOW_FROM.toFixed(2)}, 0.0) / max(l, 1e-4); }
     void main(){ gl_FragColor = vec4((take(vec2(-1.0, -1.0)) + take(vec2(1.0, -1.0)) + take(vec2(-1.0, 1.0)) + take(vec2(1.0, 1.0))) * 0.25, 1.0); }`,
     { uFrame: { value: null }, uStep: { value: new THREE.Vector2() } },
   );
