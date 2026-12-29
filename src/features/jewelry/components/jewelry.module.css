@@ -146,6 +146,14 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .thumbs small { display: block; font-size: inherit; color: var(--soft); }
 .thumbs img { display: block; width: 100%; height: auto; margin-bottom: 6px; }
 
+/* Перестановка карточек, /jewelry/?edit */
+:global(html) .page .thumbs[data-edit] a { cursor: grab !important; -webkit-touch-callout: none; }
+:global(html) .page .thumbs[data-edit]:has([data-held]) a { cursor: grabbing !important; }
+.thumbs [data-held] { opacity: 0.35; }
+.editor { position: fixed; z-index: 5; inset: auto 0 0; display: flex; align-items: center; gap: 14px; padding: 12px calc(var(--pad) - 7px) calc(12px + env(safe-area-inset-bottom)) var(--pad); background: var(--bg); }
+.editor p { margin-right: auto; }
+.page .editor button:disabled { color: var(--soft); opacity: 0.5; cursor: default; }
+
 /* --- Детали и производство ------------------------------- */
 .make img { display: block; width: 100%; height: auto; }
 .casting { padding: 120px var(--pad) 0; }

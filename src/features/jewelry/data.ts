@@ -1,6 +1,7 @@
 import beamRing from "./beam-ring.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
 import flatTrio from "./flat-trio.json";
+import order from "./order.json";
 import openworkPendant from "./openwork-pendant.json";
 import opalNecklace from "./opal-necklace.json";
 import pinkNecklace from "./pink-necklace.json";
@@ -47,7 +48,7 @@ export const clients: Client[] = [
 
 /** Размеры и вес сняты с моделей: вес = объём × 10,36 г/см³ (серебро 925), без камня. Файл модели: public/jewelry/models/<id>.glb. */
 /** Порядок здесь и есть порядок на странице: первое открывается при входе, сначала сложные и необычные, между ними для передышки минималистичные, простые в конце. */
-export const pieces: Piece[] = [
+const catalog: Piece[] = [
   {
     id: "openwork-pendant",
     client: "hkl",
@@ -357,6 +358,14 @@ export const pieces: Piece[] = [
     closeUp: { en: "Look closer at the pendant", ru: "Рассмотреть кулон" },
   },
 ];
+
+/** Порядок карточек лежит в order.json: его выдаёт страница /jewelry/?edit. Чего в списке нет, становится в конец. Первое изделие открывается при входе. */
+export const pieces: Piece[] = inOrder(order);
+
+export function inOrder(ids: readonly string[]): Piece[] {
+  const listed = [...new Set(ids)].flatMap((id) => catalog.find((p) => p.id === id) ?? []);
+  return [...listed, ...catalog.filter((p) => !listed.includes(p))];
+}
 
 /** Что показывает просмотрщик: одна модель у обычного изделия, по модели на версию у остальных. */
 export const modelsOf = ({ id, seats, gems, worn, versions }: Piece) =>

@@ -5,8 +5,11 @@ import { site } from "@/config/site";
 import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../copy";
 import { clients, pieces } from "../data";
 import type { Lang } from "../types";
+import { useEdit } from "../use-draft";
 import { useLang } from "../use-lang";
 import { useNight } from "../use-night";
+import { OrderEditor } from "./order-editor";
+import { PieceCard } from "./piece-card";
 import { ViewerStage } from "./viewer-stage";
 import styles from "./jewelry.module.css";
 
@@ -18,6 +21,7 @@ const langs: { id: Lang; label: string; name: string }[] = [
 export function JewelryPage({ models }: { models: Record<string, string> }) {
   const [lang, setLang] = useLang();
   const [night, setNight] = useNight();
+  const edit = useEdit();
 
   return (
     <div className={styles.page} lang={lang} data-night={night || undefined}>
@@ -47,17 +51,17 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
       </section>
 
       <section className={styles.feed} aria-label={say(copy.pieces, lang)}>
-        <div className={styles.thumbs}>
-          {pieces.map((p) => (
-            <a key={p.id} href={"#" + p.id}>
-              <Image src={`/jewelry/thumbs/${p.id}.webp`} alt="" width={480} height={480} />
-              <span>
-                {say(p.name, lang)}
-                <small>{clients.find((c) => c.id === p.client)?.name}</small>
-              </span>
-            </a>
-          ))}
-        </div>
+        {edit ? (
+          <OrderEditor lang={lang} />
+        ) : (
+          <div className={styles.thumbs}>
+            {pieces.map((p) => (
+              <a key={p.id} href={"#" + p.id}>
+                <PieceCard piece={p} lang={lang} />
+              </a>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className={styles.clients} aria-labelledby="clients">
