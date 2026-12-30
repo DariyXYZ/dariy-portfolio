@@ -151,9 +151,9 @@ const catalog: Piece[] = [
     pose: { rotation: [0.5, -0.4, 0] },
     worn: true,
     hasEnamel: false,
-    size: [22.7, 30.8, 7.8],
-    weight: 6.5,
-    note: { en: "Five round pearls, 3.1 to 6 mm, in smooth cups that stand straight up at different heights, on a band of crumpled leaves. The cups match the Pearl bar ring", ru: "Пять круглых жемчужин, от 3,1 до 6 мм, в гладких чашах, которые стоят строго вверх на разной высоте, шинка из мятых листьев. Чаши как у кольца с жемчужиной" },
+    size: [21.3, 24.6, 9.5],
+    weight: 8.0,
+    note: { en: "Five pearls, 3.1 to 6 mm, in the same plain seats as the Pearl bar ring, sunk straight into the band at different heights. The band is split like a crystal", ru: "Пять жемчужин, от 3,1 до 6 мм, в таких же гладких гнёздах, как у кольца с жемчужиной: они вплавлены прямо в шинку на разной высоте. Шинка, как скол кристалла" },
   },
   {
     id: "skyline-ring",
