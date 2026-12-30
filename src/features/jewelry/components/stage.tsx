@@ -24,11 +24,12 @@ type Props = {
   onSettings: (change: Partial<Settings>) => void;
   workshop: ReturnType<typeof useWorkshop>;
   lang: Lang;
+  night: boolean;
   models: Record<string, string>;
 };
 
 /** Главный экран: миниатюры всех изделий по группам, в центре выбранная модель, справа данные и материал. */
-export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang, models }: Props) {
+export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang, night, models }: Props) {
   const { engine, failed: broken, opened, start, open } = workshop;
   const canvas = useRef<HTMLCanvasElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -153,7 +154,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
   const specs = [
     [copy.size, pieceSize(piece, lang)],
     [copy.weight, pieceWeight(piece, lang)],
-    ...(client ? [[copy.client, `${client.name}, ${say(client.role, lang).toLowerCase()}`] as const] : []),
+    ...(client ? [[client.role ? copy.client : copy.brand, client.role ? `${client.name}, ${say(client.role, lang).toLowerCase()}` : client.name] as const] : []),
     [copy.model, say(piece.note, lang)],
   ] as const;
 
@@ -215,7 +216,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
 
       <div ref={strip} className={styles.strip}>
         {series.map((group) => (
-          <div key={group.id} role="group" aria-label={say(group.name, lang)}>
+          <div key={group.id} style={{ "--n": Math.min(4, group.pieces.length) } as CSSProperties} role="group" aria-label={say(group.name, lang)}>
             {group.pieces.map((item) => (
               <button
                 key={item.id}
@@ -225,7 +226,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
                 aria-pressed={item.id === piece.id}
                 onClick={() => select(item.id)}
               >
-                <Image src={`/jewelry/thumbs/${item.id}.webp`} alt="" width={480} height={480} loading="eager" draggable={false} />
+                <Image src={`/jewelry/${night ? "thumbs" : "thumbs-day"}/${item.id}.webp`} alt="" width={480} height={480} loading="eager" draggable={false} />
               </button>
             ))}
           </div>

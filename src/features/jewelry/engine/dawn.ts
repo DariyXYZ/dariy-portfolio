@@ -11,6 +11,7 @@ const lamp = {
   uRim: { value: 0 },
   uStudio: { value: 1 },
   uStones: { value: 1 },
+  uShade: { value: 1 },
 };
 
 /** Полоса стоит рядом с изделием, а не в бесконечности: иначе плоская площадка вспыхивает целиком. Яркая середина, по краям мягкий спад. */
@@ -57,7 +58,7 @@ export function underLamp<T extends THREE.Material>(material: T): T {
     Object.assign(shader.uniforms, lamp);
     /* У края треугольника цвет вершины бывает меньше нуля, и точка вспыхивает цветным пятном. */
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <color_pars_fragment>", "#include <color_pars_fragment>\n#define vColor clamp(vColor, 0.0, 1.0)")
+      .replace("#include <color_pars_fragment>", "#include <color_pars_fragment>\nuniform float uShade;\n#define vColor max(mix(vec3(1.0), clamp(vColor, 0.0, 1.0), uShade), 0.0)")
       .replace("#include <envmap_physical_pars_fragment>", `${LAMP}\n${RIM}\n${ENV}`)
       .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nflatNormal = normal;");
   };
@@ -68,6 +69,11 @@ export function underLamp<T extends THREE.Material>(material: T): T {
 /** Камни считают свет сами: им нужны те же переменные и функция dawn(). */
 export const lampUniforms = lamp;
 export const lampShader = LAMP;
+
+/** Сила запечённой тени. Днём она больше единицы: белая комната светит отовсюду, и без этого фактура сливается. */
+export function setShade(amount: number): void {
+  lamp.uShade.value = amount;
+}
 
 /** t = 0 — темнота, t = 1 — обычный свет студии. */
 export function setDawn(t: number): void {

@@ -161,7 +161,7 @@ export function createSatin(id: FinishId, scratches: THREE.Texture): THREE.Mater
             + side.y * texture2D(uScratches, vSpot.xz / 38.0 + 0.71).rgb;
           float scratch = pow(mark.g, 1.0 / 2.2) - 0.5;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        diffuseColor.rgb *= 0.86 + 1.45 * scratch;`)
+        diffuseColor.rgb *= 0.86 + 1.45 * scratch / pow(uShade, 4.0); // днём штрихи мягче`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
         roughnessFactor = clamp(0.32 - 0.12 * scratch, 0.2, 0.5);`);
   };

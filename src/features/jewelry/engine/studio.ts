@@ -28,6 +28,28 @@ const NEUTRAL: Setup = {
   ],
 };
 
+/**
+ * Дневной свет, как на каталожных фото: вокруг белая комната, поэтому серебро почти белое.
+ * Форму держат серые флаги: тёмный сзади даёт серый контур по краю, мягкие по бокам дают переходы на гранях.
+ */
+const DAY: Setup = {
+  floor: [0.72, 0.735, 0.76],
+  ceiling: [1.38, 1.4, 1.44],
+  blur: 1.3,
+  boxes: [
+    { size: [8, 5], at: [-3.5, 9, 3], power: 3.2 },
+    { size: [4.5, 10], at: [-8.4, 2, 4.5], power: 2.8 },
+    { size: [2.6, 10], at: [7.2, 2, 6], power: 3 },
+    { size: [17, 14], at: [0, -1, -9.5], power: 0.08 },
+    { size: [3, 12], at: [9.6, -1, -0.5], power: 0.12 },
+    { size: [2.6, 11], at: [-9.6, -2, -1.5], power: 0.16 },
+    { size: [2.2, 11], at: [-5.4, -1, 8], power: 0.3 },
+    { size: [1.8, 10], at: [4, -1.5, 8.8], power: 0.34 },
+    { size: [12, 2.4], at: [0, -5.4, 7.8], power: 0.26 },
+    { size: [9, 1.6], at: [1, 6.4, 7.4], power: 0.5 },
+  ],
+};
+
 export type Studio = { cube: THREE.CubeTexture; env: THREE.Texture; dispose: () => void };
 
 function shoot(renderer: THREE.WebGLRenderer, size: number, setup: Setup) {
@@ -84,8 +106,8 @@ function shoot(renderer: THREE.WebGLRenderer, size: number, setup: Setup) {
 }
 
 /** Строит студию кодом, поэтому HDR-файл страница не качает. */
-export function createStudio(renderer: THREE.WebGLRenderer, size: number): Studio {
-  const neutral = shoot(renderer, size, NEUTRAL);
+export function createStudio(renderer: THREE.WebGLRenderer, size: number, night: boolean): Studio {
+  const neutral = shoot(renderer, size, night ? NEUTRAL : DAY);
   return {
     cube: neutral.target.texture,
     env: neutral.env.texture,

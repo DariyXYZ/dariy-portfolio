@@ -130,7 +130,7 @@ export class Lens {
   }
 
   /** photo — доля засветов, размытия и каймы. 0 — кадр резкий и чистый: нужно полосам «Зебра» и контуру при входе. */
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo = 1): void {
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo = 1, glow = 1): void {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (this.target.width !== size.x || this.target.height !== size.y) {
       this.target.setSize(size.x, size.y);
@@ -141,7 +141,7 @@ export class Lens {
     u.uNear.value = camera.near;
     u.uFar.value = camera.far;
     u.uFocus.value = camera.position.z - FOCUS;
-    u.uGlow.value = GLOW * photo;
+    u.uGlow.value = GLOW * photo * glow;
     u.uFringe.value = FRINGE * photo;
     u.uRadius.value = BLUR * Math.min(size.x, size.y) * photo;
     renderer.setRenderTarget(this.target);

@@ -51,7 +51,7 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
           <OrderEditor lang={lang} />
         </section>
       ) : (
-        <Showcase lang={lang} models={models} />
+        <Showcase lang={lang} night={night} models={models} />
       )}
 
       <section className={styles.clients} aria-labelledby="clients">
@@ -60,7 +60,7 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
           {clients.map((client) => (
             <li key={client.id}>
               <h3>{client.name}</h3>
-              <p>{say(client.role, lang)}</p>
+              {client.role && <p>{say(client.role, lang)}</p>}
               <p>{say(client.work, lang)}</p>
               {client.href && (
                 <a href={client.href} target="_blank" rel="noreferrer">

@@ -14,8 +14,8 @@ export type ClientId = "copine" | "rave" | "hkl" | "moth" | "secant";
 export type Client = {
   id: ClientId;
   name: string;
-  /** Кем был заказчик: бренд, мерч, свой проект, концепт. */
-  role: Text;
+  /** Кем был заказчик: бренд, мерч, свой проект. */
+  role?: Text;
   /** Что сделано, одной фразой. */
   work: Text;
   href?: string;

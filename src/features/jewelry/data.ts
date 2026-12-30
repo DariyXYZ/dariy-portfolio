@@ -14,6 +14,7 @@ import pinkNecklace from "./pink-necklace.json";
 import plateRing from "./plate-ring.json";
 import shiftHoops from "./shift-hoops.json";
 import shiftRing from "./shift-ring.json";
+import skylineEarrings from "./skyline-earrings.json";
 import skylineRing from "./skyline-ring.json";
 import sliceStuds from "./slice-studs.json";
 import sphereRing from "./sphere-ring.json";
@@ -55,8 +56,8 @@ export const clients: Client[] = [
     linkLabel: "@kchnrave",
   },
   { id: "hkl", name: "hkl_111", role: { en: "Own brand", ru: "Свой бренд" }, work: { en: "The Openwork and Gothic series, necklaces and single rings", ru: "Серии «Ажур» и «Готика», колье и отдельные кольца" } },
-  { id: "moth", name: "Moth Ledger", role: { en: "Concept", ru: "Концепт" }, work: { en: "Fictional brand. The Skyline series", ru: "Вымышленный бренд. Серия «Город»" } },
-  { id: "secant", name: "Secant", role: { en: "Concept", ru: "Концепт" }, work: { en: "Fictional brand. The Cut series", ru: "Вымышленный бренд. Серия «Срез»" } },
+  { id: "moth", name: "Moth Ledger", work: { en: "The Skyline series and the Beam ring", ru: "Серия «Город» и кольцо с балкой" } },
+  { id: "secant", name: "Secant", work: { en: "The Cut series", ru: "Серия «Срез»" } },
 ];
 
 /** Размеры и вес сняты с моделей: вес = объём × 10,36 г/см³ (серебро 925), без камня. Файл модели: public/jewelry/models/<id>.glb. */
@@ -150,9 +151,9 @@ const catalog: Piece[] = [
     pose: { rotation: [0.5, -0.4, 0] },
     worn: true,
     hasEnamel: false,
-    size: [22.6, 26.2, 12.6],
+    size: [22.7, 30.8, 7.8],
     weight: 6.5,
-    note: { en: "A cluster of nine round pearls, 2.4 to 6.2 mm, each in a smooth silver cup, on a band of crumpled leaves", ru: "Гроздь из девяти круглых жемчужин, от 2,4 до 6,2 мм, каждая в гладкой серебряной чаше, шинка из мятых листьев" },
+    note: { en: "Five round pearls, 3.1 to 6 mm, in smooth cups that stand straight up at different heights, on a band of crumpled leaves. The cups match the Pearl bar ring", ru: "Пять круглых жемчужин, от 3,1 до 6 мм, в гладких чашах, которые стоят строго вверх на разной высоте, шинка из мятых листьев. Чаши как у кольца с жемчужиной" },
   },
   {
     id: "skyline-ring",
@@ -218,6 +219,18 @@ const catalog: Piece[] = [
     note: { en: "Square plate with three baguettes in a channel, 15 diamonds on prisms of different height, inner diameter 16 mm, made after a photo reference", ru: "Квадратная пластина, три багета в пазу, 15 бриллиантов на призмах разной высоты, внутренний диаметр 16 мм, по фото-референсу" },
   },
   {
+    id: "skyline-earrings",
+    client: "moth",
+    name: { en: "Skyline earrings", ru: "Серьги-город" },
+    pose: { rotation: [0.3, -0.5, 0] },
+    gems: skylineEarrings.map((seat) => ({ seat })),
+    worn: true,
+    hasEnamel: false,
+    size: [24.8, 22.6, 15.4],
+    weight: 4.9,
+    note: { en: "A pair. Seven prisms of different height on each earring, six diamonds in claws, 1.4 to 2.6 mm, post with a butterfly back. Weight of both", ru: "Пара. На каждой серьге семь призм разной высоты и шесть бриллиантов в крапанах, от 1,4 до 2,6 мм, штифт с гайкой-бабочкой. Вес пары" },
+  },
+  {
     id: "gothic-bracelet",
     client: "hkl",
     name: { en: "Gothic bracelet", ru: "Готический браслет" },
@@ -232,12 +245,13 @@ const catalog: Piece[] = [
     id: "rave-pendant",
     client: "rave",
     name: { en: "Pendant", ru: "Подвеска" },
-    pose: { rotation: [0.12, -0.3, 0] },
+    pose: { rotation: [0.12, -0.3, 0], detail: [0, -19.2, 51.2, 25] },
     hasEnamel: false,
     size: [36.4, 50.2, 3.7],
     weight: 19.5,
     approx: true,
     note: { en: "Raised lettering, texture, size and weight without the chain", ru: "Название рельефом, фактура, размер и вес без цепи" },
+    closeUp: { en: "Look closer at the pendant", ru: "Рассмотреть подвеску" },
     photos: ["/jewelry/photos/rave-pendant-1.webp"],
   },
   {
@@ -478,9 +492,9 @@ const catalog: Piece[] = [
     pose: { rotation: [0.5, -0.3, 0] },
     gems: lapBangle.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [69.6, 6.6, 61.3],
+    size: [69.6, 6.6, 61.6],
     weight: 47.4,
-    note: { en: "Hinged oval bangle, closes with one hand: a spring tongue clicks into the box, the button with a stone releases it", ru: "Овальный браслет на шарнире, застёгивается одной рукой: пружинный язычок защёлкивается в коробочке, кнопка с камнем его отпускает" },
+    note: { en: "Hinged oval bangle, closes with one hand: a spring tongue clicks into the box, the button with a 2.1 mm stone releases it", ru: "Овальный браслет на шарнире, застёгивается одной рукой: пружинный язычок защёлкивается в коробочке, кнопка с камнем 2,1 мм его отпускает" },
   },
   {
     id: "shift-hoops",
@@ -497,12 +511,12 @@ const catalog: Piece[] = [
     id: "sphere-ring",
     client: "secant",
     name: { en: "Cut sphere ring", ru: "Кольцо «Шар»" },
-    pose: { rotation: [0.9, 0.55, 0] },
+    pose: { rotation: [0.35, -0.75, 0] },
     gems: sphereRing.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [21.9, 13.0, 29.9],
-    weight: 13.2,
-    note: { en: "A ball on a round band. One plane cuts both, the second takes off the top, a 1.3 mm stone near its edge, inner diameter 17 mm", ru: "Шар на круглом ободе. Один рез проходит через оба, второй снимает макушку, у её края камень 1,3 мм, внутренний диаметр 17 мм" },
+    size: [21.9, 13.0, 30.5],
+    weight: 13.3,
+    note: { en: "A ball on a round band. One flat cut goes through both, four 1.3 mm stones in an exact square on the round face, inner diameter 17 mm", ru: "Шар на круглом ободе. Один плоский рез проходит через оба, на круглой площадке четыре камня 1,3 мм точным квадратом, внутренний диаметр 17 мм" },
   },
 ];
 
@@ -517,13 +531,16 @@ export function inOrder(ids: readonly string[]): Piece[] {
 /** Группы миниатюр: вместе стоят только вещи одного приёма. Сложное впереди, простое в конце. */
 const collections: { id: string; name: Text; pieces: string[] }[] = [
   { id: "openwork", name: { en: "Openwork", ru: "Ажур" }, pieces: ["openwork-pendant", "openwork-ring", "openwork-earring"] },
+  { id: "merch", name: { en: "KCHN RAVE pendant", ru: "Подвеска KCHN RAVE" }, pieces: ["rave-pendant"] },
   { id: "gothic", name: { en: "Gothic", ru: "Готика" }, pieces: ["gothic-bracelet", "gothic-ring", "gothic-earring"] },
+  { id: "skyline", name: { en: "Skyline", ru: "Город" }, pieces: ["skyline-ring", "plate-ring", "skyline-earrings"] },
+  { id: "beam", name: { en: "Beam ring", ru: "Кольцо с балкой" }, pieces: ["beam-ring"] },
   { id: "necklaces", name: { en: "Necklaces with coloured stones", ru: "Колье с цветными камнями" }, pieces: ["opal-necklace", "pink-necklace"] },
-  { id: "skyline", name: { en: "Skyline", ru: "Город" }, pieces: ["skyline-ring", "plate-ring", "beam-ring"] },
-  { id: "rings", name: { en: "Single rings", ru: "Отдельные кольца" }, pieces: ["spider-eyes", "pearl-nest", "fang-crown", "hand-mill", "square-glass", "pearl-bar"] },
+  { id: "pearls", name: { en: "Pearls in cups", ru: "Жемчуг в чашах" }, pieces: ["pearl-nest", "pearl-bar"] },
+  { id: "rings", name: { en: "Single rings", ru: "Отдельные кольца" }, pieces: ["spider-eyes", "fang-crown", "hand-mill", "square-glass"] },
   { id: "sheet", name: { en: "Sheet and quartz", ru: "Лист и кварц" }, pieces: ["crystal-rings", "slab-earrings"] },
   { id: "copine", name: { en: "Enamel", ru: "Эмаль" }, pieces: ["signet", "bonbon", "studs", "choker", "cuff-trio"] },
-  { id: "cut", name: { en: "Cut", ru: "Срез" }, pieces: ["half-pendant", "cut-ring", "anchor-bracelet", "slice-studs", "step-signet", "bolt-necklace", "shift-ring", "half-drops", "stack-ring", "lap-bangle", "shift-hoops", "sphere-ring"] },
+  { id: "cut", name: { en: "Cut", ru: "Срез" }, pieces: ["shift-hoops", "half-pendant", "cut-ring", "anchor-bracelet", "slice-studs", "step-signet", "bolt-necklace", "shift-ring", "half-drops", "stack-ring", "lap-bangle", "sphere-ring"] },
   { id: "singles", name: { en: "Single pieces", ru: "Отдельные вещи" }, pieces: [] },
 ];
 

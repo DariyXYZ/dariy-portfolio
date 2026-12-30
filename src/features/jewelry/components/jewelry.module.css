@@ -1,14 +1,14 @@
 /* Самостоятельная страница: свой серый фон студии, общая шапка и подвал сайта скрыты.
-   Весь текст одного размера: крупным на странице остаётся только изделие. */
-body:has(.page) { background: #c9cbcd; }
+   Днём экран белый, как в каталоге. Весь текст одного размера: крупным на странице остаётся только изделие. */
+body:has(.page) { background: #fff; }
 body:has(.page[data-night]) { background: #0b0b0c; }
 body:has(.page) header,
 body:has(.page) footer { display: none; }
 
 .page {
-  --bg: #c9cbcd;
+  --bg: #fff;
   --fg: #0a0a0b;
-  --soft: #4a4d50; /* 5.2:1 к фону */
+  --soft: #4a4d50; /* 8.5:1 к фону */
   /* Цвет слова под курсором по смыслу: проекты, контакты, всё остальное. */
   --project: #00b32d;
   --contact: #0a3cff;
@@ -88,28 +88,32 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 
 /* --- Главный экран ---------------------------------------- */
 .stage { position: relative; height: calc(100svh - var(--head)); min-height: 520px; overflow: hidden; }
-/* Все изделия столбцом: по четыре в ряд, между группами просвет. Клетка такая, чтобы 13 рядов и 8 просветов вошли без прокрутки, на низком экране список прокручивается. */
+/* Все изделия столбцом: по четыре в ряд, между группами просвет, короткие группы стоят в одном ряду. Клетка такая, чтобы 13 рядов и 8 просветов вошли без прокрутки, на низком экране список прокручивается. */
 .strip {
   --between: 14px;
-  --cell: clamp(52px, min((100svh - var(--head) - var(--pad) - 8 * var(--between)) / 13, (var(--column) - var(--pad) - 14px) / 4), 92px);
+  --aside: 22px;
+  --cell: clamp(52px, min((100svh - var(--head) - var(--pad) - 8 * var(--between)) / 13, (var(--column) - var(--pad) - 14px - var(--aside)) / 4), 92px);
   position: absolute;
   z-index: 1;
   top: 0;
   bottom: 0;
   left: calc(var(--pad) - 6px);
-  display: grid;
+  width: calc(4 * var(--cell) + var(--aside));
+  display: flex;
+  flex-wrap: wrap;
   align-content: start;
-  gap: var(--between);
+  gap: var(--between) var(--aside);
   padding-bottom: var(--pad);
-  overflow-y: auto;
+  overflow: hidden auto;
   scrollbar-width: none;
 }
-.strip > div { display: grid; grid-template-columns: repeat(4, var(--cell)); }
+.strip > div { display: grid; grid-template-columns: repeat(var(--n), var(--cell)); }
 .page .strip button { height: var(--cell); padding: 0; opacity: 0.6; transition: opacity 0.18s; }
-.page .strip button[aria-pressed="true"] { opacity: 1; }
+.page:not([data-night]) .strip button { opacity: 0.75; }
+.page .strip button[aria-pressed="true"] { opacity: 1 !important; }
 .strip img { display: block; width: 100%; height: 100%; transform: scale(1.14); }
 @media (hover: hover) {
-  .page .strip button:hover { opacity: 1; }
+  .page .strip button:hover { opacity: 1 !important; }
 }
 
 /* Модель не заходит на миниатюры и подписи, засвет у края кадра гаснет. */
@@ -196,6 +200,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .make { padding: 120px var(--pad) 0; }
 /* Размерный ряд идёт от края до края страницы, без полей. */
 .make .sizes { margin: 28px calc(-1 * var(--pad)) 0; }
+/* Кадр снят при ночном свете, на белом фоне его высветляем. */
+.page:not([data-night]) .sizes img { filter: saturate(0.3) brightness(1.3); }
 .sizes figcaption { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; text-align: center; }
 .sizes small { display: block; font-size: inherit; color: var(--soft); }
 .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 56px; }
@@ -240,7 +246,9 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
     right: 0;
     left: 0;
     bottom: calc(var(--pad) + env(safe-area-inset-bottom));
-    display: flex;
+    width: auto;
+    flex-wrap: nowrap;
+    gap: var(--between);
     padding: 0 var(--pad);
     overflow: auto hidden;
     overscroll-behavior-x: contain;

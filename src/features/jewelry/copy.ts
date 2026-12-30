@@ -27,6 +27,7 @@ export const copy = {
   coatingOff: { en: "Without enamel", ru: "Без эмали" },
   coatingOn: { en: "With enamel", ru: "С эмалью" },
   client: { en: "Client", ru: "Заказчик" },
+  brand: { en: "Brand", ru: "Бренд" },
   pieces: { en: "Pieces", ru: "Изделия" },
   clients: { en: "Clients and work in progress", ru: "С кем работал и что в работе" },
   casting: { en: "Casting check", ru: "Проверка на проливаемость" },

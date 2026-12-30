@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, SetStone, Wear } from "../types";
-import { setDawn, underLamp } from "./dawn";
+import { setDawn, setShade, underLamp } from "./dawn";
 import { createEnamel, createFinish, createOpal, createPearl, createRock, createSatin, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
@@ -11,7 +11,7 @@ import { createStudio, type Studio } from "./studio";
 export type Loaded = { group: THREE.Group; metal: THREE.Mesh[]; gold: THREE.Mesh[]; gems: THREE.Mesh[]; enamel: THREE.Mesh[]; inlay: THREE.Mesh[]; worn: Wear; radius: number; detail: THREE.Sphere | null; outline: THREE.Vector3[] };
 
 /** Экран на странице, который рисует мастерская. */
-export type View = { readonly metal: THREE.Mesh | undefined; dressed: () => void; resize: () => void; wake: () => void };
+export type View = { readonly metal: THREE.Mesh | undefined; dressed: () => void; relit: () => void; resize: () => void; wake: () => void };
 
 const RUBY = { ior: 1.76, tone: [0.85, 0.06, 0.16] };
 
@@ -135,7 +135,9 @@ export class Workshop {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(22, 1, 0.1, 100);
-  private readonly studio: Studio;
+  private studio: Studio;
+  private readonly studios = new Map<boolean, Studio>();
+  private night = true;
   private readonly photos = new Map<string, Promise<THREE.Texture>>();
   private scratches: THREE.Texture | null = null;
   private readonly lens = new Lens(innerWidth < 700 ? 20 : 40);
@@ -158,9 +160,38 @@ export class Workshop {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 0.95;
-    this.studio = createStudio(this.renderer, innerWidth < 700 ? 512 : 1024);
+    this.studio = this.studioFor(true);
+    setShade(1);
     this.scene.environment = this.studio.env;
     this.canvas.addEventListener("webglcontextlost", this.onLost);
+  }
+
+  private studioFor(night: boolean): Studio {
+    let studio = this.studios.get(night);
+    if (!studio) this.studios.set(night, (studio = createStudio(this.renderer, innerWidth < 700 ? 512 : 1024, night)));
+    return studio;
+  }
+
+  /** Ночью тёмная студия с софтбоксами, днём белая комната. Дневную строим при первом включении. */
+  setNight(night: boolean): void {
+    if (night === this.night) return;
+    this.night = night;
+    this.studio = this.studioFor(night);
+    this.scene.environment = this.studio.env;
+    setShade(night ? 1 : 1.3);
+    this.cache.forEach((promise) => void promise.then((piece) => this.light(piece)).catch(() => undefined));
+    this.views.forEach((view) => view.relit());
+  }
+
+  /** Камни считают свет сами, им нужна карта текущей студии. */
+  private light(piece: Loaded): void {
+    for (const { material } of piece.gems) (material as THREE.ShaderMaterial).uniforms.uEnv.value = this.studio.cube;
+    this.wake();
+  }
+
+  /** Доля засветов: на белом фоне ореол не виден и только съедает форму. */
+  get glow(): number {
+    return this.night ? 1 : 0.25;
   }
 
   get environment(): THREE.Texture | null {
@@ -188,7 +219,7 @@ export class Workshop {
   paint(target: CanvasRenderingContext2D, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo: number): void {
     const { width, height } = target.canvas;
     if (this.canvas.width !== width || this.canvas.height !== height) this.renderer.setSize(width, height, false);
-    this.lens.render(this.renderer, scene, camera, photo);
+    this.lens.render(this.renderer, scene, camera, photo, this.glow);
     target.clearRect(0, 0, width, height);
     target.drawImage(this.canvas, 0, 0);
   }
@@ -376,6 +407,7 @@ export class Workshop {
   }
 
   dress(piece: Loaded): void {
+    this.light(piece);
     const material = this.material(this.finish, piece.worn);
     piece.metal.forEach((m) => (m.material = material));
     const cast = this.finish !== "wax" && this.finish !== "zebra";
@@ -411,7 +443,7 @@ export class Workshop {
     this.finishes.forEach((m) => m.dispose());
     this.enamelMaterial.dispose();
     this.lens.dispose();
-    this.studio.dispose();
+    this.studios.forEach((studio) => studio.dispose());
     this.photos.forEach((photo) => void photo.then((texture) => texture.dispose()).catch(() => undefined));
     this.renderer.dispose();
   }

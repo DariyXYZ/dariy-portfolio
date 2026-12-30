@@ -21,7 +21,7 @@ function fromHash(): { id: string; group: boolean } | undefined {
 }
 
 /** Один экран на все изделия: миниатюры переключают модель в центре. */
-export function Showcase({ lang, models }: { lang: Lang; models: Record<string, string> }) {
+export function Showcase({ lang, night, models }: { lang: Lang; night: boolean; models: Record<string, string> }) {
   const workshop = useWorkshop(models);
   const { engine, progress, opened } = workshop;
   const [activeId, setActiveId] = useState(pieces[0].id);
@@ -40,6 +40,7 @@ export function Showcase({ lang, models }: { lang: Lang; models: Record<string, 
     return () => window.removeEventListener("hashchange", follow);
   }, []);
 
+  useEffect(() => engine?.shop.setNight(night), [engine, night]);
   useEffect(() => engine?.shop.setFinish(finish), [engine, finish]);
   useEffect(() => engine?.shop.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
 
@@ -63,6 +64,7 @@ export function Showcase({ lang, models }: { lang: Lang; models: Record<string, 
         onSettings={(change) => setSettings((was) => ({ ...was, ...change }))}
         workshop={workshop}
         lang={lang}
+        night={night}
         models={models}
       />
     </>

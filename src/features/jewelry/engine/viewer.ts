@@ -181,6 +181,12 @@ export class JewelryViewer implements View {
     this.wake();
   }
 
+  /** Сменился свет студии. */
+  relit(): void {
+    this.scene.environment = this.shop.environment;
+    this.wake();
+  }
+
   /** К чему подходит камера: деталь из данных изделия или его эмаль. */
   private get detail(): THREE.Sphere | null {
     const { detail } = this.pose;
