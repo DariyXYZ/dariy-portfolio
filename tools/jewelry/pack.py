@@ -6,6 +6,7 @@ import os, shutil, subprocess, sys, tempfile
 import numpy as np, trimesh
 
 ERROR = float(os.environ.get("ERROR", 0.0015))  # допустимое отклонение, мм: при 0,006 на плоских гранях видны лучи от кромки
+RATIO = os.environ.get("RATIO", "0.3")  # меньше этой доли треугольников не оставлять; lap-bangle собран с ERROR=0.0045 RATIO=0.1
 
 
 def gltfpack(*args):
@@ -28,7 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
             continue
         a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
         alone(name, mesh, a)
-        gltfpack("-i", a, "-o", b, "-noq", "-km", "-kn", "-sv", "-si", "0.3", "-se", f"{ERROR / np.ptp(mesh.vertices, axis=0).max():.7f}")
+        gltfpack("-i", a, "-o", b, "-noq", "-km", "-kn", "-sv", "-si", RATIO, "-se", f"{ERROR / np.ptp(mesh.vertices, axis=0).max():.7f}")
         parts[name] = next(iter(trimesh.load(b, process=False).geometry.values()))
         assert "color" in parts[name].visual.vertex_attributes, "потерялось затенение"
         print(name, len(mesh.faces), "->", len(parts[name].faces))
