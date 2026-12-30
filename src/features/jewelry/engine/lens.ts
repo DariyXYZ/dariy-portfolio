@@ -142,7 +142,7 @@ export class Lens {
     u.uFar.value = camera.far;
     u.uFocus.value = camera.position.z - FOCUS;
     u.uGlow.value = GLOW * photo * glow;
-    u.uFringe.value = FRINGE * photo;
+    u.uFringe.value = FRINGE * photo * glow; // на белом фоне кайма заметнее, днём её почти нет
     u.uRadius.value = BLUR * Math.min(size.x, size.y) * photo;
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);

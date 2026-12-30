@@ -3,7 +3,7 @@ import * as THREE from "three";
 type Box = { size: [number, number]; at: [number, number, number]; power: number };
 type Rgb = [number, number, number];
 /** Купол плавно идёт от цвета снизу к цвету сверху, на нём висят софтбоксы и флаги. */
-type Setup = { floor: Rgb; ceiling: Rgb; blur: number; ink?: boolean; boxes: Box[] };
+type Setup = { floor: Rgb; ceiling: Rgb; blur: number; boxes: Box[] };
 
 /**
  * Свет по фото-референсу: серая комната в тон фону, большое окно слева сверху и узкая полоса справа.
@@ -28,64 +28,63 @@ const NEUTRAL: Setup = {
   ],
 };
 
-/**
- * Дневной свет, как на каталожных фото полированного серебра: почти белая комната и в ней чёрные изогнутые ленты с чётким краем.
- * Лента отражается в металле каплей или серпом рядом с белым бликом, отсюда вид зеркала. Сами ленты рисует INK.
- */
-const DAY: Setup = {
-  floor: [0.98, 0.99, 1.01],
-  ceiling: [1.5, 1.515, 1.54],
-  blur: 0.5,
-  ink: true,
-  boxes: [
-    { size: [8, 5], at: [-3.5, 9, 3], power: 3.4 },
-    { size: [3.4, 10], at: [-8.6, 2, 4], power: 2.8 },
-    { size: [2.2, 10], at: [7.4, 2, 5.6], power: 3.2 },
-    { size: [15, 9], at: [0, -2, -9.5], power: 0.05 },
-  ],
-};
+/** Мягкий свет для металла. Все пятна широкие и без видимого края, поэтому на гладкой форме остаются только плавные переходы. */
+type Soft = { floor: number; horizon: number; ceiling: number; key: number; side: number; shade: number };
 
-/** Чёрные ленты: полосы уровня плавного поля, ширина у каждой гуляет, поэтому концы сходят на нет. Прямо перед изделием чисто: плоская грань не должна чернеть целиком. */
-const INK = `
-  float ribbon(float field, float width, float edge){ return 1.0 - smoothstep(width - edge, width + edge, abs(field)); }
-  vec3 ink(vec3 d, vec3 light){
-    vec3 q = d + 0.34 * sin(d.yzx * 2.7 + vec3(0.4, 1.9, 3.1)) + 0.13 * sin(d.zxy * 6.1 + vec3(2.2, 0.3, 4.4));
-    float soft = 0.5 + 0.5 * sin(2.6 * q.x - 1.7 * q.y + 2.1 * q.z + 0.8);
-    light *= mix(0.74, 1.1, smoothstep(0.15, 0.85, soft));
-    float field = q.x * 0.9 + 0.55 * sin(q.y * 2.3 + 0.7) - 0.25 * q.z;
-    float open = smoothstep(0.985, 0.9, d.z);
-    float a = ribbon(field - 0.52, 0.17 * (0.4 + sin(q.y * 3.1 + 1.2)), 0.012);
-    float b = ribbon(field + 0.62, 0.15 * (0.35 + sin(q.y * 2.7 - 0.9)), 0.012);
-    float c = ribbon(q.y + 0.42 + 0.22 * sin(q.x * 3.3), 0.12 * (0.45 + sin(q.x * 2.9 + 2.4)), 0.012);
-    return mix(light, vec3(0.012), max(a, max(b, c)) * open);
+const SOFT_NIGHT: Soft = { floor: 0.17, horizon: 0.3, ceiling: 0.62, key: 4.2, side: 3, shade: 0.9 };
+const SOFT_DAY: Soft = { floor: 0.88, horizon: 0.96, ceiling: 1.14, key: 2.4, side: 1.6, shade: 0.88 };
+
+/** Фотостудия с рассеивателями: большой экран сверху слева, вытянутый экран справа, по бокам и сзади плавно темнее, это и рисует объём. */
+const ROOM = `
+  uniform float uFloor, uHorizon, uRoof, uKey, uSide, uShade; varying vec3 vDir;
+  /* Рассеиватель: овал в направлении at, half — его полуразмеры, яркость спадает от центра до нуля. */
+  float panel(vec3 d, vec3 at, vec2 half_, float inner){
+    vec3 c = normalize(at), u = normalize(cross(vec3(0.0, 1.0, 0.001), c)), v = cross(c, u);
+    float front = dot(d, c);
+    vec2 p = vec2(dot(d, u), dot(d, v)) / (half_ * max(front, 0.05));
+    return front > 0.0 ? 1.0 - smoothstep(inner, 1.3, length(p)) : 0.0;
+  }
+  void main(){
+    vec3 d = normalize(vDir);
+    float light = mix(uFloor, uHorizon, smoothstep(-1.0, 0.05, d.y));
+    light = mix(light, uRoof, smoothstep(-0.05, 0.95, d.y));
+    /* Тёмные шторы: слева, справа и позади. Край растянут, чтобы на шаре и трубке не было видно ни дуг, ни полос. */
+    float dark = panel(d, vec3(-1.0, -0.12, 0.0), vec2(0.36, 1.3), 0.32);
+    dark = max(dark, panel(d, vec3(1.0, -0.5, 0.0), vec2(0.46, 0.85), 0.32));
+    dark = max(dark, panel(d, vec3(0.25, -0.1, -1.0), vec2(1.2, 0.5), 0.32));
+    light *= 1.0 - uShade * dark;
+    light += uKey * panel(d, vec3(-0.55, 0.9, 0.5), vec2(0.95, 0.62), 0.55);
+    light += uSide * panel(d, vec3(0.95, 0.35, 0.6), vec2(0.3, 0.95), 0.5);
+    gl_FragColor = vec4(light * vec3(0.992, 1.0, 1.008), 1.0);
   }`;
 
 export type Studio = { cube: THREE.CubeTexture; env: THREE.Texture; dispose: () => void };
 
-function shoot(renderer: THREE.WebGLRenderer, size: number, setup: Setup) {
+/** Студия с софтбоксами. Её видят только камни: огранке нужны резкие края, иначе она не играет. */
+function stoneRoom(night: boolean): Room {
+  const { floor, ceiling, boxes, blur } = night ? NEUTRAL : { ...NEUTRAL, floor: [0.8, 0.81, 0.83], ceiling: [1.45, 1.46, 1.49] };
   const scene = new THREE.Scene();
   const disposables: { dispose: () => void }[] = [];
 
   const domeGeometry = new THREE.SphereGeometry(20, 48, 32);
   const domeMaterial = new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { uFloor: { value: setup.floor }, uCeiling: { value: setup.ceiling } },
+    uniforms: { uFloor: { value: floor }, uCeiling: { value: ceiling } },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform vec3 uFloor; uniform vec3 uCeiling; varying vec3 vDir;
-      ${setup.ink ? INK : "vec3 ink(vec3 d, vec3 light){ return light; }"}
-      void main(){ vec3 d = normalize(vDir); gl_FragColor = vec4(ink(d, mix(uFloor, uCeiling, smoothstep(-0.8, 0.8, d.y))), 1.0); }`,
+      void main(){ gl_FragColor = vec4(mix(uFloor, uCeiling, smoothstep(-0.8, 0.8, normalize(vDir).y)), 1.0); }`,
   });
   scene.add(new THREE.Mesh(domeGeometry, domeMaterial));
   disposables.push(domeGeometry, domeMaterial);
 
-  for (const { size: [w, h], at, power } of setup.boxes) {
+  for (const { size: [w, h], at, power } of boxes) {
     const geometry = new THREE.PlaneGeometry(w, h);
     /* Край мягкий: у настоящего софтбокса блик не обрывается линией. */
     const material = new THREE.ShaderMaterial({
       transparent: true,
       side: THREE.DoubleSide,
       depthWrite: false,
-      uniforms: { uPower: { value: power }, uBlur: { value: setup.blur }, uSize: { value: new THREE.Vector2(w, h) } },
+      uniforms: { uPower: { value: power }, uBlur: { value: blur }, uSize: { value: new THREE.Vector2(w, h) } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform float uPower; uniform float uBlur; uniform vec2 uSize; varying vec2 vUv;
         void main(){ vec2 d = (0.5 - abs(vUv - 0.5)) * uSize; float a = smoothstep(0.0, uBlur, min(d.x, d.y)); gl_FragColor = vec4(vec3(uPower), a); }`,
@@ -97,31 +96,45 @@ function shoot(renderer: THREE.WebGLRenderer, size: number, setup: Setup) {
     disposables.push(geometry, material);
   }
 
+  return { scene, dispose: () => disposables.forEach((item) => item.dispose()) };
+}
+
+type Room = { scene: THREE.Scene; dispose: () => void };
+
+function metalRoom({ floor, horizon, ceiling, key, side, shade }: Soft): Room {
+  const geometry = new THREE.SphereGeometry(20, 48, 32);
+  const material = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: { uFloor: { value: floor }, uHorizon: { value: horizon }, uRoof: { value: ceiling }, uKey: { value: key }, uSide: { value: side }, uShade: { value: shade } },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: ROOM,
+  });
+  const scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(geometry, material));
+  return { scene, dispose: () => [geometry, material].forEach((item) => item.dispose()) };
+}
+
+function shoot(renderer: THREE.WebGLRenderer, size: number, room: Room): THREE.WebGLCubeRenderTarget {
   const target = new THREE.WebGLCubeRenderTarget(size, {
     type: THREE.HalfFloatType,
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
   });
-  const camera = new THREE.CubeCamera(0.1, 50, target);
   const toneMapping = renderer.toneMapping;
   renderer.toneMapping = THREE.NoToneMapping;
-  camera.update(renderer, scene);
+  new THREE.CubeCamera(0.1, 50, target).update(renderer, room.scene);
   renderer.toneMapping = toneMapping;
-
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromCubemap(target.texture);
-  pmrem.dispose();
-  disposables.forEach((item) => item.dispose());
-
-  return { target, env };
+  room.dispose();
+  return target;
 }
 
-/** Строит студию кодом, поэтому HDR-файл страница не качает. */
+/** Строит студию кодом, поэтому HDR-файл страница не качает. cube видят камни, env отражается в металле. */
 export function createStudio(renderer: THREE.WebGLRenderer, size: number, night: boolean): Studio {
-  const neutral = shoot(renderer, size, night ? NEUTRAL : DAY);
-  return {
-    cube: neutral.target.texture,
-    env: neutral.env.texture,
-    dispose: () => [neutral.target, neutral.env].forEach((item) => item.dispose()),
-  };
+  const stones = shoot(renderer, size, stoneRoom(night));
+  const room = shoot(renderer, 512, metalRoom(night ? SOFT_NIGHT : SOFT_DAY));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromCubemap(room.texture);
+  pmrem.dispose();
+  room.dispose();
+  return { cube: stones.texture, env: env.texture, dispose: () => [stones, env].forEach((item) => item.dispose()) };
 }

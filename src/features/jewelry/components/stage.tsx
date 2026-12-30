@@ -226,7 +226,21 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
                 aria-pressed={item.id === piece.id}
                 onClick={() => select(item.id)}
               >
-                <Image src={`/jewelry/${night ? "thumbs" : "thumbs-day"}/${item.id}.webp`} alt="" width={480} height={480} loading="eager" draggable={false} />
+                {/* Оба набора лежат в странице сразу, поэтому при смене дня и ночи ничего не догружается. */}
+                {(["night", "day"] as const).map((light) => (
+                  <Image
+                    key={light}
+                    data-on={(light === "night") === night || undefined}
+                    src={`/jewelry/thumbs-small/${light}/${item.id}.webp`}
+                    alt=""
+                    width={192}
+                    height={192}
+                    loading="eager"
+                    decoding="sync"
+                    fetchPriority="high"
+                    draggable={false}
+                  />
+                ))}
               </button>
             ))}
           </div>

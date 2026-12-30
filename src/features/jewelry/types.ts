@@ -6,8 +6,9 @@ export type Lang = "en" | "ru";
 /** Одна надпись на двух языках страницы. */
 export type Text = Record<Lang, string>;
 
-/** rotation — углы Эйлера в радианах, fit — увеличение для съёмки, без него изделие вписано целиком при любом повороте, detail — сфера вокруг детали для плюса: [x, y, z, радиус], мм. */
-export type PiecePose = { rotation: [number, number, number]; fit?: number; detail?: [number, number, number, number] };
+/** rotation — углы Эйлера в радианах, fit — увеличение для съёмки, без него изделие вписано целиком при любом повороте, detail — сфера вокруг детали для плюса: [x, y, z, радиус], мм. pair — в файле одна серьга, показываем две: расстояние между ними в мм, mirror отражает вторую. */
+export type PiecePose = { rotation: [number, number, number]; fit?: number; detail?: [number, number, number, number]; pair?: Pair };
+export type Pair = { gap: number; mirror?: boolean };
 
 export type ClientId = "copine" | "rave" | "hkl" | "moth" | "secant";
 

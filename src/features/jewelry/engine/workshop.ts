@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { EnamelId, FinishId, SetStone, Wear } from "../types";
+import type { EnamelId, FinishId, Pair, SetStone, Wear } from "../types";
 import { setDawn, setShade, underLamp } from "./dawn";
 import { createEnamel, createFinish, createOpal, createPearl, createRock, createSatin, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
@@ -101,6 +101,19 @@ function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
   return geometry;
 }
 
+/** Вторая серьга пары: те же сетки и материалы, поэтому видеопамяти она почти не занимает. */
+function second(list: THREE.Mesh[], { gap, mirror }: Pair, group: THREE.Group): THREE.Mesh[] {
+  return list.map((mesh) => {
+    const twin = mesh.clone();
+    mesh.position.x = -gap / 2;
+    twin.position.x = gap / 2;
+    if (mirror) twin.scale.x = -1;
+    [mesh, twin].forEach((node) => node.updateMatrix());
+    group.add(twin);
+    return twin;
+  });
+}
+
 /** Расстояние от центра вращения до самой дальней точки изделия. */
 function reach(group: THREE.Group): number {
   const point = new THREE.Vector3();
@@ -112,6 +125,8 @@ function reach(group: THREE.Group): number {
     const copies = node instanceof THREE.InstancedMesh ? node.count : 1;
     for (let copy = 0; copy < copies; copy++) {
       if (node instanceof THREE.InstancedMesh) node.getMatrixAt(copy, place);
+      else place.identity();
+      place.premultiply(node.matrix);
       for (let i = 0; i < points.count; i++) far = Math.max(far, point.fromBufferAttribute(points, i).applyMatrix4(place).lengthSq());
     }
   });
@@ -244,7 +259,7 @@ export class Workshop {
   }
 
   /** Под полосой загрузки скачиваем и разбираем все изделия: дальше они открываются сразу. onProgress получает долю от 0 до 1. */
-  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: Wear }[], onProgress: (part: number) => void): Promise<void> {
+  async preload(models: { url: string; seats?: number[][]; stones?: SetStone[]; worn?: Wear; pair?: Pair }[], onProgress: (part: number) => void): Promise<void> {
     let fetched = 0, parsed = 0;
     const tell = () => !this.disposed && onProgress((fetched * 0.8 + parsed * 0.2) / models.length);
     /* Качаем по четыре файла сразу, разбираем по очереди: разбор занимает главный поток. */
@@ -257,11 +272,11 @@ export class Workshop {
       }
     };
     await Promise.all([pull(), pull(), pull(), pull()]);
-    for (const { url, seats, stones, worn } of models) {
+    for (const { url, seats, stones, worn, pair } of models) {
       if (this.disposed) return;
       await this.wanted?.catch(() => undefined);
       await idle();
-      const loaded = await this.load(url, seats, stones, worn).catch(() => undefined);
+      const loaded = await this.load(url, seats, stones, worn, pair).catch(() => undefined);
       for (const gem of loaded?.gems ?? []) if (!this.disposed) await this.compile(gem);
       parsed++;
       tell();
@@ -315,7 +330,7 @@ export class Workshop {
     return photo;
   }
 
-  load(url: string, seats?: number[][], stones?: SetStone[], worn: Wear = false): Promise<Loaded> {
+  load(url: string, seats?: number[][], stones?: SetStone[], worn: Wear = false, pair?: Pair): Promise<Loaded> {
     const cached = this.cache.get(url);
     if (cached) return cached;
     const promise = this.file(url).then((file) => this.loader.parseAsync(file, "")).then(async (gltf) => {
@@ -379,6 +394,7 @@ export class Workshop {
         if (kind === "silicone") mesh.material = underLamp(createSilicone());
         group.add(mesh);
       });
+      if (pair) [metal, gold, gems, enamel, inlay].forEach((list) => list.push(...second(list, pair, group)));
       const radius = reach(group);
       const coated = new THREE.Box3();
       enamel.forEach((m) => coated.expandByObject(m));

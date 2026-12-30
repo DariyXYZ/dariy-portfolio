@@ -79,7 +79,7 @@ export class JewelryViewer implements View {
 
   async setPiece(url: string, pose: PiecePose, seats?: number[][], stones?: SetStone[], worn?: Wear, keepView = false): Promise<void> {
     const request = ++this.request;
-    const loading = this.shop.load(url, seats, stones, worn);
+    const loading = this.shop.load(url, seats, stones, worn, pose.pair);
     this.shop.wanted = loading;
     const next = await loading;
     if (this.disposed || request !== this.request || next === this.current) return;
