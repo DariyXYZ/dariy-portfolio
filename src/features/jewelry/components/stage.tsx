@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
-import { clients, enamels, finishes, modelsOf } from "../data";
+import { clients, enamels, finishes, modelsOf, pieceModels, pieces, series } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
-import type { EnamelColor, FinishId, Lang, Series, Text } from "../types";
+import type { EnamelColor, FinishId, Lang, Text } from "../types";
 import type { useWorkshop } from "../use-workshop";
 import styles from "./jewelry.module.css";
 
@@ -18,9 +18,6 @@ const coating: { id: "off" | "on"; label: Text }[] = [
 export type Settings = { finish: FinishId; coated: boolean; enamel: EnamelColor };
 
 type Props = {
-  series: Series;
-  /** Первый экран: с него начинается загрузка и на нём рассвет. */
-  first: boolean;
   activeId: string;
   onSelect: (id: string) => void;
   settings: Settings;
@@ -30,9 +27,9 @@ type Props = {
   models: Record<string, string>;
 };
 
-/** Экран серии: слева название и миниатюры, в центре изделие, справа данные и материал. */
-export function SeriesStage({ series, first, activeId, onSelect, settings, onSettings, workshop, lang, models }: Props) {
-  const { engine, failed: broken, warm, opened, start, open } = workshop;
+/** Главный экран: миниатюры всех изделий по группам, в центре выбранная модель, справа данные и материал. */
+export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang, models }: Props) {
+  const { engine, failed: broken, opened, start, open } = workshop;
   const canvas = useRef<HTMLCanvasElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
@@ -43,7 +40,7 @@ export function SeriesStage({ series, first, activeId, onSelect, settings, onSet
   const [missed, setMissed] = useState<string | null>(null); // это изделие не загрузилось
   const [attempt, setAttempt] = useState(0);
   const { finish, coated, enamel } = settings;
-  const piece = series.pieces.find((p) => p.id === activeId) ?? series.pieces[0];
+  const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
   const client = clients.find((c) => c.id === piece.client);
   const versions = piece.versions ?? [];
   const version = Math.max(0, versions.findIndex((v) => v.id === versionId));
@@ -52,23 +49,22 @@ export function SeriesStage({ series, first, activeId, onSelect, settings, onSet
   const photos = piece.photos ?? [];
   const close = closeId === piece.id;
   const at = view.id === piece.id ? view.at : 0; // у нового изделия сначала модель
-  const ready = engine !== null && (first || warm);
 
   useEffect(() => {
     if (!engine || !canvas.current) return;
     const screen = new engine.Viewer(canvas.current, engine.shop);
     viewer.current = screen;
-    if (first && process.env.NODE_ENV === "development") Object.assign(window, { jewelryViewer: screen });
+    if (process.env.NODE_ENV === "development") Object.assign(window, { jewelryViewer: screen, jewelryModels: pieceModels, jewelryPieces: pieces });
     return () => {
       screen.dispose();
       viewer.current = null;
       shownPiece.current = "";
       setShown(null);
     };
-  }, [engine, first]);
+  }, [engine]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!engine) return;
     let cancelled = false;
     const { seats, gems, worn } = modelsOf(piece)[version];
     viewer.current
@@ -78,32 +74,36 @@ export function SeriesStage({ series, first, activeId, onSelect, settings, onSet
         shownPiece.current = piece.id;
         setShown(modelId);
         setMissed(null);
-        if (first) start();
+        start();
       })
       .catch(() => {
         if (cancelled) return;
         setMissed(modelId);
-        if (!first) return;
         start();
         open();
       });
     return () => {
       cancelled = true;
     };
-  }, [ready, engine, first, start, open, models, piece, version, modelId, attempt]);
+  }, [engine, start, open, models, piece, version, modelId, attempt]);
 
   useEffect(() => {
-    if (first && opened) viewer.current?.appear();
-  }, [first, opened]);
+    if (opened) viewer.current?.appear();
+  }, [opened]);
   useEffect(() => viewer.current?.setCloseUp(close), [engine, close, shown]);
 
-  /* На телефоне миниатюры едут вбок: выбранную держим в кадре. */
+  /* Список едет вбок на телефоне и вниз на низком экране: выбранную миниатюру держим в кадре. */
   useEffect(() => {
     const list = strip.current;
     const button = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!list || !button || list.scrollWidth <= list.clientWidth) return;
-    const shift = button.getBoundingClientRect().left - list.getBoundingClientRect().left;
-    list.scrollTo({ left: list.scrollLeft + shift - (list.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
+    if (!list || !button) return;
+    const box = list.getBoundingClientRect();
+    const own = button.getBoundingClientRect();
+    list.scrollBy({
+      left: own.left + own.width / 2 - box.left - box.width / 2,
+      top: own.top + own.height / 2 - box.top - box.height / 2,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   }, [activeId]);
 
   const retry = (model: string) => {
@@ -150,16 +150,15 @@ export function SeriesStage({ series, first, activeId, onSelect, settings, onSet
   const failed = broken || missed === modelId;
   const busy = !failed && shown !== modelId;
   const rows = 1 + (versions.length > 0 ? 1 : 0) + (piece.hasEnamel ? 2 : 0); // сколько рядов настроек: на телефоне от этого зависит место под модель
-  const owner = clients.find((c) => c.id === series.client);
   const specs = [
     [copy.size, pieceSize(piece, lang)],
     [copy.weight, pieceWeight(piece, lang)],
-    ...(owner || !client ? [] : [[copy.client, client.name] as const]),
+    ...(client ? [[copy.client, `${client.name}, ${say(client.role, lang).toLowerCase()}`] as const] : []),
     [copy.model, say(piece.note, lang)],
   ] as const;
 
   return (
-    <section id={series.id} className={styles.stage} aria-labelledby={`${series.id}-title`} style={{ "--rows": rows } as CSSProperties}>
+    <section className={styles.stage} aria-label={say(copy.pieces, lang)} style={{ "--rows": rows } as CSSProperties}>
       <canvas
         ref={canvas}
         className={styles.canvas}
@@ -214,29 +213,27 @@ export function SeriesStage({ series, first, activeId, onSelect, settings, onSet
         </>
       )}
 
-      <div className={styles.side}>
-        <div className={styles.title}>
-          <h2 id={`${series.id}-title`}>{say(series.name, lang)}</h2>
-          <p>{owner ? `${owner.name}, ${say(owner.role, lang).toLowerCase()}` : say(copy.mixed, lang)}</p>
-        </div>
-        <div ref={strip} className={styles.strip}>
-          {series.pieces.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-label={say(item.name, lang)}
-              title={say(item.name, lang)}
-              aria-pressed={item.id === piece.id}
-              onClick={() => select(item.id)}
-            >
-              <Image src={`/jewelry/thumbs/${item.id}.webp`} alt="" width={480} height={480} draggable={false} />
-            </button>
-          ))}
-        </div>
+      <div ref={strip} className={styles.strip}>
+        {series.map((group) => (
+          <div key={group.id} role="group" aria-label={say(group.name, lang)}>
+            {group.pieces.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={say(item.name, lang)}
+                title={say(item.name, lang)}
+                aria-pressed={item.id === piece.id}
+                onClick={() => select(item.id)}
+              >
+                <Image src={`/jewelry/thumbs/${item.id}.webp`} alt="" width={480} height={480} loading="eager" draggable={false} />
+              </button>
+            ))}
+          </div>
+        ))}
       </div>
 
       <div className={styles.specs}>
-        <h3>{say(piece.name, lang)}</h3>
+        <h2>{say(piece.name, lang)}</h2>
         <dl>
           {specs.map(([term, value]) => (
             <div key={term.en}>

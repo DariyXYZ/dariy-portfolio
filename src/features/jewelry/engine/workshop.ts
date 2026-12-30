@@ -101,6 +101,23 @@ function bake(mesh: THREE.Mesh): THREE.BufferGeometry {
   return geometry;
 }
 
+/** Расстояние от центра вращения до самой дальней точки изделия. */
+function reach(group: THREE.Group): number {
+  const point = new THREE.Vector3();
+  const place = new THREE.Matrix4();
+  let far = 0;
+  group.children.forEach((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const points = (node.geometry as THREE.BufferGeometry).getAttribute("position");
+    const copies = node instanceof THREE.InstancedMesh ? node.count : 1;
+    for (let copy = 0; copy < copies; copy++) {
+      if (node instanceof THREE.InstancedMesh) node.getMatrixAt(copy, place);
+      for (let i = 0; i < points.count; i++) far = Math.max(far, point.fromBufferAttribute(points, i).applyMatrix4(place).lengthSq());
+    }
+  });
+  return Math.sqrt(far);
+}
+
 function hasMaterial(root: THREE.Object3D, name: string): boolean {
   let found = false;
   root.traverse((node) => {
@@ -331,9 +348,7 @@ export class Workshop {
         if (kind === "silicone") mesh.material = underLamp(createSilicone());
         group.add(mesh);
       });
-      const box = new THREE.Box3();
-      box.expandByObject(group);
-      const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+      const radius = reach(group);
       const coated = new THREE.Box3();
       enamel.forEach((m) => coated.expandByObject(m));
       const detail = coated.isEmpty() ? null : coated.getBoundingSphere(new THREE.Sphere());

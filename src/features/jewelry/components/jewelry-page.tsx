@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { site } from "@/config/site";
 import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../copy";
-import { clients, series } from "../data";
+import { clients } from "../data";
 import type { Lang } from "../types";
 import { useEdit } from "../use-draft";
 import { useLang } from "../use-lang";
@@ -29,13 +29,6 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
           {say(copy.author, lang)}
           <span>{say(copy.title, lang)}</span>
         </h1>
-        <nav className={styles.nav} aria-label={say(copy.series, lang)}>
-          {series.map(({ id, name }) => (
-            <a key={id} href={"#" + id}>
-              {say(name, lang)}
-            </a>
-          ))}
-        </nav>
         <div className={styles.menu}>
           <button type="button" className={styles.night} aria-pressed={night} onClick={() => setNight(!night)}>
             {say(copy.night, lang)}

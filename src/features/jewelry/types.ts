@@ -6,8 +6,8 @@ export type Lang = "en" | "ru";
 /** Одна надпись на двух языках страницы. */
 export type Text = Record<Lang, string>;
 
-/** rotation — углы Эйлера в радианах, fit — масштаб: 1 вписывает изделие целиком, detail — сфера вокруг детали для плюса: [x, y, z, радиус], мм. */
-export type PiecePose = { rotation: [number, number, number]; fit: number; detail?: [number, number, number, number] };
+/** rotation — углы Эйлера в радианах, fit — увеличение для съёмки, без него изделие вписано целиком при любом повороте, detail — сфера вокруг детали для плюса: [x, y, z, радиус], мм. */
+export type PiecePose = { rotation: [number, number, number]; fit?: number; detail?: [number, number, number, number] };
 
 export type ClientId = "copine" | "rave" | "hkl" | "moth" | "secant";
 
@@ -58,5 +58,5 @@ export type Piece = {
   photos?: string[];
 };
 
-/** Серия: вещи в одном стиле, у каждой серии свой экран. Без client заказчик подписан у каждой вещи. */
-export type Series = { id: string; name: Text; client?: ClientId; pieces: Piece[] };
+/** Группа миниатюр: вещи в одном стиле. */
+export type Series = { id: string; name: Text; pieces: Piece[] };

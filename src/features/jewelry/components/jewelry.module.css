@@ -15,8 +15,8 @@ body:has(.page) footer { display: none; }
   --other: #ff1493;
   --pad: 20px;
   --hit: 5px 7px;
-  --column: 21.4vw; /* левая колонка: имя, название серии, миниатюры */
-  --head: 84px;
+  --column: 21.4vw; /* левая колонка: имя и миниатюры, справа столько же, чтобы модель стояла по центру */
+  --head: 72px;
   --options: 286px; /* самый длинный ряд, «Материал» */
   color: var(--fg);
   background: var(--bg);
@@ -82,29 +82,38 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 }
 .top h1 { width: calc(var(--column) - var(--pad)); }
 .top h1 span { display: block; color: var(--soft); }
-.nav { --hover: var(--project); display: flex; flex-wrap: wrap; gap: 0 6px; margin: -5px auto 0 -7px; }
 .menu { display: flex; gap: 14px; margin: -5px -7px 0 0; }
 .langs { --hover: var(--other); display: flex; }
 .page .night { --hover: var(--other); }
 
-/* --- Экран серии ----------------------------------------- */
-/* Между сериями пустая полоса: видно, что одна кончилась и началась другая. */
-.stage { position: relative; height: 100svh; min-height: 600px; margin-top: 16svh; overflow: hidden; }
-.top + .loader + .stage { height: calc(100svh - var(--head)); min-height: calc(600px - var(--head)); margin-top: 0; }
-.top + .loader + .stage .side { top: 0; }
-.side { position: absolute; top: var(--pad); left: var(--pad); width: calc(var(--column) - var(--pad) - 14px); pointer-events: none; }
-.title h2 { font-size: 26px; line-height: 1.15; }
-.title p { margin-top: 5px; color: var(--soft); }
-/* Столбец по четыре миниатюры, дальше следующий столбец. */
-.strip { --cell: min((var(--column) - var(--pad) - 26px) / 3, (100svh - 210px) / 4, 128px); display: grid; grid-template-rows: repeat(4, var(--cell)); grid-auto-columns: var(--cell); grid-auto-flow: column; gap: 6px; margin-top: 24px; }
-.page .strip button { padding: 0; pointer-events: auto; opacity: 0.42; transition: opacity 0.18s; }
+/* --- Главный экран ---------------------------------------- */
+.stage { position: relative; height: calc(100svh - var(--head)); min-height: 520px; overflow: hidden; }
+/* Все изделия столбцом: по четыре в ряд, между группами просвет. Клетка такая, чтобы 13 рядов и 8 просветов вошли без прокрутки, на низком экране список прокручивается. */
+.strip {
+  --between: 14px;
+  --cell: clamp(52px, min((100svh - var(--head) - var(--pad) - 8 * var(--between)) / 13, (var(--column) - var(--pad) - 14px) / 4), 92px);
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--pad) - 6px);
+  display: grid;
+  align-content: start;
+  gap: var(--between);
+  padding-bottom: var(--pad);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.strip > div { display: grid; grid-template-columns: repeat(4, var(--cell)); }
+.page .strip button { height: var(--cell); padding: 0; opacity: 0.6; transition: opacity 0.18s; }
 .page .strip button[aria-pressed="true"] { opacity: 1; }
-.strip img { display: block; width: 100%; height: 100%; }
+.strip img { display: block; width: 100%; height: 100%; transform: scale(1.14); }
 @media (hover: hover) {
   .page .strip button:hover { opacity: 1; }
 }
 
-.canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
+/* Модель не заходит на миниатюры и подписи, засвет у края кадра гаснет. */
+.canvas { position: absolute; inset: 0 var(--column); width: calc(100% - 2 * var(--column)); height: 100%; mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
 /* Отклик на выбор сразу: прежнее изделие бледнеет. Готовое из кеша успевает раньше задержки и не мигает. */
 .canvas[data-busy] { opacity: 0.25; transition-delay: 0.12s; }
 .page .canvas:focus-visible { outline-offset: -4px; }
@@ -201,50 +210,45 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .page { --pad: 16px; font-size: 13px; }
   /* Зона нажатия 40px. Снизу вверх: миниатюры, настройки, остальное место модели. */
   .page { --head: 64px; }
-  .stage { --line: 40px; --cell: 64px; --above: 104px; --foot: calc(var(--pad) + var(--cell) + 6px + var(--line) * var(--rows) + env(safe-area-inset-bottom)); margin-top: 12svh; }
+  .stage { --line: 40px; --thumb: 72px; --above: 62px; --foot: calc(var(--pad) + var(--thumb) + 6px + var(--line) * var(--rows) + env(safe-area-inset-bottom)); }
   .controls button,
   .page .top :is(a, button),
   .page .clients a,
   .page .contact a { padding: 11px 6px; }
   .top h1 { width: auto; }
-  .nav { display: none; }
   .menu { gap: 8px; margin: -11px -6px 0 0; }
   .page .clients li a { margin: 0 0 0 -6px; }
 
-  .canvas { inset: var(--above) 0 auto; height: calc(100% - var(--above) - var(--foot)); mask-image: linear-gradient(transparent, #000 44px); }
+  .canvas { inset: var(--above) 0 auto; width: 100%; height: calc(100% - var(--above) - var(--foot)); mask-image: linear-gradient(transparent, #000 32px); }
   /* Фото и стрелки в той же области, что и модель: между шапкой и списком. */
   .photo { top: calc((100% + var(--above) - var(--foot)) / 2); height: min(calc(100% - var(--above) - var(--foot) - 20px), 96vw); }
   .page .arrow { top: calc((100% + var(--above) - var(--foot)) / 2); padding: 15px 16px; }
   .page .plus { padding: 16px; }
   .arrow[data-side="left"] { left: 0; }
   .arrow[data-side="right"] { right: 0; }
-  /* Название серии и вещи в одной строке, под ними габарит и вес. */
-  .side { position: static; }
-  .title { position: absolute; top: 14px; left: var(--pad); max-width: 48vw; }
-  .title h2 { font-size: 22px; }
-  .top + .loader + .stage :is(.title, .specs) { margin-top: -14px; }
-  .specs { top: 19px; right: var(--pad); left: auto; width: auto; white-space: nowrap; transform: none; text-align: right; }
-  .specs dl { gap: 0; margin-top: 4px; }
+  /* Над моделью название, под ним габарит и вес. */
+  .specs { top: 0; right: var(--pad); left: var(--pad); width: auto; transform: none; }
+  .specs dl { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 2px; }
   .specs dt,
   .specs div:last-child { display: none; }
   .specs dd { color: var(--soft); }
+  /* Все изделия в одну линию, группы разделены просветом. */
   .strip {
-    --cell: 64px;
-    position: absolute;
+    --cell: var(--thumb);
+    --between: 30px;
+    top: auto;
     right: 0;
     left: 0;
     bottom: calc(var(--pad) + env(safe-area-inset-bottom));
     display: flex;
-    margin: 0;
-    padding-inline: var(--pad);
-    overflow-x: auto;
+    padding: 0 var(--pad);
+    overflow: auto hidden;
     overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    pointer-events: auto;
   }
-  .page .strip button { flex: none; width: var(--cell); height: var(--cell); }
+  .strip > div { flex: none; display: flex; }
+  .page .strip button { flex: none; width: var(--cell); }
 
-  .controls { right: 0; left: 0; bottom: calc(var(--pad) + var(--cell) + 6px + env(safe-area-inset-bottom)); gap: 0; }
+  .controls { right: 0; left: 0; bottom: calc(var(--pad) + var(--thumb) + 6px + env(safe-area-inset-bottom)); gap: 0; }
   .controls > div { width: auto; overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
   .controls span { flex: none; width: 62px; margin-right: 2px; font-size: 12px; }
   .controls button { flex: none; }

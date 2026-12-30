@@ -4,6 +4,7 @@ import { lensAt, setDawn } from "./dawn";
 import type { Loaded, View, Workshop } from "./workshop";
 
 const FOV = 22;
+const AIR = 1.07; // воздух вокруг изделия: столько радиусов помещается от центра до края кадра
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
@@ -18,7 +19,7 @@ export class JewelryViewer implements View {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   private current: Loaded | null = null;
-  private pose: PiecePose = { rotation: [0, 0, 0], fit: 1 };
+  private pose: PiecePose = { rotation: [0, 0, 0] };
   private request = 0;
 
   private frame = 0;
@@ -328,21 +329,21 @@ export class JewelryViewer implements View {
 
     const scale = 1 - this.entry.ease(this.enter) * this.entry.zoom;
     current.group.scale.setScalar(scale / current.radius);
-    /* Вписываем единичную сферу в меньшую сторону кадра. */
-    const half = THREE.MathUtils.degToRad(FOV / 2);
-    /* В узком кадре сфера почти пустая по углам: можно подойти ближе. */
-    const fit = Math.min(1, this.camera.aspect * (this.camera.aspect < 1 ? 1.18 : 1));
+    /* Радиус 1 это самая дальняя точка изделия. Вписываем её в меньшую сторону кадра: как ни поверни, за край ничего не выйдет. */
+    const tall = THREE.MathUtils.degToRad(FOV / 2);
+    const half = Math.min(tall, Math.atan(Math.tan(tall) * this.camera.aspect));
+    const fit = this.pose.fit ?? 1;
     const { detail } = this;
-    let zoom = this.pose.fit;
+    let zoom = fit;
     current.group.position.copy(this.offset);
     if (detail && this.close > 0) {
       const ease = THREE.MathUtils.smootherstep(this.close, 0, 1);
-      zoom *= Math.pow((0.6 * current.radius) / detail.radius / this.pose.fit, ease);
+      zoom *= Math.pow((0.6 * current.radius) / detail.radius / fit, ease);
       /* Сдвиг делим на увеличение: деталь идёт к центру экрана ровно, а не вылетает за край. */
-      const shift = 1 - ((1 - ease) * this.pose.fit) / zoom;
+      const shift = 1 - ((1 - ease) * fit) / zoom;
       current.group.position.sub(this.place(detail.center).multiplyScalar(shift));
     }
-    this.camera.position.set(0, 0, 1.12 / (Math.sin(half) * fit * zoom));
+    this.camera.position.set(0, 0, AIR / (Math.sin(half) * zoom));
     this.camera.updateProjectionMatrix();
     current.group.updateMatrixWorld(true);
     this.camera.updateMatrixWorld(true);
