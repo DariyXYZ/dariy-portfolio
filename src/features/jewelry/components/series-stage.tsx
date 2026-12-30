@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
-import { enamels, finishes, modelsOf, pieceModels, pieces } from "../data";
+import { clients, enamels, finishes, modelsOf } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
-import type { EnamelColor, FinishId, Lang, Text } from "../types";
+import type { EnamelColor, FinishId, Lang, Series, Text } from "../types";
+import type { useWorkshop } from "../use-workshop";
 import styles from "./jewelry.module.css";
 
 const coating: { id: "off" | "on"; label: Text }[] = [
@@ -13,33 +14,37 @@ const coating: { id: "off" | "on"; label: Text }[] = [
   { id: "on", label: copy.coatingOn },
 ];
 
-/** Ссылка внутри страницы: #signet открывает изделие, #copine — первое изделие заказчика. */
-function pieceFromHash(): string | undefined {
-  const hash = decodeURIComponent(location.hash.slice(1));
-  if (hash.startsWith("cuff-")) return "cuff-trio"; // прежние ссылки на отдельные каффы
-  if (hash === "ten-stones") return "spider-eyes"; // прежнее имя печатки
-  if (hash === "pendant") return "choker"; // и на отдельный кулон
-  return pieces.find((p) => p.id === hash || p.client === hash)?.id;
-}
+/** Материал общий для всей страницы. */
+export type Settings = { finish: FinishId; coated: boolean; enamel: EnamelColor };
 
-export function ViewerStage({ lang, models }: { lang: Lang; models: Record<string, string> }) {
+type Props = {
+  series: Series;
+  /** Первый экран: с него начинается загрузка и на нём рассвет. */
+  first: boolean;
+  activeId: string;
+  onSelect: (id: string) => void;
+  settings: Settings;
+  onSettings: (change: Partial<Settings>) => void;
+  workshop: ReturnType<typeof useWorkshop>;
+  lang: Lang;
+  models: Record<string, string>;
+};
+
+/** Экран серии: слева название и миниатюры, в центре изделие, справа данные и материал. */
+export function SeriesStage({ series, first, activeId, onSelect, settings, onSettings, workshop, lang, models }: Props) {
+  const { engine, failed: broken, warm, opened, start, open } = workshop;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const index = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
-  const [activeId, setActiveId] = useState(pieces[0].id);
   const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото
   const [closeId, setCloseId] = useState<string | null>(null); // к детали какого изделия подошла камера
-  const [finish, setFinish] = useState<FinishId>("silver");
-  const [coated, setCoated] = useState(true);
-  const [enamel, setEnamel] = useState<EnamelColor>("burgundy");
   const [versionId, setVersionId] = useState("");
-  const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
   const [shown, setShown] = useState<string | null>(null);
   const [missed, setMissed] = useState<string | null>(null); // это изделие не загрузилось
   const [attempt, setAttempt] = useState(0);
-  const [progress, setProgress] = useState(0); // доля загруженных изделий для полосы при входе
-  const [epoch, setEpoch] = useState(0); // новый холст, если видеокарта сбросила старый
-  const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
+  const { finish, coated, enamel } = settings;
+  const piece = series.pieces.find((p) => p.id === activeId) ?? series.pieces[0];
+  const client = clients.find((c) => c.id === piece.client);
   const versions = piece.versions ?? [];
   const version = Math.max(0, versions.findIndex((v) => v.id === versionId));
   const modelId = modelsOf(piece)[version].id;
@@ -47,54 +52,23 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   const photos = piece.photos ?? [];
   const close = closeId === piece.id;
   const at = view.id === piece.id ? view.at : 0; // у нового изделия сначала модель
-
-  /* Показ всегда начинается с первого изделия. Якорь прошлого просмотра убираем, чтобы адрес не расходился с экраном. */
-  useEffect(() => {
-    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
-  }, []);
+  const ready = engine !== null && (first || warm);
 
   useEffect(() => {
-    let cancelled = false;
-    import("../engine/viewer")
-      .then(({ JewelryViewer }) => {
-        if (cancelled || !canvas.current) return;
-        viewer.current = new JewelryViewer(canvas.current, () => {
-          setShown(null);
-          setEngine(epoch < 3 ? "loading" : "failed");
-          if (epoch < 3) setEpoch(epoch + 1);
-        });
-        if (process.env.NODE_ENV === "development") Object.assign(window, { jewelryViewer: viewer.current });
-        setEngine("ready");
-      })
-      .catch(() => !cancelled && setEngine("failed"));
-
-    const onHash = () => {
-      const linked = pieceFromHash();
-      if (!linked) return;
-      setActiveId(linked);
-      setCloseId(null);
-      setCoated(true);
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
-    };
-    /* Ссылка на уже открытое изделие адрес не меняет, но к просмотру поднять всё равно должна. */
-    const onLink = (e: MouseEvent) => {
-      const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
-      if (link && link.hash === location.hash) onHash();
-    };
-    window.addEventListener("hashchange", onHash);
-    document.addEventListener("click", onLink);
+    if (!engine || !canvas.current) return;
+    const screen = new engine.Viewer(canvas.current, engine.shop);
+    viewer.current = screen;
+    if (first && process.env.NODE_ENV === "development") Object.assign(window, { jewelryViewer: screen });
     return () => {
-      cancelled = true;
-      window.removeEventListener("hashchange", onHash);
-      document.removeEventListener("click", onLink);
-      viewer.current?.dispose();
+      screen.dispose();
       viewer.current = null;
+      shownPiece.current = "";
+      setShown(null);
     };
-  }, [epoch]);
+  }, [engine, first]);
 
   useEffect(() => {
-    if (engine !== "ready") return;
+    if (!ready) return;
     let cancelled = false;
     const { seats, gems, worn } = modelsOf(piece)[version];
     viewer.current
@@ -104,45 +78,33 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
         shownPiece.current = piece.id;
         setShown(modelId);
         setMissed(null);
+        if (first) start();
       })
-      .catch(() => !cancelled && setMissed(modelId));
+      .catch(() => {
+        if (cancelled) return;
+        setMissed(modelId);
+        if (!first) return;
+        start();
+        open();
+      });
     return () => {
       cancelled = true;
     };
-  }, [engine, models, piece, version, modelId, attempt]);
+  }, [ready, engine, first, start, open, models, piece, version, modelId, attempt]);
 
-  /* Первое изделие готово: под полосой грузим остальные, если человек не просил беречь трафик. */
-  const warm = shown !== null;
   useEffect(() => {
-    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (!warm) return;
-    const all = connection?.saveData ? [] : pieceModels.map(({ id, seats, gems, worn }) => ({ url: models[id], seats, stones: gems, worn }));
-    const grow = (part: number) => setProgress((was) => Math.max(was, part));
-    void viewer.current?.preload(all, grow).finally(() => grow(1));
-  }, [warm, models, epoch]);
-
-  /* Слишком медленная сеть: через 7 секунд открываем то, что есть, остальное догружается в фоне. */
-  useEffect(() => {
-    const timer = setTimeout(() => setProgress(1), 7_000);
-    return () => clearTimeout(timer);
-  }, []);
-  const opened = progress === 1 || engine === "failed" || missed !== null;
-  useEffect(() => {
-    if (opened) viewer.current?.appear();
-  }, [opened]);
-
-  useEffect(() => viewer.current?.setFinish(finish), [engine, finish]);
-  useEffect(() => viewer.current?.setEnamel(coated ? enamel : "none"), [engine, coated, enamel]);
+    if (first && opened) viewer.current?.appear();
+  }, [first, opened]);
   useEffect(() => viewer.current?.setCloseUp(close), [engine, close, shown]);
 
-  /* На телефоне список едет вбок: выбранное изделие держим в кадре. */
+  /* На телефоне миниатюры едут вбок: выбранную держим в кадре. */
   useEffect(() => {
-    const list = index.current;
+    const list = strip.current;
     const button = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!list || !button || list.scrollWidth <= list.clientWidth) return;
     const shift = button.getBoundingClientRect().left - list.getBoundingClientRect().left;
     list.scrollTo({ left: list.scrollLeft + shift - (list.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
-  }, [activeId, lang]);
+  }, [activeId]);
 
   const retry = (model: string) => {
     if (missed !== model) return;
@@ -156,14 +118,11 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
     retry(`${piece.id}-${id}`);
   };
 
-  /* Каждое изделие сначала показываем с эмалью. */
   const select = (id: string) => {
     setView({ id, at: 0 });
     setCloseId(null);
-    setActiveId(id);
-    setCoated(true);
+    onSelect(id);
     retry(id === piece.id ? modelId : id);
-    history.replaceState(history.state, "", "#" + id);
   };
 
   const flip = (step: number) => {
@@ -188,24 +147,20 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
   /* В воске и на проверке поверхности изделие показано до закрепки и эмали: их ряды бледнеют, но остаются на месте. */
   const model = at === 0;
   const cast = model && finish !== "wax" && finish !== "zebra";
-  const failed = engine === "failed" || missed === modelId;
+  const failed = broken || missed === modelId;
   const busy = !failed && shown !== modelId;
   const rows = 1 + (versions.length > 0 ? 1 : 0) + (piece.hasEnamel ? 2 : 0); // сколько рядов настроек: на телефоне от этого зависит место под модель
+  const owner = clients.find((c) => c.id === series.client);
   const specs = [
     [copy.size, pieceSize(piece, lang)],
     [copy.weight, pieceWeight(piece, lang)],
+    ...(owner || !client ? [] : [[copy.client, client.name] as const]),
     [copy.model, say(piece.note, lang)],
   ] as const;
 
   return (
-    <div className={styles.stage} style={{ "--rows": rows } as CSSProperties}>
-      <div className={styles.loader} data-done={opened || undefined}>
-        <div role="progressbar" aria-label={say(copy.loadingAll, lang)} aria-valuenow={Math.round(progress * 100)}>
-          <span style={{ transform: `scaleX(${Math.max(progress, 0.03)})` }} />
-        </div>
-      </div>
+    <section id={series.id} className={styles.stage} aria-labelledby={`${series.id}-title`} style={{ "--rows": rows } as CSSProperties}>
       <canvas
-        key={epoch}
         ref={canvas}
         className={styles.canvas}
         data-shown={shown ?? undefined}
@@ -218,7 +173,7 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
         onKeyDown={onKeyDown}
       />
       <p className={styles.status} role="status" data-busy={busy || undefined}>
-        {!model ? "" : failed ? say(engine === "failed" ? copy.failed : copy.missed, lang) : busy ? say(copy.loading, lang) : ""}
+        {!model ? "" : failed ? say(broken ? copy.failed : copy.missed, lang) : busy ? say(copy.loading, lang) : ""}
       </p>
 
       {piece.closeUp && !busy && !failed && (
@@ -259,22 +214,38 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
         </>
       )}
 
-      <div ref={index} className={styles.index} style={{ "--count": pieces.length } as CSSProperties}>
-        {pieces.map((item) => (
-          <button key={item.id} type="button" aria-pressed={item.id === piece.id} onClick={() => select(item.id)}>
-            {say(item.name, lang)}
-          </button>
-        ))}
+      <div className={styles.side}>
+        <div className={styles.title}>
+          <h2 id={`${series.id}-title`}>{say(series.name, lang)}</h2>
+          <p>{owner ? `${owner.name}, ${say(owner.role, lang).toLowerCase()}` : say(copy.mixed, lang)}</p>
+        </div>
+        <div ref={strip} className={styles.strip}>
+          {series.pieces.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={say(item.name, lang)}
+              title={say(item.name, lang)}
+              aria-pressed={item.id === piece.id}
+              onClick={() => select(item.id)}
+            >
+              <Image src={`/jewelry/thumbs/${item.id}.webp`} alt="" width={480} height={480} draggable={false} />
+            </button>
+          ))}
+        </div>
       </div>
 
-      <dl className={styles.specs}>
-        {specs.map(([term, value]) => (
-          <div key={term.en}>
-            <dt>{say(term, lang)}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className={styles.specs}>
+        <h3>{say(piece.name, lang)}</h3>
+        <dl>
+          {specs.map(([term, value]) => (
+            <div key={term.en}>
+              <dt>{say(term, lang)}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       <div className={styles.controls}>
         {versions.length > 0 && (
@@ -288,14 +259,14 @@ export function ViewerStage({ lang, models }: { lang: Lang; models: Record<strin
               options={coating}
               value={coated ? "on" : "off"}
               disabled={!cast}
-              onSelect={(id) => setCoated(id === "on")}
+              onSelect={(id) => onSettings({ coated: id === "on" })}
             />
-            <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={setEnamel} />
+            <Options lang={lang} label={copy.color} options={enamels} value={enamel} disabled={!cast || !coated} onSelect={(id) => onSettings({ enamel: id })} />
           </>
         )}
-        <Options lang={lang} label={copy.material} options={finishes} value={finish} disabled={!model} onSelect={setFinish} />
+        <Options lang={lang} label={copy.material} options={finishes} value={finish} disabled={!model} onSelect={(id) => onSettings({ finish: id })} />
       </div>
-    </div>
+    </section>
   );
 }
 

@@ -1,10 +1,10 @@
 import anchorBracelet from "./anchor-bracelet.json";
 import beamRing from "./beam-ring.json";
 import boltNecklace from "./bolt-necklace.json";
-import clawDrops from "./claw-drops.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
 import cutRing from "./cut-ring.json";
 import flatTrio from "./flat-trio.json";
+import halfDrops from "./half-drops.json";
 import halfPendant from "./half-pendant.json";
 import lapBangle from "./lap-bangle.json";
 import opalNecklace from "./opal-necklace.json";
@@ -20,7 +20,7 @@ import sphereRing from "./sphere-ring.json";
 import spiderEyes from "./spider-eyes.json";
 import stackRing from "./stack-ring.json";
 import stepSignet from "./step-signet.json";
-import type { Client, EnamelColor, FinishId, Piece, SetStone, Text } from "./types";
+import type { Client, EnamelColor, FinishId, Piece, Series, SetStone, Text } from "./types";
 
 /** Все девять камней Spider Eyes одного бледно-голубого цвета. */
 const spiderTone: [number, number, number] = [0.6, 0.82, 0.94];
@@ -54,8 +54,9 @@ export const clients: Client[] = [
     href: "https://www.instagram.com/kchnrave/",
     linkLabel: "@kchnrave",
   },
-  { id: "hkl", name: "hkl_111", role: { en: "Own brand", ru: "Свой бренд" }, work: { en: "In progress", ru: "В работе" } },
-  { id: "moth", name: "Moth Ledger", role: { en: "Concept", ru: "Концепт" }, work: { en: "Fictional brand. In progress", ru: "Вымышленный бренд. В работе" } },
+  { id: "hkl", name: "hkl_111", role: { en: "Own brand", ru: "Свой бренд" }, work: { en: "The Gothic and Sheet series and single pieces", ru: "Серии «Готика» и «Лист», отдельные вещи" } },
+  { id: "moth", name: "Moth Ledger", role: { en: "Concept", ru: "Концепт" }, work: { en: "Fictional brand. The Skyline series", ru: "Вымышленный бренд. Серия «Город»" } },
+  { id: "secant", name: "Secant", role: { en: "Concept", ru: "Концепт" }, work: { en: "Fictional brand. The Cut series", ru: "Вымышленный бренд. Серия «Срез»" } },
 ];
 
 /** Размеры и вес сняты с моделей: вес = объём × 10,36 г/см³ (серебро 925), без камня. Файл модели: public/jewelry/models/<id>.glb. */
@@ -98,7 +99,7 @@ const catalog: Piece[] = [
   },
   {
     id: "beam-ring",
-    client: "hkl",
+    client: "moth",
     name: { en: "Beam ring", ru: "Кольцо с балкой" },
     pose: { rotation: [0.28, 0.5, 0], fit: 1.35 },
     gems: beamRing.map((seat) => ({ seat })),
@@ -155,7 +156,7 @@ const catalog: Piece[] = [
   },
   {
     id: "skyline-ring",
-    client: "hkl",
+    client: "moth",
     name: { en: "Skyline ring", ru: "Кольцо-город" },
     pose: { rotation: [0.75, -0.7, 0], fit: 1.15 },
     gems: skylineRing.map((seat) => ({ seat })),
@@ -206,7 +207,7 @@ const catalog: Piece[] = [
   },
   {
     id: "plate-ring",
-    client: "hkl",
+    client: "moth",
     name: { en: "Plate ring", ru: "Кольцо-пластина" },
     pose: { rotation: [0.42, -0.45, 0], fit: 1.15 },
     gems: plateRing.map((seat) => ({ seat })),
@@ -371,137 +372,137 @@ const catalog: Piece[] = [
   },
   {
     id: "half-pendant",
-    client: "hkl",
+    client: "secant",
     name: { en: "Split drop", ru: "Капля пополам" },
-    pose: { rotation: [0.1, -0.25, 0], fit: 1.3 },
+    pose: { rotation: [0.1, -0.25, 0], fit: 1.3, detail: [0, -31.1, 55.5, 17] },
     gems: halfPendant.map((seat) => ({ seat })),
     hasEnamel: false,
     size: [125.8, 93.5, 125.4],
     weight: 20.5,
-    note: { en: "A drop sawn lengthwise, the halves slid apart. A white stone sits on the open cut, box chain with a barrel clasp. Weight with the chain", ru: "Капля распилена вдоль, половины сдвинуты. На открытом срезе белый камень, венецианская цепь с замком-бочонком. Вес с цепью" },
+    note: { en: "A drop sawn lengthwise, the halves slid apart. A 1.4 mm stone sits on the open cut, box chain with a barrel clasp. Weight with the chain", ru: "Капля распилена вдоль, половины сдвинуты. На открытом срезе камень 1,4 мм, венецианская цепь с замком-бочонком. Вес с цепью" },
     closeUp: { en: "Look closer at the pendant", ru: "Рассмотреть кулон" },
   },
   {
     id: "cut-ring",
-    client: "hkl",
+    client: "secant",
     name: { en: "Cut ring", ru: "Кольцо «Срез»" },
     pose: { rotation: [0.4, -0.45, 0], fit: 1 },
     gems: cutRing.map((seat) => ({ seat })),
     hasEnamel: false,
     size: [27.7, 5.5, 27.7],
-    weight: 16.3,
-    note: { en: "A thick round ring, one flat cut and a stone 3.3 mm off centre, inner diameter 17 mm", ru: "Толстое круглое кольцо, один плоский срез и камень 3,3 мм не по центру, внутренний диаметр 17 мм" },
+    weight: 16.4,
+    note: { en: "A thick round ring, one flat cut and a 1.4 mm stone at its very end, inner diameter 17 mm", ru: "Толстое круглое кольцо, один плоский срез и камень 1,4 мм у самого его края, внутренний диаметр 17 мм" },
   },
   {
     id: "anchor-bracelet",
-    client: "hkl",
+    client: "secant",
     name: { en: "Offset link bracelet", ru: "Браслет со сдвигом" },
     pose: { rotation: [0.5, -0.2, 0], fit: 1 },
     gems: anchorBracelet.map((seat) => ({ seat })),
     hasEnamel: false,
     size: [66.0, 10.7, 66.0],
     weight: 40.8,
-    note: { en: "Nineteen links, each cut across and shifted. The clasp is a larger link with a threaded sleeve and a stone", ru: "Девятнадцать звеньев, каждое разрезано поперёк и сдвинуто. Замок это звено побольше с резьбовой муфтой и камнем" },
+    note: { en: "Nineteen links, each cut across and shifted. The clasp is a larger link with a threaded sleeve and a 1.2 mm stone", ru: "Девятнадцать звеньев, каждое разрезано поперёк и сдвинуто. Замок это звено побольше с резьбовой муфтой и камнем 1,2 мм" },
   },
   {
     id: "slice-studs",
-    client: "hkl",
+    client: "secant",
     name: { en: "Sliced ball studs", ru: "Пусеты-шары со срезом" },
     pose: { rotation: [0.05, -0.25, 0], fit: 1 },
     gems: sliceStuds.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [30.2, 12.4, 19.5],
-    weight: 14.2,
-    note: { en: "A pair. The front half of the ball has slid aside and opened a crescent of seven stones. Weight of both", ru: "Пара. Передняя половина шара съехала и открыла полумесяц из семи камней. Вес пары" },
+    size: [26.2, 10.1, 17.5],
+    weight: 7.8,
+    note: { en: "A pair. The front half of the ball has slid aside, one 1.1 mm stone on the crescent it opened. Weight of both", ru: "Пара. Передняя половина шара съехала, на открывшемся полумесяце один камень 1,1 мм. Вес пары" },
   },
   {
     id: "step-signet",
-    client: "hkl",
+    client: "secant",
     name: { en: "Step signet", ru: "Печатка-ступень" },
     pose: { rotation: [0.75, 0.5, 0], fit: 1 },
     gems: stepSignet.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [20.4, 16.4, 23.5],
-    weight: 12.9,
-    note: { en: "The top layer is shifted, nine stones on the step below it, inner diameter 17 mm", ru: "Верхний слой сдвинут, под ним на ступеньке девять камней, внутренний диаметр 17 мм" },
+    size: [20.7, 9.2, 24.3],
+    weight: 5.8,
+    note: { en: "Shoulders flow into a small face, a thin plate on it has slid aside, one 1.2 mm stone on the ledge, inner diameter 17 mm", ru: "Плечи плавно сходятся к маленькой площадке, тонкая пластина на ней сдвинута, на уступе один камень 1,2 мм, внутренний диаметр 17 мм" },
   },
   {
     id: "bolt-necklace",
-    client: "hkl",
+    client: "secant",
     name: { en: "Bolt necklace", ru: "Колье-засов" },
-    pose: { rotation: [0.1, -0.25, 0], fit: 1.3 },
+    pose: { rotation: [0.1, -0.25, 0], fit: 1.3, detail: [-0.0, -32.6, 56.7, 12] },
     gems: boltNecklace.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [125.7, 71.4, 118.2],
-    weight: 13.5,
-    note: { en: "The clasp is at the front: a bar with a stone in each end holds a ring that is cut and shifted. Weight with the chain", ru: "Замок спереди: стержень с камнями в торцах держит кольцо, разрезанное и сдвинутое. Вес с цепью" },
+    size: [117.2, 84.7, 116.1],
+    weight: 11.1,
+    note: { en: "The clasp is at the front: a bar passes through a ring that is cut and shifted. One end of the chain pulls the ring, the other pulls the bar and locks it. A stone in each end of the bar. Weight with the chain", ru: "Замок спереди: стержень продевается в кольцо, разрезанное и сдвинутое. Один конец цепи тянет кольцо, другой стержень, и он запирается сам. В торцах стержня камни. Вес с цепью" },
     closeUp: { en: "Look closer at the clasp", ru: "Рассмотреть замок" },
   },
   {
     id: "shift-ring",
-    client: "hkl",
+    client: "secant",
     name: { en: "Shift ring", ru: "Кольцо «Сдвиг»" },
     pose: { rotation: [0.5, 0.45, 0], fit: 1 },
     gems: shiftRing.map((seat) => ({ seat })),
     hasEnamel: false,
     size: [27.1, 8.0, 27.1],
-    weight: 14.9,
-    note: { en: "A round ring cut once, the ends slid past each other, a stone in each open end, inner diameter 17 mm", ru: "Круглое кольцо разрезано, концы разошлись вбок, в каждом открытом торце камень, внутренний диаметр 17 мм" },
+    weight: 15.0,
+    note: { en: "A round ring cut once, the ends slid past each other, a 1.1 mm stone in each open end, inner diameter 17 mm", ru: "Круглое кольцо разрезано, концы разошлись вбок, в каждом открытом торце камень 1,1 мм, внутренний диаметр 17 мм" },
   },
   {
-    id: "claw-drops",
-    client: "hkl",
-    name: { en: "Claw earrings", ru: "Серьги-когти" },
+    id: "half-drops",
+    client: "secant",
+    name: { en: "Split disc earrings", ru: "Серьги «Полдиска»" },
     pose: { rotation: [0.05, -0.25, 0], fit: 1 },
-    gems: clawDrops.map((seat) => ({ seat })),
+    gems: halfDrops.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [38.0, 44.0, 16.3],
-    weight: 8.9,
-    note: { en: "A pair. A cone is cut at an angle and its lower part turned half a circle, box chain. Weight of both", ru: "Пара. Конус разрезан наискось, нижняя часть повёрнута на пол-оборота, венецианская цепь. Вес пары" },
+    size: [31.0, 21.0, 13.6],
+    weight: 7.3,
+    note: { en: "A pair. A domed disc sawn lengthwise, the halves slid along the cut, a 1.2 mm stone on the open bevel. Balanced to hang straight. Weight of both", ru: "Пара. Выпуклый диск распилен вдоль, половины съехали по резу, на открытом скосе камень 1,2 мм. Уравновешены, на ухе висят ровно. Вес пары" },
   },
   {
     id: "stack-ring",
-    client: "hkl",
-    name: { en: "Stack ring", ru: "Кольцо-стопка" },
-    pose: { rotation: [0.6, -2, 0], fit: 1 },
+    client: "secant",
+    name: { en: "Slant ring", ru: "Кольцо «Косой рез»" },
+    pose: { rotation: [0.55, -0.6, 0], fit: 1 },
     gems: stackRing.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [23.9, 8.1, 24.1],
-    weight: 12.2,
-    note: { en: "One band cut into three, each outer circle has its own centre. Nine stones on the ledge, inner diameter 17 mm", ru: "Обод разрезан на три кольца, у каждого свой центр снаружи. На уступе девять камней, внутренний диаметр 17 мм" },
+    size: [23.8, 7.8, 23.4],
+    weight: 10.9,
+    note: { en: "A wide band sawn at an angle, the halves slid along the cut. One 1.2 mm stone on the ledge, inner diameter 17 mm", ru: "Широкий обод распилен наискось, половины съехали по резу. На уступе один камень 1,2 мм, внутренний диаметр 17 мм" },
   },
   {
     id: "lap-bangle",
-    client: "hkl",
-    name: { en: "Lap joint bangle", ru: "Браслет «Стык»" },
+    client: "secant",
+    name: { en: "Click bangle", ru: "Браслет «Щелчок»" },
     pose: { rotation: [0.5, -0.3, 0], fit: 1 },
     gems: lapBangle.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [69.4, 7.7, 60.4],
-    weight: 44.4,
-    note: { en: "Two halves meet in a lap joint. A screw with a stone closes the front, a rivet at the back is the hinge", ru: "Две половины сходятся вполдерева. Спереди закрывает винт с камнем, сзади заклёпка, она же шарнир" },
+    size: [69.6, 6.6, 61.3],
+    weight: 47.4,
+    note: { en: "Hinged oval bangle, closes with one hand: a spring tongue clicks into the box, the button with a stone releases it", ru: "Овальный браслет на шарнире, застёгивается одной рукой: пружинный язычок защёлкивается в коробочке, кнопка с камнем его отпускает" },
   },
   {
     id: "shift-hoops",
-    client: "hkl",
+    client: "secant",
     name: { en: "Shift hoops", ru: "Серьги «Сдвиг»" },
     pose: { rotation: [0.1, 0.2, 0], fit: 1 },
     gems: shiftHoops.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [34.3, 19.9, 19.0],
-    weight: 17.5,
-    note: { en: "A pair. A thick hoop in three parts, the middle one is shifted, the front is cut flat for a stone 3.3 mm. Weight of both", ru: "Пара. Толстое кольцо из трёх частей, средняя сдвинута, спереди плоский срез с камнем 3,3 мм. Вес пары" },
+    size: [28.9, 17.4, 18.5],
+    weight: 9.9,
+    note: { en: "A pair. A round hoop in three parts, the middle one is shifted, a flat cut at the front with a 1.2 mm stone. The post is square to the back of the hoop. Weight of both", ru: "Пара. Круглое кольцо из трёх частей, средняя сдвинута, спереди плоский срез с камнем 1,2 мм. Штифт под прямым углом к торцу. Вес пары" },
   },
   {
     id: "sphere-ring",
-    client: "hkl",
-    name: { en: "Sliced sphere ring", ru: "Кольцо «Ломти»" },
-    pose: { rotation: [0.5, -0.6, 0], fit: 1 },
+    client: "secant",
+    name: { en: "Cut sphere ring", ru: "Кольцо «Шар»" },
+    pose: { rotation: [0.9, 0.55, 0], fit: 1 },
     gems: sphereRing.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [21.5, 13.8, 31.5],
-    weight: 18.8,
-    note: { en: "A ball cut into four slices that slid in different directions, three stones on the step, inner diameter 17 mm", ru: "Шар разрезан на четыре ломтя, они съехали в разные стороны, на ступеньке три камня, внутренний диаметр 17 мм" },
+    size: [21.9, 13.0, 28.1],
+    weight: 12.5,
+    note: { en: "A ball on a round band. One plane cuts both, the second takes off the top, a 1.3 mm stone near its edge, inner diameter 17 mm", ru: "Шар на круглом ободе. Один рез проходит через оба, второй снимает макушку, у её края камень 1,3 мм, внутренний диаметр 17 мм" },
   },
 ];
 
@@ -512,6 +513,29 @@ export function inOrder(ids: readonly string[]): Piece[] {
   const listed = [...new Set(ids)].flatMap((id) => catalog.find((p) => p.id === id) ?? []);
   return [...listed, ...catalog.filter((p) => !listed.includes(p))];
 }
+
+const collections: Omit<Series, "pieces">[] = [
+  { id: "gothic", name: { en: "Gothic", ru: "Готика" }, client: "hkl" },
+  { id: "copine", name: { en: "Enamel", ru: "Эмаль" }, client: "copine" },
+  { id: "cut", name: { en: "Cut", ru: "Срез" }, client: "secant" },
+  { id: "skyline", name: { en: "Skyline", ru: "Город" }, client: "moth" },
+  { id: "sheet", name: { en: "Sheet", ru: "Лист" }, client: "hkl" },
+  { id: "singles", name: { en: "Single pieces", ru: "Отдельные вещи" } },
+];
+
+const inSeries: Record<string, string[]> = {
+  gothic: ["openwork-pendant", "gothic-bracelet", "gothic-ring", "gothic-earring", "openwork-ring", "fang-crown", "openwork-earring"],
+  copine: ["signet", "bonbon", "studs", "choker", "cuff-trio"],
+  cut: ["half-pendant", "cut-ring", "anchor-bracelet", "slice-studs", "step-signet", "bolt-necklace", "shift-ring", "half-drops", "stack-ring", "lap-bangle", "shift-hoops", "sphere-ring"],
+  skyline: ["skyline-ring", "beam-ring", "plate-ring"],
+  sheet: ["crystal-rings", "flat-trio", "slab-earrings"],
+};
+
+/** Каждая серия занимает свой экран, порядок здесь и есть порядок на странице. Внутри серии порядок из order.json. Что ни в одну не вошло, стоит в последней. */
+export const series: Series[] = collections.map((item) => {
+  const taken = Object.values(inSeries).flat();
+  return { ...item, pieces: pieces.filter(({ id }) => inSeries[item.id]?.includes(id) ?? !taken.includes(id)) };
+});
 
 /** Что показывает просмотрщик: одна модель у обычного изделия, по модели на версию у остальных. */
 export const modelsOf = ({ id, seats, gems, worn, versions }: Piece) =>

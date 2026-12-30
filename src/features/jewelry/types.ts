@@ -6,10 +6,10 @@ export type Lang = "en" | "ru";
 /** Одна надпись на двух языках страницы. */
 export type Text = Record<Lang, string>;
 
-/** rotation — углы Эйлера в радианах, fit — масштаб: 1 вписывает изделие целиком. */
-export type PiecePose = { rotation: [number, number, number]; fit: number };
+/** rotation — углы Эйлера в радианах, fit — масштаб: 1 вписывает изделие целиком, detail — сфера вокруг детали для плюса: [x, y, z, радиус], мм. */
+export type PiecePose = { rotation: [number, number, number]; fit: number; detail?: [number, number, number, number] };
 
-export type ClientId = "copine" | "rave" | "hkl" | "moth";
+export type ClientId = "copine" | "rave" | "hkl" | "moth" | "secant";
 
 export type Client = {
   id: ClientId;
@@ -52,8 +52,11 @@ export type Piece = {
   /** Вес приблизительный: сетка модели не замкнута. */
   approx?: boolean;
   note: Text;
-  /** Плюс рядом с подвеской: камера подходит к ней, и вращение идёт вокруг неё. Подвеска — это части с эмалью. */
+  /** Плюс рядом с подвеской: камера подходит к ней, и вращение идёт вокруг неё. Подвеска — это pose.detail или части с эмалью. */
   closeUp?: Text;
   /** Фото готового изделия 3:4, листаются стрелками после 3D-модели. */
   photos?: string[];
 };
+
+/** Серия: вещи в одном стиле, у каждой серии свой экран. Без client заказчик подписан у каждой вещи. */
+export type Series = { id: string; name: Text; client?: ClientId; pieces: Piece[] };

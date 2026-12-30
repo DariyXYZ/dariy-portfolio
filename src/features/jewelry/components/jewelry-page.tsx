@@ -3,14 +3,13 @@
 import Image from "next/image";
 import { site } from "@/config/site";
 import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../copy";
-import { clients, pieces } from "../data";
+import { clients, series } from "../data";
 import type { Lang } from "../types";
 import { useEdit } from "../use-draft";
 import { useLang } from "../use-lang";
 import { useNight } from "../use-night";
 import { OrderEditor } from "./order-editor";
-import { PieceCard } from "./piece-card";
-import { ViewerStage } from "./viewer-stage";
+import { Showcase } from "./showcase";
 import styles from "./jewelry.module.css";
 
 const langs: { id: Lang; label: string; name: string }[] = [
@@ -25,44 +24,42 @@ export function JewelryPage({ models }: { models: Record<string, string> }) {
 
   return (
     <div className={styles.page} lang={lang} data-night={night || undefined}>
-      <section className={styles.hero}>
-        <div className={styles.top}>
-          <h1>
-            {say(copy.author, lang)}
-            <span>{say(copy.title, lang)}</span>
-          </h1>
-          <div className={styles.menu}>
-            <button type="button" className={styles.night} aria-pressed={night} onClick={() => setNight(!night)}>
-              {say(copy.night, lang)}
-            </button>
-            <div className={styles.langs} role="group" aria-label={say(copy.language, lang)}>
-              {langs.map(({ id, label, name }) => (
-                <button key={id} type="button" lang={id} aria-label={name} aria-pressed={id === lang} onClick={() => setLang(id)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <a href={site.telegram} target="_blank" rel="noreferrer">
-              {say(copy.contact, lang)}
+      <div className={styles.top}>
+        <h1>
+          {say(copy.author, lang)}
+          <span>{say(copy.title, lang)}</span>
+        </h1>
+        <nav className={styles.nav} aria-label={say(copy.series, lang)}>
+          {series.map(({ id, name }) => (
+            <a key={id} href={"#" + id}>
+              {say(name, lang)}
             </a>
-          </div>
-        </div>
-        <ViewerStage lang={lang} models={models} />
-      </section>
-
-      <section className={styles.feed} aria-label={say(copy.pieces, lang)}>
-        {edit ? (
-          <OrderEditor lang={lang} />
-        ) : (
-          <div className={styles.thumbs}>
-            {pieces.map((p) => (
-              <a key={p.id} href={"#" + p.id}>
-                <PieceCard piece={p} lang={lang} />
-              </a>
+          ))}
+        </nav>
+        <div className={styles.menu}>
+          <button type="button" className={styles.night} aria-pressed={night} onClick={() => setNight(!night)}>
+            {say(copy.night, lang)}
+          </button>
+          <div className={styles.langs} role="group" aria-label={say(copy.language, lang)}>
+            {langs.map(({ id, label, name }) => (
+              <button key={id} type="button" lang={id} aria-label={name} aria-pressed={id === lang} onClick={() => setLang(id)}>
+                {label}
+              </button>
             ))}
           </div>
-        )}
-      </section>
+          <a href={site.telegram} target="_blank" rel="noreferrer">
+            {say(copy.contact, lang)}
+          </a>
+        </div>
+      </div>
+
+      {edit ? (
+        <section className={styles.feed} aria-label={say(copy.pieces, lang)}>
+          <OrderEditor lang={lang} />
+        </section>
+      ) : (
+        <Showcase lang={lang} models={models} />
+      )}
 
       <section className={styles.clients} aria-labelledby="clients">
         <h2 id="clients">{say(copy.clients, lang)}</h2>

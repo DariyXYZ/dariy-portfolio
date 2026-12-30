@@ -15,6 +15,8 @@ body:has(.page) footer { display: none; }
   --other: #ff1493;
   --pad: 20px;
   --hit: 5px 7px;
+  --column: 21.4vw; /* левая колонка: имя, название серии, миниатюры */
+  --head: 84px;
   --options: 286px; /* самый длинный ряд, «Материал» */
   color: var(--fg);
   background: var(--bg);
@@ -54,7 +56,7 @@ body:has(.page) footer { display: none; }
 @media (hover: hover) {
   .page :is(a, button):hover:not(:active, [aria-pressed="true"]) { color: var(--hover, var(--other)); }
 }
-.index, .thumbs { --hover: var(--project); }
+.strip, .thumbs { --hover: var(--project); }
 .top, .clients, .contact { --hover: var(--contact); }
 
 /* Картинки и подписи к ним не выделяются и не перетаскиваются. */
@@ -68,28 +70,40 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 :global(html.custom-cursor) .page .canvas { cursor: grab !important; }
 :global(html.custom-cursor) .page .canvas:active { cursor: grabbing !important; }
 
-/* --- Первый экран ---------------------------------------- */
-.hero {
-  position: relative;
-  height: 100svh;
-  min-height: 600px;
-  overflow: hidden;
-}
+/* --- Шапка ----------------------------------------------- */
 .top {
-  position: absolute;
+  position: relative;
   z-index: 2;
-  inset: var(--pad) var(--pad) auto;
+  height: var(--head);
+  padding: var(--pad) var(--pad) 0;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  pointer-events: none;
 }
+.top h1 { width: calc(var(--column) - var(--pad)); }
 .top h1 span { display: block; color: var(--soft); }
-.menu { display: flex; gap: 14px; margin: -5px -7px 0 0; pointer-events: auto; }
+.nav { --hover: var(--project); display: flex; flex-wrap: wrap; gap: 0 6px; margin: -5px auto 0 -7px; }
+.menu { display: flex; gap: 14px; margin: -5px -7px 0 0; }
 .langs { --hover: var(--other); display: flex; }
 .page .night { --hover: var(--other); }
 
-.stage { position: absolute; inset: 0; }
+/* --- Экран серии ----------------------------------------- */
+/* Между сериями пустая полоса: видно, что одна кончилась и началась другая. */
+.stage { position: relative; height: 100svh; min-height: 600px; margin-top: 16svh; overflow: hidden; }
+.top + .loader + .stage { height: calc(100svh - var(--head)); min-height: calc(600px - var(--head)); margin-top: 0; }
+.top + .loader + .stage .side { top: 0; }
+.side { position: absolute; top: var(--pad); left: var(--pad); width: calc(var(--column) - var(--pad) - 14px); pointer-events: none; }
+.title h2 { font-size: 26px; line-height: 1.15; }
+.title p { margin-top: 5px; color: var(--soft); }
+/* Столбец по четыре миниатюры, дальше следующий столбец. */
+.strip { --cell: min((var(--column) - var(--pad) - 26px) / 3, (100svh - 210px) / 4, 128px); display: grid; grid-template-rows: repeat(4, var(--cell)); grid-auto-columns: var(--cell); grid-auto-flow: column; gap: 6px; margin-top: 24px; }
+.page .strip button { padding: 0; pointer-events: auto; opacity: 0.42; transition: opacity 0.18s; }
+.page .strip button[aria-pressed="true"] { opacity: 1; }
+.strip img { display: block; width: 100%; height: 100%; }
+@media (hover: hover) {
+  .page .strip button:hover { opacity: 1; }
+}
+
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
 /* Отклик на выбор сразу: прежнее изделие бледнеет. Готовое из кеша успевает раньше задержки и не мигает. */
 .canvas[data-busy] { opacity: 0.25; transition-delay: 0.12s; }
@@ -118,11 +132,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .loader span { display: block; height: 100%; background: var(--project); transform-origin: left; transition: transform 0.3s; }
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
 
-.index { position: absolute; left: var(--pad); bottom: var(--pad); display: grid; justify-items: start; }
-/* На низком экране строки ближе друг к другу, чтобы список не заходил на имя вверху. */
-.index button { margin-left: -7px; padding-block: clamp(0px, ((max(100svh, 600px) - var(--pad) - 64px) / var(--count) - 17px) / 2, 3px); }
-
-.specs { position: absolute; right: var(--pad); top: 50%; width: calc(var(--options) - 14px); display: grid; gap: 14px; transform: translateY(-50%); pointer-events: none; }
+.specs { position: absolute; right: var(--pad); top: 50%; width: calc(var(--options) - 14px); transform: translateY(-50%); pointer-events: none; }
+.specs dl { display: grid; gap: 14px; margin-top: 14px; }
 .specs dt { color: var(--soft); }
 
 .controls { position: absolute; right: calc(var(--pad) - 7px); bottom: var(--pad); display: grid; gap: 6px; }
@@ -137,7 +148,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .clients { padding: 120px var(--pad) 0; }
 .clients > h2,
 .make > h2 { color: var(--soft); }
-.clients ul { margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.clients ul { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 28px 20px; }
 .clients p { max-width: 30ch; color: var(--soft); }
 .clients li a { margin: 6px 0 0 -7px; text-decoration: underline; text-underline-offset: 3px; }
 .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 6px; }
@@ -188,41 +199,52 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 }
 @media (max-width: 860px) {
   .page { --pad: 16px; font-size: 13px; }
-  /* Зона нажатия 40px. Снизу вверх: список изделий, настройки, остальное место модели. */
-  .stage { --line: 40px; --head: 104px; --foot: calc(var(--pad) + var(--line) * (var(--rows) + 1) + env(safe-area-inset-bottom)); }
-  .stage button,
+  /* Зона нажатия 40px. Снизу вверх: миниатюры, настройки, остальное место модели. */
+  .page { --head: 64px; }
+  .stage { --line: 40px; --cell: 64px; --above: 104px; --foot: calc(var(--pad) + var(--cell) + 6px + var(--line) * var(--rows) + env(safe-area-inset-bottom)); margin-top: 12svh; }
+  .controls button,
   .page .top :is(a, button),
   .page .clients a,
   .page .contact a { padding: 11px 6px; }
+  .top h1 { width: auto; }
+  .nav { display: none; }
   .menu { gap: 8px; margin: -11px -6px 0 0; }
   .page .clients li a { margin: 0 0 0 -6px; }
 
-  .hero { min-height: 520px; }
-  .canvas { inset: var(--head) 0 auto; height: calc(100% - var(--head) - var(--foot)); mask-image: linear-gradient(transparent, #000 44px); }
+  .canvas { inset: var(--above) 0 auto; height: calc(100% - var(--above) - var(--foot)); mask-image: linear-gradient(transparent, #000 44px); }
   /* Фото и стрелки в той же области, что и модель: между шапкой и списком. */
-  .photo { top: calc((100% + var(--head) - var(--foot)) / 2); height: min(calc(100% - var(--head) - var(--foot) - 20px), 96vw); }
-  .page .arrow { top: calc((100% + var(--head) - var(--foot)) / 2); padding: 15px 16px; }
+  .photo { top: calc((100% + var(--above) - var(--foot)) / 2); height: min(calc(100% - var(--above) - var(--foot) - 20px), 96vw); }
+  .page .arrow { top: calc((100% + var(--above) - var(--foot)) / 2); padding: 15px 16px; }
   .page .plus { padding: 16px; }
   .arrow[data-side="left"] { left: 0; }
   .arrow[data-side="right"] { right: 0; }
-  .specs { top: 66px; right: var(--pad); left: var(--pad); width: auto; grid-auto-flow: column; justify-content: start; gap: 22px; transform: none; }
-  .specs div:nth-child(3) { display: none; }
-
-  .index {
+  /* Название серии и вещи в одной строке, под ними габарит и вес. */
+  .side { position: static; }
+  .title { position: absolute; top: 14px; left: var(--pad); max-width: 48vw; }
+  .title h2 { font-size: 22px; }
+  .top + .loader + .stage :is(.title, .specs) { margin-top: -14px; }
+  .specs { top: 19px; right: var(--pad); left: auto; width: auto; white-space: nowrap; transform: none; text-align: right; }
+  .specs dl { gap: 0; margin-top: 4px; }
+  .specs dt,
+  .specs div:last-child { display: none; }
+  .specs dd { color: var(--soft); }
+  .strip {
+    --cell: 64px;
+    position: absolute;
     right: 0;
     left: 0;
-    bottom: calc(var(--pad) - 11px + env(safe-area-inset-bottom));
+    bottom: calc(var(--pad) + env(safe-area-inset-bottom));
     display: flex;
-    gap: 6px;
-    padding-inline: calc(var(--pad) - 6px) 48px;
+    margin: 0;
+    padding-inline: var(--pad);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+    pointer-events: auto;
   }
-  .index button { flex: none; margin: 0; white-space: nowrap; }
+  .page .strip button { flex: none; width: var(--cell); height: var(--cell); }
 
-  .controls { right: 0; left: 0; bottom: calc(var(--pad) - 11px + var(--line) + env(safe-area-inset-bottom)); gap: 0; }
+  .controls { right: 0; left: 0; bottom: calc(var(--pad) + var(--cell) + 6px + env(safe-area-inset-bottom)); gap: 0; }
   .controls > div { width: auto; overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
   .controls span { flex: none; width: 62px; margin-right: 2px; font-size: 12px; }
   .controls button { flex: none; }
@@ -243,5 +265,5 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 }
 @media (max-width: 380px) {
   .controls span { width: 56px; }
-  .stage button { padding-inline: 4px; }
+  .controls button { padding-inline: 4px; }
 }
