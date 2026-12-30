@@ -102,6 +102,7 @@ export class JewelryViewer implements View {
       this.wake();
       return;
     }
+    this.daylight(); // выбрали другое изделие, не дождавшись рассвета: показываем его сразу при полном свете
     this.reset();
     this.touchedAt = performance.now();
     this.enter = this.still.matches ? 1 : 0;
