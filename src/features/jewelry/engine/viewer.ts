@@ -14,7 +14,7 @@ const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прок
 /** Обычный въезд изделия и медленный, при входе на страницу. */
 const ENTRY = { from: -1.1, time: 0.9, zoom: 0.12, ease: (t: number) => Math.pow(1 - t, 3) };
 /** Ночью свет открывается за light секунд, днём фокус проходит изделие за focus секунд, а поворот всё это время тормозит и сходит на нет позже, без заметной остановки. */
-const DAWN = { from: 0.95, time: 14, light: 5, focus: 7, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
+const DAWN = { from: 0.95, time: 14, light: 5, focus: 5.6, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
 
 /** Точки по всему изделию вместе с кастами, не больше заданного числа. */
 function sample({ metal, gold }: Loaded, count: number): THREE.Vector3[] {

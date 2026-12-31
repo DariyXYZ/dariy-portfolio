@@ -106,11 +106,30 @@ export function lensAt(t: number, night: boolean): number {
 /** Фокус дневного входа. z — плоскость резкости, wide — доля сильного размытия (0 — обычный кадр), reach — расстояние от фокуса до самой далёкой точки изделия. */
 export type Focus = { z: number; wide: number; reach: number };
 
-/** Фокус ровно, без остановок едет из глубины к передней части. Открытая диафрагма закрывается так же плавно, пока он идёт по изделию. */
+/** Вход идёт в два хода: за изделием фокус едет быстро, от дальней точки (замок цепи) до передней части медленнее. */
+const PULL = {
+  /** Насколько дальше изделия фокус стоит в начале. */
+  behind: 2.6,
+  /** Доля времени, за которую он доезжает до дальней точки. */
+  reach: 0.375,
+  /** Доля времени перед дальней точкой, за которую быстрый ход плавно переходит в медленный. */
+  ease: 0.1,
+};
+
+/** Фокус без остановок едет из глубины к передней части. Открытая диафрагма закрывается так же плавно, пока он идёт по изделию. */
 export function focusAt(t: number, back: number): Focus {
-  const { smoothstep, lerp } = THREE.MathUtils;
-  /* Скорость постоянная, только в самом конце мягкое торможение. */
-  const go = t < 0.8 ? t / 0.9 : 1 - Math.pow(1 - t, 2) / 0.36;
-  const z = lerp(back - 2.6, FRONT, go);
-  return { z, wide: 1 - smoothstep(t, 0.55, 1), reach: Math.max(1 - z, z - back) };
+  const { smoothstep } = THREE.MathUtils;
+  const { behind, reach, ease } = PULL;
+  /* По изделию: первую половину скорость постоянная, дальше мягкое торможение. */
+  const slow = (FRONT - back) / (0.75 * (1 - reach));
+  const fast = (behind - (slow * ease) / 2) / (reach - ease / 2);
+  let z: number;
+  if (t < reach) {
+    const left = reach - t;
+    z = back - (left < ease ? slow * left + ((fast - slow) * left * left) / (2 * ease) : fast * left - ((fast - slow) * ease) / 2);
+  } else {
+    const p = (t - reach) / (1 - reach);
+    z = back + (FRONT - back) * (p < 0.5 ? p / 0.75 : 1 - Math.pow(1 - p, 2) / 0.75);
+  }
+  return { z, wide: 1 - smoothstep(t, reach - 0.05, 1), reach: Math.max(1 - z, z - back) };
 }
