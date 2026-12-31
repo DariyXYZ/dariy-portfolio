@@ -583,16 +583,19 @@ def photo_ring(name, keep=0.3):
     D = np.load(SRC + name + ".npz")
     if "sv" in D and name in SHEET:  # построено по точным контурам, а не по сетке: упрощать нечего, нормали уже верные
         return {"stamp": [D["v"], D["n"].astype(float), D["f"]]}, D["pt"], D["w"]
-    with tempfile.TemporaryDirectory() as tmp:
-        a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
-        trimesh.Trimesh(D["v"], D["f"], vertex_normals=D["n"], process=False).export(a, include_normals=True)
-        subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", f"{min(0.0006, 0.02 / np.ptp(D['v'], axis=0).max()):.7f}"], check=True, stdout=subprocess.DEVNULL)
-        low = trimesh.load(b, process=False, force="mesh")
-    print("после упрощения", len(low.faces))
-    tree = cKDTree(D["v"]); at = tree.query(low.vertices)[1]
-    parts = {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)]}
-    if name in BUILT:
-        *parts["stamp"], back = planes(*parts["stamp"], tree, D["n"]); at = at[back]
+    if "exact" in D:  # точная геометрия с огранёнными вставками: упрощать нечего
+        parts, at = {"stamp": [D["v"], D["n"].astype(float), D["f"]]}, np.arange(len(D["v"]))
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = os.path.join(tmp, "a.glb"), os.path.join(tmp, "b.glb")
+            trimesh.Trimesh(D["v"], D["f"], vertex_normals=D["n"], process=False).export(a, include_normals=True)
+            subprocess.run([shutil.which("npx"), "--yes", "gltfpack", "-i", a, "-o", b, "-noq", "-si", str(keep), "-se", f"{min(0.0006, 0.02 / np.ptp(D['v'], axis=0).max()):.7f}"], check=True, stdout=subprocess.DEVNULL)
+            low = trimesh.load(b, process=False, force="mesh")
+        print("после упрощения", len(low.faces))
+        tree = cKDTree(D["v"]); at = tree.query(low.vertices)[1]
+        parts = {"stamp": [np.array(low.vertices), D["n"][at].astype(float), np.array(low.faces)]}
+        if name in BUILT:
+            *parts["stamp"], back = planes(*parts["stamp"], tree, D["n"]); at = at[back]
     if "gv" in D:
         parts["gold"] = [D["gv"], D["gn"].astype(float), D["gf"]]
     for kind in ("rock", "opal"):  # непрозрачные вставки: вместо зерна у них тон камня
@@ -693,6 +696,10 @@ for name in names:
                 V, N, F, (light, pit) = flats(V, N, F, around, size, size * 0.04)
                 if name in SHEET and (stones := [p for k, p in parts.items() if k.startswith("facet")]):
                     V, N, F, light, pit = rest(V, N, F, light, pit, around, stones, size)
+                if name in PHOTO and "calm" in (D := np.load(SRC + name + ".npz")):  # места (центр, радиус, тон), где тень не темнее тона: гравировка без черноты
+                    for *q, r, tone in D["calm"]:
+                        near = np.linalg.norm(V - q, axis=1) < r
+                        light[near] = np.maximum(light[near], tone); pit[near] = 0
         m = trimesh.Trimesh((V - c) @ R.T, F, vertex_normals=N @ R.T, process=False)
         if not clear:
             k, g = ((np.clip(x, 0, 1) * 255).astype(np.uint8) for x in (light, pit))

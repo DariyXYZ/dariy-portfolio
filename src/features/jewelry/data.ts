@@ -186,9 +186,9 @@ const catalog: Piece[] = [
     pose: { rotation: EARRINGS },
     worn: "satin",
     hasEnamel: false,
-    size: [73.3, 51.4, 15.2],
-    weight: 21.7,
-    note: { en: "A pair of flat plates split by a slanted line, raw rock crystals across the lower edge, posts at the back, made after a photo reference", ru: "Пара плоских пластин с косым разрезом, природные кристаллы горного хрусталя у нижнего края, сзади штифты, по фото-референсу" },
+    size: [37.9, 37.1, 14.2],
+    weight: 9.9,
+    note: { en: "A pair of solid tapered plates with a slanted top, a raw rock crystal set differently on each, a small plus sunk into the face opposite the post", ru: "Пара цельных сужающихся пластин со скошенным верхом, на каждой природный кристалл горного хрусталя под своим углом, на лице напротив штифта утоплен маленький плюс" },
   },
   {
     id: "spider-eyes",
