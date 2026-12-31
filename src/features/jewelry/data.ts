@@ -438,8 +438,8 @@ const catalog: Piece[] = [
     gems: stepSignet.map((seat) => ({ seat })),
     hasEnamel: false,
     size: [20.7, 9.2, 23.3],
-    weight: 5.6,
-    note: { en: "Shoulders flow into a small flat round face, one 1.15 mm stone near its edge, inner diameter 17 mm", ru: "Плечи плавно сходятся к маленькой круглой площадке, у её края один камень 1,15 мм, внутренний диаметр 17 мм" },
+    weight: 4.7,
+    note: { en: "One shoulder is cut away: a slanted cut runs through the small round face, the band ends in a flat tip, so the ring stays open. One 1.15 mm stone, inner diameter 17 mm", ru: "Одно плечо вырезано: косой рез проходит через круглую площадку, шинка кончается ровным торцом, кольцо остаётся открытым. Один камень 1,15 мм, внутренний диаметр 17 мм" },
   },
   {
     id: "bolt-necklace",

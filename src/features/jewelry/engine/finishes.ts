@@ -137,7 +137,7 @@ export function createWorn(id: FinishId): THREE.Material {
 
 /**
  * Матовый лист в царапинах. Поверхность остаётся ровной: картинка меняет только блеск и немного тон.
- * В картинке средний серый это чистый металл, светлое и тёмное штрихи. Воск и зебра не меняются.
+ * В картинке средний серый это чистый металл, светлое и тёмное штрихи. Синий канал модели гасит штрихи: 0 все, 1 гладко (marks.py). Воск и зебра не меняются.
  */
 export function createSatin(id: FinishId, scratches: THREE.Texture): THREE.Material {
   const material = createFinish(id);
@@ -147,9 +147,10 @@ export function createSatin(id: FinishId, scratches: THREE.Texture): THREE.Mater
     compile.call(material, shader, renderer);
     shader.uniforms.uScratches = { value: scratches };
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec3 vSpot;\nvarying vec3 vFace;\nvoid main() {\n  vSpot = position;\n  vFace = normal;");
+      .replace("void main() {", "attribute float grain;\nvarying float vCalm;\nvarying vec3 vSpot;\nvarying vec3 vFace;\nvoid main() {\n  vCalm = grain;\n  vSpot = position;\n  vFace = normal;");
     shader.fragmentShader = shader.fragmentShader
       .replace("void main() {", `uniform sampler2D uScratches;
+        varying float vCalm;
         varying vec3 vSpot;
         varying vec3 vFace;
         void main() {
@@ -159,7 +160,7 @@ export function createSatin(id: FinishId, scratches: THREE.Texture): THREE.Mater
           vec3 mark = side.z * texture2D(uScratches, vSpot.xy / 38.0).rgb
             + side.x * texture2D(uScratches, vSpot.zy / 38.0 + 0.37).rgb
             + side.y * texture2D(uScratches, vSpot.xz / 38.0 + 0.71).rgb;
-          float scratch = pow(mark.g, 1.0 / 2.2) - 0.5;`)
+          float scratch = (pow(mark.g, 1.0 / 2.2) - 0.5) * (1.0 - clamp(vCalm, 0.0, 1.0));`)
       .replace("#include <color_fragment>", `#include <color_fragment>
         diffuseColor.rgb *= 0.86 + 1.45 * scratch / pow(uShade, 4.0); // днём штрихи мягче`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
