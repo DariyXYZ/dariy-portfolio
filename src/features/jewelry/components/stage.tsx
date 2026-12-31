@@ -14,6 +14,8 @@ const coating: { id: "off" | "on"; label: Text }[] = [
   { id: "on", label: copy.coatingOn },
 ];
 
+const PAGE = 6; // столько миниатюр в столбце, остальные на P2, P3
+
 /** Материал общий для всей страницы. */
 export type Settings = { finish: FinishId; coated: boolean; enamel: EnamelColor };
 
@@ -36,7 +38,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
   const viewer = useRef<JewelryViewer | null>(null);
   const browsing = useRef<number | undefined>(undefined);
   const pointer = useRef({ x: Infinity, y: 0 }); // где курсор был на названиях в прошлый раз
-  const [browsed, setBrowsed] = useState({ piece: "", group: "" }); // коллекция под курсором; новое изделие открывает свою
+  const [browsed, setBrowsed] = useState<{ piece: string; group: string; page?: number }>({ piece: "", group: "" }); // коллекция под курсором; новое изделие открывает свою
   const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото
   const [closeId, setCloseId] = useState<string | null>(null); // к детали какого изделия подошла камера
   const [versionId, setVersionId] = useState("");
@@ -45,7 +47,10 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
   const [attempt, setAttempt] = useState(0);
   const { finish, coated, enamel } = settings;
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
-  const openGroup = browsed.piece === piece.id ? browsed.group : series.find((group) => group.pieces.includes(piece))?.id;
+  const own = browsed.piece !== piece.id;
+  const openGroup = own ? series.find((group) => group.pieces.includes(piece))?.id : browsed.group;
+  const openPieces = series.find((group) => group.id === openGroup)?.pieces ?? [];
+  const openPage = (own ? undefined : browsed.page) ?? Math.max(0, Math.floor(openPieces.indexOf(piece) / PAGE)); // сначала страница, где лежит выбранное изделие
   const client = clients.find((c) => c.id === piece.client);
   const versions = piece.versions ?? [];
   const version = Math.max(0, versions.findIndex((v) => v.id === versionId));
@@ -115,7 +120,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
 
   const browse = (group: string) => {
     window.clearTimeout(browsing.current);
-    setBrowsed({ piece: piece.id, group });
+    if (group !== openGroup) setBrowsed({ piece: piece.id, group });
   };
   /* Курсор идёт вправо, к миниатюрам, и задевает соседние названия: их открываем, только если он там задержался. */
   const onName = (e: PointerEvent, group: string) => {
@@ -252,36 +257,50 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
 
       <div ref={strip} className={styles.strip}>
         {series.map((group) => (
-          <div key={group.id} data-open={group.id === openGroup || undefined} style={{ "--n": group.pieces.length } as CSSProperties} role="group" aria-label={say(group.name, lang)}>
-            {group.pieces.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={say(item.name, lang)}
-                title={say(item.name, lang)}
-                aria-pressed={item.id === piece.id}
-                onClick={() => select(item.id)}
-              >
-                {/* Оба набора лежат в странице сразу, поэтому при смене дня и ночи ничего не догружается. */}
-                {(["night", "day"] as const).map((light) => (
-                  <Image
-                    key={light}
-                    data-on={(light === "night") === night || undefined}
-                    src={`/jewelry/thumbs-small/${light}/${item.id}.webp`}
-                    alt=""
-                    width={192}
-                    height={192}
-                    loading="eager"
-                    decoding="sync"
-                    fetchPriority="high"
-                    draggable={false}
-                  />
+          <div key={group.id} role="group" aria-label={say(group.name, lang)}>
+            {inPages(group.pieces).map((items, page) => (
+              <div key={page} data-open={(group.id === openGroup && page === openPage) || undefined} style={{ "--n": Math.min(PAGE, group.pieces.length) } as CSSProperties}>
+                {items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={say(item.name, lang)}
+                    title={say(item.name, lang)}
+                    aria-pressed={item.id === piece.id}
+                    onClick={() => select(item.id)}
+                  >
+                    {/* Оба набора лежат в странице сразу, поэтому при смене дня и ночи ничего не догружается. */}
+                    {(["night", "day"] as const).map((light) => (
+                      <Image
+                        key={light}
+                        data-on={(light === "night") === night || undefined}
+                        src={`/jewelry/thumbs-small/${light}/${item.id}.webp`}
+                        alt=""
+                        width={192}
+                        height={192}
+                        loading="eager"
+                        decoding="sync"
+                        fetchPriority="high"
+                        draggable={false}
+                      />
+                    ))}
+                  </button>
                 ))}
-              </button>
+              </div>
             ))}
           </div>
         ))}
       </div>
+
+      {openGroup && openPieces.length > PAGE && (
+        <div className={styles.pages} role="group" aria-label={say(copy.page, lang)} style={{ "--n": PAGE } as CSSProperties}>
+          {inPages(openPieces).map((_, page) => (
+            <button key={page} type="button" aria-label={`${say(copy.page, lang)} ${page + 1}`} aria-pressed={page === openPage} onClick={() => setBrowsed({ piece: piece.id, group: openGroup, page })}>
+              P{page + 1}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className={styles.specs}>
         <h2>{say(piece.name, lang)}</h2>
@@ -316,6 +335,10 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
       </div>
     </section>
   );
+}
+
+function inPages<T>(items: T[]) {
+  return Array.from({ length: Math.ceil(items.length / PAGE) }, (_, page) => items.slice(page * PAGE, (page + 1) * PAGE));
 }
 
 function Chevron() {

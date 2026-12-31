@@ -29,6 +29,7 @@ export const copy = {
   client: { en: "Client", ru: "Заказчик" },
   brand: { en: "Brand", ru: "Бренд" },
   collections: { en: "Collections", ru: "Коллекции" },
+  page: { en: "Page", ru: "Страница" },
   pieces: { en: "Pieces", ru: "Изделия" },
   clients: { en: "Clients and work in progress", ru: "С кем работал и что в работе" },
   casting: { en: "Casting check", ru: "Проверка на проливаемость" },
