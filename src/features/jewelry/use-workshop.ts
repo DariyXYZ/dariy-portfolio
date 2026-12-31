@@ -6,8 +6,9 @@ import { pieceModels } from "./data";
 type Engine = { shop: Workshop; Viewer: typeof JewelryViewer };
 
 /** Общий движок страницы: запуск, перезапуск после сброса видеокарты и загрузка всех моделей под полосой. */
-export function useWorkshop(models: Record<string, string>) {
+export function useWorkshop(models: Record<string, string>, night: boolean) {
   const [engine, setEngine] = useState<Engine | null>(null);
+  const [first] = useState(night); // свет, с которым открыли страницу: второй набор карт до переключения не нужен
   const [failed, setFailed] = useState(false);
   const [epoch, setEpoch] = useState(0); // новая мастерская, если видеокарта сбросила старую
   const [warm, setWarm] = useState(false); // первое изделие готово, можно грузить остальные
@@ -24,7 +25,7 @@ export function useWorkshop(models: Record<string, string>) {
           setWarm(false);
           if (epoch < 3) setEpoch(epoch + 1);
           else setFailed(true);
-        });
+        }, first);
         setEngine({ shop, Viewer: JewelryViewer });
       })
       .catch(() => !cancelled && setFailed(true));
@@ -32,7 +33,7 @@ export function useWorkshop(models: Record<string, string>) {
       cancelled = true;
       shop?.dispose();
     };
-  }, [epoch]);
+  }, [epoch, first]);
 
   /* Под полосой грузим остальные изделия, если человек не просил беречь трафик. */
   useEffect(() => {

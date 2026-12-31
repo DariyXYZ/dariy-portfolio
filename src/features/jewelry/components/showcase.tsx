@@ -22,7 +22,7 @@ function fromHash(): { id: string; group: boolean } | undefined {
 
 /** Один экран на все изделия: миниатюры переключают модель в центре. */
 export function Showcase({ lang, night, models }: { lang: Lang; night: boolean; models: Record<string, string> }) {
-  const workshop = useWorkshop(models);
+  const workshop = useWorkshop(models, night);
   const { engine, progress, opened } = workshop;
   const [activeId, setActiveId] = useState(pieces[0].id);
   const [settings, setSettings] = useState<Settings>({ finish: "silver", coated: true, enamel: "burgundy" });

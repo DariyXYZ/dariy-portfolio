@@ -118,11 +118,11 @@ export class JewelryViewer implements View {
     this.wake();
   }
 
-  /** Вход на страницу: изделие выходит из темноты и поворачивается в свой ракурс. Один медленный поворот оставляем и при «уменьшить движение». */
+  /** Вход на страницу: ночью изделие выходит из темноты, днём по нему проплывает цвет, и оно поворачивается в свой ракурс. Один медленный поворот оставляем и при «уменьшить движение». */
   appear(): void {
     if (this.disposed || !this.visible) return; // открыли по ссылке на другую серию: там сразу полный свет
     this.dawn = 0;
-    setDawn(0);
+    setDawn(0, this.shop.dark);
     this.reset();
     this.entry = DAWN;
     this.enter = 0;
@@ -188,6 +188,7 @@ export class JewelryViewer implements View {
 
   /** Сменился свет студии. */
   relit(): void {
+    this.daylight(); // свет сменили посреди входа: у дня и ночи он разный, сразу показываем итог
     this.scene.environment = this.shop.environment;
     this.wake();
   }
@@ -201,7 +202,7 @@ export class JewelryViewer implements View {
   private daylight(): void {
     if (this.dawn === 1) return;
     this.dawn = 1;
-    setDawn(1);
+    setDawn(1, this.shop.dark);
     this.shop.wake();
   }
 
@@ -339,7 +340,7 @@ export class JewelryViewer implements View {
 
     if (this.dawn < 1) {
       this.dawn = Math.min(1, this.dawn + dt / DAWN.light);
-      setDawn(this.dawn);
+      setDawn(this.dawn, this.shop.dark);
       this.shop.wake();
       moving = true;
     }
@@ -375,7 +376,7 @@ export class JewelryViewer implements View {
         .applyMatrix4(m.matrixWorld.clone().invert()),
     );
     this.placeMarker();
-    this.shop.paint(this.context, this.scene, this.camera, this.shop.sharp ? 0 : lensAt(this.dawn));
+    this.shop.paint(this.context, this.scene, this.camera, this.shop.sharp ? 0 : lensAt(this.dawn, this.shop.dark));
     if (moving && this.visible && !this.frame) this.frame = requestAnimationFrame(this.tick);
   };
 }

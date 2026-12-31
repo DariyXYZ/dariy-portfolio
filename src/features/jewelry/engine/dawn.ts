@@ -12,11 +12,13 @@ const lamp = {
   uStudio: { value: 1 },
   uStones: { value: 1 },
   uShade: { value: 1 },
+  uColor: { value: 0 },
+  uSpin: { value: 0 },
 };
 
 /** Полоса стоит рядом с изделием, а не в бесконечности: иначе плоская площадка вспыхивает целиком. Яркая середина, по краям мягкий спад. */
 const LAMP = `
-  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio;
+  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio; uniform float uColor; uniform float uSpin;
   const vec3 COLD = vec3(0.96, 0.99, 1.0);
   /* Тёмный металл не чернее ночного фона: силуэт в нём растворяется. */
   const vec3 DUSK = vec3(0.024);
@@ -26,8 +28,21 @@ const LAMP = `
     float core = off / width, glow = off / (width + 0.26);
     return (0.8 * exp(-core * core) + 0.2 * exp(-glow * glow)) * smoothstep(0.0, 0.3, dot(dir.yz, to)) * (1.0 - smoothstep(0.86, 0.99, abs(dir.x)));
   }
+  /* Дневной вход: цветная карта поверх белой комнаты, она крутится и бледнеет. Умножаем, поэтому тени и блики формы на месте, а при uColor = 0 остаётся обычный день. */
+  float petal(vec3 d, vec3 at, float size){ return smoothstep(size, 1.0, dot(d, normalize(at))); }
+  vec3 prism(vec3 dir){
+    if (uColor <= 0.0) return vec3(1.0);
+    float c = cos(uSpin), s = sin(uSpin);
+    vec3 d = vec3(c * dir.x + s * dir.z, dir.y, c * dir.z - s * dir.x);
+    vec3 tint = mix(vec3(1.0, 0.42, 0.16), vec3(0.3, 0.5, 1.0), smoothstep(-0.7, 0.7, d.y + 0.35 * d.x));
+    tint = mix(tint, vec3(1.0, 0.16, 0.55), petal(d, vec3(-0.8, 0.25, 0.6), 0.15));
+    tint = mix(tint, vec3(0.08, 0.85, 0.75), petal(d, vec3(0.9, 0.2, 0.35), 0.2));
+    tint = mix(tint, vec3(1.0, 0.8, 0.12), petal(d, vec3(0.15, 0.75, -0.8), 0.15));
+    tint = mix(tint, vec3(0.5, 0.2, 1.0), petal(d, vec3(-0.3, -0.7, -0.5), 0.2));
+    return mix(vec3(1.0), tint, uColor);
+  }
   vec3 dawn(vec3 light, vec3 dir){
-    return light * uStudio + DUSK * (1.0 - uStudio) + COLD * uLampPower * beam(vec3(0.0), normalize(dir), 0.16);
+    return light * uStudio * prism(normalize(dir)) + DUSK * (1.0 - uStudio) + COLD * uLampPower * beam(vec3(0.0), normalize(dir), 0.16);
   }`;
 
 /** Контур снизу, пока полоса ещё сзади. Считаем по гладкой нормали: фактура металла иначе рассыпает его на блики. */
@@ -47,7 +62,7 @@ const RIM = `
 
 const ENV = THREE.ShaderChunk.envmap_physical_pars_fragment
   .replace("return PI * envMapColor.rgb * envMapIntensity;", "return PI * envMapColor.rgb * envMapIntensity * uStudio;")
-  .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * uStudio + ray(viewDir, reflectVec, roughness);");
+  .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * uStudio * prism(reflectVec) + ray(viewDir, reflectVec, roughness);");
 
 /** Подключает лампу к металлу, эмали и жемчугу. */
 export function underLamp<T extends THREE.Material>(material: T): T {
@@ -75,9 +90,19 @@ export function setShade(amount: number): void {
   lamp.uShade.value = amount;
 }
 
-/** t = 0 — темнота, t = 1 — обычный свет студии. */
-export function setDawn(t: number): void {
+/** t = 0 — начало входа, t = 1 — обычный свет студии. Ночью изделие выходит из темноты, днём оно сразу на свету, но в цвете. */
+export function setDawn(t: number, night: boolean): void {
   const { smoothstep, lerp, degToRad } = THREE.MathUtils;
+  lamp.uColor.value = night ? 0 : 1 - smoothstep(t, 0.4, 1);
+  if (!night) {
+    /* Карта делает неполный оборот и тормозит вместе с изделием. */
+    lamp.uSpin.value = degToRad(300) * Math.pow(1 - t, 2);
+    lamp.uLampPower.value = 0;
+    lamp.uRim.value = 0;
+    lamp.uStones.value = 1;
+    lamp.uStudio.value = 1;
+    return;
+  }
   /* Высота полосы: -165 — сзади снизу, -90 — под изделием, 0 — со стороны зрителя, 90 — над ним. */
   const rise = degToRad(lerp(-165, 75, THREE.MathUtils.clamp((t - 0.06) / 0.8, 0, 1)));
   lamp.uLamp.value.set(0, Math.sin(rise), Math.cos(rise));
@@ -90,6 +115,7 @@ export function setDawn(t: number): void {
 }
 
 /** Сколько засвета и размытия даёт объектив: пока виден один контур, кадр резкий и чистый. */
-export function lensAt(t: number): number {
+export function lensAt(t: number, night: boolean): number {
+  if (!night) return 1;
   return THREE.MathUtils.smoothstep(t, 0.6, 0.97);
 }

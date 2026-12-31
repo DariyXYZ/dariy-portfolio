@@ -17,6 +17,9 @@ const RUBY = { ior: 1.76, tone: [0.85, 0.06, 0.16] };
 
 const STORE = "jewelry-models";
 
+/** Запечённая тень днём сильнее, иначе в белой комнате фактура сливается. */
+const DAY_SHADE = 1.3;
+
 /** Модель из постоянного кеша браузера, а если её там нет — из сети. Адрес меняется вместе с файлом. */
 async function fetchModel(url: string, priority: RequestPriority): Promise<ArrayBuffer> {
   const store = await globalThis.caches?.open(STORE).catch(() => undefined);
@@ -152,7 +155,6 @@ export class Workshop {
   private readonly camera = new THREE.PerspectiveCamera(22, 1, 0.1, 100);
   private studio: Studio;
   private readonly studios = new Map<boolean, Studio>();
-  private night = true;
   private readonly photos = new Map<string, Promise<THREE.Texture>>();
   private scratches: THREE.Texture | null = null;
   private readonly lens = new Lens(innerWidth < 700 ? 20 : 40);
@@ -171,12 +173,12 @@ export class Workshop {
   disposed = false;
 
   /** onLost: видеокарта сбросила контекст, нужна новая мастерская. */
-  constructor(private readonly onLost: () => void) {
+  constructor(private readonly onLost: () => void, private night = true) {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 0.95;
-    this.studio = this.studioFor(true);
-    setShade(1);
+    this.studio = this.studioFor(night);
+    setShade(night ? 1 : DAY_SHADE);
     this.scene.environment = this.studio.env;
     this.canvas.addEventListener("webglcontextlost", this.onLost);
   }
@@ -193,7 +195,7 @@ export class Workshop {
     this.night = night;
     this.studio = this.studioFor(night);
     this.scene.environment = this.studio.env;
-    setShade(night ? 1 : 1.3);
+    setShade(night ? 1 : DAY_SHADE);
     this.cache.forEach((promise) => void promise.then((piece) => this.light(piece)).catch(() => undefined));
     this.views.forEach((view) => view.relit());
   }
@@ -207,6 +209,10 @@ export class Workshop {
   /** Доля засветов: на белом фоне ореол не виден и только съедает форму. */
   get glow(): number {
     return this.night ? 1 : 0.25;
+  }
+
+  get dark(): boolean {
+    return this.night;
   }
 
   get environment(): THREE.Texture | null {
@@ -447,7 +453,7 @@ export class Workshop {
 
   dispose(): void {
     this.disposed = true;
-    setDawn(1);
+    setDawn(1, this.night);
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.cache.forEach((promise) =>
       promise.then(({ metal, gold, gems, enamel, inlay }) => {

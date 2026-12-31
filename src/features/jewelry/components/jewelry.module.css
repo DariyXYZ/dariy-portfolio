@@ -136,7 +136,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 @keyframes appear { from { opacity: 0; } }
 
 /* Вход на страницу: тонкая зелёная полоса, пока все модели не лягут в кеш. На медленной сети через 25 секунд открываем страницу, остальное догрузится. */
-.loader { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; background: #0b0b0c; transition: opacity 0.35s, visibility 0.35s; animation: leave 0.35s 27s forwards; }
+.loader { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; background: var(--bg); transition: opacity 0.35s, visibility 0.35s; animation: leave 0.35s 27s forwards; }
 .loader[data-done] { opacity: 0; visibility: hidden; }
 .loader > div { width: min(280px, 60vw); height: 2px; }
 .loader span { display: block; height: 100%; background: var(--project); transform-origin: left; transition: transform 0.3s; }

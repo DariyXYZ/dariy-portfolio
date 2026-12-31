@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { site } from "@/config/site";
 import { castingCase, castings, copy, decimal, ringSizes, say, ways } from "../copy";
 import { clients } from "../data";
 import type { Lang } from "../types";
 import { useEdit } from "../use-draft";
 import { useLang } from "../use-lang";
-import { useNight } from "../use-night";
 import { OrderEditor } from "./order-editor";
 import { Showcase } from "./showcase";
 import styles from "./jewelry.module.css";
@@ -17,9 +17,10 @@ const langs: { id: Lang; label: string; name: string }[] = [
   { id: "ru", label: "RU", name: "Русский" },
 ];
 
-export function JewelryPage({ models }: { models: Record<string, string> }) {
+/** light — с каким светом открывается страница: /jewelry/ и /jewelry/b/ ночные, /jewelry/w/ дневная. Кнопка меняет его до перезагрузки. */
+export function JewelryPage({ models, light = "night" }: { models: Record<string, string>; light?: "night" | "day" }) {
   const [lang, setLang] = useLang();
-  const [night, setNight] = useNight();
+  const [night, setNight] = useState(light === "night");
   const edit = useEdit();
 
   return (

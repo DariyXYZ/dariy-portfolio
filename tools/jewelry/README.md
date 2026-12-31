@@ -45,6 +45,8 @@
 
 Серьги `skyline-earrings` и кольцо `pearl-nest` (пять чаш, как у `pearl-bar`, стойки строго вверх) строит `minimal_set.py`. Черновик: `GRID=.1`.
 
+Адреса: `/jewelry/` и `/jewelry/b/` (black) открываются ночью, `/jewelry/w/` (white) днём; общий экран в `src/app/jewelry/_screen.tsx`. Вход у каждого свой: ночью изделие выходит из темноты, днём по нему крутится цветная карта и сходит в белый свет (`setDawn()` и `prism()` в `engine/dawn.ts`).
+
 Свет: ночью `NEUTRAL`, днём `DAY` в `engine/studio.ts` (белая комната с серыми флагами), переключает `Workshop.setNight()`. Днём засвет слабее, а запечённая тень сильнее (`setShade()`). Миниатюр два набора: `public/jewelry/thumbs` для ночи и `thumbs-day` для дня, второй снимает `look.py --day --thumb папка`. Новому изделию нужны обе.
 
 ## Ракурсы и миниатюры
