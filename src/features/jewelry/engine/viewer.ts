@@ -6,6 +6,8 @@ import type { Loaded, View, Workshop } from "./workshop";
 const FOV = 22;
 const AIR = 1.07; // воздух вокруг изделия: столько радиусов помещается от центра до края кадра
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
+const GAP = 16; // px, от края детали до середины плюса
+const NEAR = 0.6; // какую часть кадра занимает деталь вблизи
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
 /** Обычный въезд изделия и медленный, при входе на страницу. */
@@ -43,6 +45,8 @@ export class JewelryViewer implements View {
   private closing = false;
   private offset = new THREE.Vector3();
   private marker: HTMLElement | null = null;
+  /** Точки детали: по ним видно, где её край на экране. */
+  private outline: THREE.Vector3[] = [];
   private turned = 0;
   private observers: { disconnect: () => void }[] = [];
 
@@ -92,6 +96,7 @@ export class JewelryViewer implements View {
     if (this.current) this.scene.remove(this.current.group);
     this.current = next;
     this.pose = pose;
+    this.outline = this.trace(next);
     this.close = 0;
     this.closing = false;
     this.shop.dress(next); // пока готовились шейдеры, металл могли сменить
@@ -280,20 +285,30 @@ export class JewelryViewer implements View {
     return point.clone().multiply(group.scale).applyQuaternion(group.quaternion);
   }
 
+  /** Точки поверхности внутри сферы детали, не больше полутора тысяч. */
+  private trace({ metal, outline }: Loaded): THREE.Vector3[] {
+    if (!this.pose.detail) return outline;
+    const { detail } = this;
+    const inside = metal.flatMap(({ geometry }) => {
+      const points = geometry.getAttribute("position");
+      return Array.from({ length: points.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(points, i)).filter((point) => detail!.containsPoint(point));
+    });
+    const step = Math.ceil(inside.length / 1500);
+    return inside.filter((_, i) => i % step === 0);
+  }
+
   private placeMarker(): void {
     const { marker, current, canvas } = this;
-    const { detail } = this;
-    if (!marker || !current || !detail) return;
-    /* Плюс стоит вплотную справа от детали, на высоте её правого края. */
-    const points = this.pose.detail
-      ? [-1, 1].map((side) => detail.center.clone().applyMatrix4(current.group.matrixWorld).add(new THREE.Vector3((side * detail.radius) / current.radius, 0, 0)).project(this.camera))
-      : current.outline.map((point) => point.clone().applyMatrix4(current.group.matrixWorld).project(this.camera));
-    const right = Math.max(...points.map((p) => p.x));
-    const left = Math.min(...points.map((p) => p.x));
-    const rim = points.filter((p) => p.x > right - (right - left) * 0.2);
-    const middle = rim.reduce((sum, p) => sum + p.y, 0) / rim.length;
+    if (!marker || !current || !this.outline.length) return;
+    /* Плюс стоит на середине высоты детали, вплотную к её краю именно на этой высоте: шипы и углы выше и ниже его не отодвигают. */
+    const points = this.outline.map((point) => point.clone().applyMatrix4(current.group.matrixWorld).project(this.camera));
+    const top = Math.max(...points.map((p) => p.y));
+    const bottom = Math.min(...points.map((p) => p.y));
+    const middle = (top + bottom) / 2;
+    const belt = points.filter((p) => Math.abs(p.y - middle) < (top - bottom) * 0.12);
+    const right = Math.max(...(belt.length ? belt : points).map((p) => p.x));
     const edge = 24;
-    const x = THREE.MathUtils.clamp(((right + 1) / 2) * canvas.clientWidth + 14, edge, canvas.clientWidth - edge);
+    const x = THREE.MathUtils.clamp(((right + 1) / 2) * canvas.clientWidth + GAP, edge, canvas.clientWidth - edge);
     const y = THREE.MathUtils.clamp(((1 - middle) / 2) * canvas.clientHeight, edge, canvas.clientHeight - edge);
     marker.style.transform = `translate(${canvas.offsetLeft + x}px, ${canvas.offsetTop + y}px) translate(-50%, -50%)`;
   }
@@ -345,7 +360,7 @@ export class JewelryViewer implements View {
     current.group.position.copy(this.offset);
     if (detail && this.close > 0) {
       const ease = THREE.MathUtils.smootherstep(this.close, 0, 1);
-      zoom *= Math.pow((0.6 * current.radius) / detail.radius / fit, ease);
+      zoom *= Math.pow(((this.pose.near ?? NEAR) * current.radius) / detail.radius / fit, ease);
       /* Сдвиг делим на увеличение: деталь идёт к центру экрана ровно, а не вылетает за край. */
       const shift = 1 - ((1 - ease) * fit) / zoom;
       current.group.position.sub(this.place(detail.center).multiplyScalar(shift));

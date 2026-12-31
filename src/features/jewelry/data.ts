@@ -246,7 +246,7 @@ const catalog: Piece[] = [
     id: "rave-pendant",
     client: "rave",
     name: { en: "Pendant", ru: "Подвеска" },
-    pose: { rotation: [0.12, -0.3, 0], detail: [0, -19.2, 51.2, 25] },
+    pose: { rotation: [0.12, -0.3, 0], detail: [0, -19.2, 51.2, 25], near: 0.87 },
     hasEnamel: false,
     size: [36.4, 50.2, 3.7],
     weight: 19.5,
