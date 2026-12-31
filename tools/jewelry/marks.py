@@ -3,7 +3,7 @@ python marks.py имя ...   берёт чистую модель из ring-gene
 После пересборки изделия новую модель из pack.py сначала положить в plain (site.sh делает это сам).
 
 Гравировка вдавлена в саму сетку: треугольники под знаком режутся по его контуру, дно опускается, стенки чуть раскрыты.
-Замкнутость модели не нужна. Тон дна не чёрный, металл тот же."""
+Замкнутость модели не нужна. Дно не темнее металла вокруг: чёрным его делает только режим чернения."""
 import os, shutil, subprocess, sys, tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -57,7 +57,7 @@ class Metal:
     def hit(s, o, d):
         m = trimesh.Trimesh(s.V, s.F, process=False); at, _, tri = m.ray.intersects_location([o], [d]); k = np.argsort((at - o) @ d); return at[k], m.face_normals[tri[k]]
 
-    def engrave(s, at, d, up, shape, deep, flare=.045, tone=.68):
+    def engrave(s, at, d, up, shape, deep, flare=.045):
         """at: точка поверхности, d: направление в металл, up: верх знака."""
         up = up - d * (up @ d); up /= np.linalg.norm(up); right = np.cross(d, up); top = shape.buffer(flare, join_style="mitre"); wide = top.buffer(.05)
         Q = (s.V - at) @ np.c_[right, up, d]; T = Q[s.F]; P = s.V[s.F]; n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
@@ -72,7 +72,7 @@ class Metal:
                         q = np.array(tri.exterior.coords)[:3]; e = q[1:] - q[0]; cross = e[0, 0] * e[1, 1] - e[0, 1] * e[1, 0]
                         if abs(cross) < 1e-10: continue
                         w = (q - a) @ M.T; w = np.c_[1 - w.sum(1), w]; v = w @ s.V[s.F[f]]; m = w @ s.N[s.F[f]]; col = w @ s.C[s.F[f]]
-                        if kind: cover += abs(cross) / 2; h = np.full(3, 1.0) if kind == 2 else np.clip(shapely.distance(rim, shapely.points(q)) / flare, 0, 1); v = v + (deep * h)[:, None] * d; col = col * [tone, 0, 1, 1]
+                        if kind: cover += abs(cross) / 2; h = np.full(3, 1.0) if kind == 2 else np.clip(shapely.distance(rim, shapely.points(q)) / flare, 0, 1); v = v + (deep * h)[:, None] * d; col = col * [1, 0, 1, 1] + [0, 255, 0, 0]     # серебро тем же тоном, чернение ложится только в режиме «чернёное»
                         if (np.cross(v[1] - v[0], v[2] - v[0]) @ n[f]) < 0: v, m, col = v[::-1], m[::-1], col[::-1]
                         if kind == 1: g_ = np.cross(v[1] - v[0], v[2] - v[0]); m = np.repeat(g_[None] / max(np.linalg.norm(g_), 1e-12), 3, 0)
                         nv.append(v); nn.append(m); nc.append(col)
@@ -101,6 +101,7 @@ def calm(name, m):
         back = N[:, 2] < -.9; pin = V[:, 2] < V[back, 2].max() - .02 if back.any() else back; front = V[:, 2].max()
         s = SIDES * (1 - ramp(.5, .95, N[:, 2])); plate = V[:, 2] < np.percentile(V[N[:, 2] > .999, 2], 50) + .02
         s = np.where(plate, s, 0); s[N[:, 2] < -.5] = np.maximum(s, ramp(.5, .9, -N[:, 2]))[N[:, 2] < -.5]
+        s = np.where(plate & (N[:, 2] > .5), np.maximum(s, .9 * ramp(-8, 12, V[:, 1])), s)               # на лице царапины редеют от камня к плюсу
         return np.where(V[:, 2] < np.median(V[N[:, 2] < -.999, 2]) - .02, 1, s)
     holes = np.array([q[0] for q in STAMPS[name]])
     if name == "flat-trio":
@@ -116,6 +117,27 @@ def calm(name, m):
     return s
 
 
+# готовые клейма: ось пальца, середина отверстия, радиус, углы от и до, половина ширины. У кафф клеймо на торце, его находим сами
+OWN = {"bonbon": (2, (0, -1.65), 7.21, (-130, -30), 1.3), "cuff-trio": None, **{f"spider-eyes-{k}": (1, (0, -.55), 8.61, (-130, -60), 2.6) for k in ("cast", "fur", "hammer", "shell")}}
+
+
+def lighten(name, m):
+    """Клеймо, уже вдавленное в исходной модели: запечённую черноту снимаем, тон как у металла вокруг, а чернение ложится в своём режиме."""
+    V, tone = m.V, m.C[:, 0] / 255
+    if OWN[name]:
+        ax, mid, R, (a0, a1), half = OWN[name]; q = V[:, [i for i in range(3) if i != ax]] - mid; r = np.linalg.norm(q, axis=1); a = np.degrees(np.arctan2(q[:, 1], q[:, 0]))
+        zone = (a > a0) & (a < a1) & (np.abs(V[:, ax]) < half) & (r > R - .15) & (r < R + .75)
+    else:
+        t = trimesh.Trimesh(V, m.F, process=False); n, area = t.face_normals, t.area_faces; key = np.c_[n, (t.triangles_center * n).sum(1)].round(2); u, back = np.unique(key, axis=0, return_inverse=True); size = np.bincount(back.ravel(), area); zone = np.zeros(len(V), bool)
+        for i in np.argsort(-size)[:6]:                                                            # торцы: самые большие плоскости
+            f = back.ravel() == i; d = u[i][:3] / np.linalg.norm(u[i][:3]); P = V[np.unique(m.F[f])]; c = (P.min(0) + P.max(0)) / 2; h = (V - c) @ d; side = np.linalg.norm(V - c - h[:, None] * d, axis=1); reach = np.linalg.norm(P - c, axis=1).max()
+            own = (h < -.03) & (h > -.7) & (side < reach * .8); print("  торец", c.round(1), "мм²", round(size[i], 1), "под ним точек", own.sum()); zone |= own
+    from scipy.spatial import cKDTree
+    core = zone & (tone < .5); mark = zone & (cKDTree(V[core]).query(V)[0] < .1); near = np.where(~mark & (cKDTree(V[core]).query(V)[0] < 1.5) & (tone > .5))[0]     # тон берём у металла рядом со знаком
+    to = tone[near][cKDTree(V[near]).query(V[mark], k=40)[1]].mean(1); m.C[mark, 1] = np.maximum(m.C[mark, 1], 255 * np.clip((to - tone[mark]) / .3, 0, 1)); m.C[mark, 0] = 255 * np.maximum(to, tone[mark])
+    print(name, "клеймо посветлело:", mark.sum(), "точек, тон", to.min().round(2), to.max().round(2))
+
+
 def work(name):
     with tempfile.TemporaryDirectory() as tmp:
         npx = shutil.which("npx"); raw, whole = os.path.join(tmp, "raw.glb"), os.path.join(tmp, "whole.glb")
@@ -127,9 +149,10 @@ def work(name):
             if kind == ("stamp" if any(q.visual.material.name == "stamp" for q in src.geometry.values()) else "metal"):
                 C = np.asarray(C); C = C if C.max() > 1 else C * 255; C = C / (257 if C.max() > 255 else 1); m = Metal(V @ turn.T, N @ turn.T, C, F)
                 if name in ("crystal-rings", "slab-earrings", "flat-trio"): m.C[:, 2] = 255 * calm(name, m)
+                if name in OWN: lighten(name, m)
                 for (x, y), angle, z, h, up in STAMPS.get(name, ()):
                     a = np.radians(angle); o = np.array([x, y, z]); d = np.array([np.sin(a), -np.cos(a), 0]); at, n = m.hit(o, d); up = np.cross(FRONT, d) if up is None else up; thick = np.linalg.norm(at[1] - at[0]) if len(at) > 1 else 0
-                    d = -n[0]; m.engrave(at[0], d, up, digits(h), .2, tone=.62); print(name, "925:", at[0].round(1), "металла под дном, мм", round(thick - .2, 2))
+                    d = -n[0]; m.engrave(at[0], d, up, digits(h), .2); print(name, "925:", at[0].round(1), "металла под дном, мм", round(thick - .2, 2))
                 if name == "crystal-rings":                                                     # плюс снаружи на волне ленты, под листом, посередине ширины
                     for (x, y), *_ in STAMPS[name]:
                         band = (np.abs(m.V[:, 0] - x - 9) < 3) & (np.abs(m.V[:, 1] - y - 4.5) < .6) & (m.N[:, 0] > .5); z = (m.V[band, 2].min() + m.V[band, 2].max()) / 2; at, n = m.hit(np.array([x + 14, y + 4.5, z]), np.array([-1.0, 0, 0])); m.engrave(at[0], -n[0], UP, plus(), .25)
@@ -146,4 +169,4 @@ def work(name):
 
 
 if __name__ == "__main__":
-    for item in sys.argv[1:] or [*STAMPS, "slab-earrings"]: work(item)
+    for item in sys.argv[1:] or [*STAMPS, *OWN, "slab-earrings"]: work(item)

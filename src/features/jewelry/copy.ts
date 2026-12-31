@@ -6,6 +6,8 @@ export const copy = {
   author: { en: "Dariy Nazarov", ru: site.name },
   title: { en: "Jewelry 3D models", ru: "3D-модели украшений" },
   contact: { en: "Contact", ru: "Написать" },
+  light: { en: "Light", ru: "Свет" },
+  day: { en: "Day", ru: "День" },
   night: { en: "Night", ru: "Ночь" },
   language: { en: "Language", ru: "Язык" },
   loading: { en: "Loading the model", ru: "Загружаю модель" },

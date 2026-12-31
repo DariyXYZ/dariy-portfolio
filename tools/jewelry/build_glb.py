@@ -692,6 +692,8 @@ for name in names:
                 light, pit = ao(V, N, around, size, near=size * 0.04)
                 if name == "pearl-nest" and mat == "pearl":  # в гнезде жемчуг освещён и отражением от стенок
                     light = 0.6 + 0.4 * light
+                if name == "skyline-earrings" and mat == "gold":  # застёжка чистая: в узких пазах тень ложится зубцами
+                    light, pit = np.maximum(light, 0.85), pit * 0
                 if pores is not None and mat not in SMOOTH:
                     light = light * (0.25 + 0.75 * pores)
             else:

@@ -31,9 +31,15 @@ export function JewelryPage({ models, light = "night" }: { models: Record<string
           <span>{say(copy.title, lang)}</span>
         </h1>
         <div className={styles.menu}>
-          <button type="button" className={styles.night} aria-pressed={night} onClick={() => setNight(!night)}>
-            {say(copy.night, lang)}
-          </button>
+          <div className={styles.light} role="group" aria-label={say(copy.light, lang)}>
+            <button type="button" aria-pressed={!night} onClick={() => setNight(false)}>
+              {say(copy.day, lang)}
+            </button>
+            <span aria-hidden="true">/</span>
+            <button type="button" aria-pressed={night} onClick={() => setNight(true)}>
+              {say(copy.night, lang)}
+            </button>
+          </div>
           <div className={styles.langs} role="group" aria-label={say(copy.language, lang)}>
             {langs.map(({ id, label, name }) => (
               <button key={id} type="button" lang={id} aria-label={name} aria-pressed={id === lang} onClick={() => setLang(id)}>

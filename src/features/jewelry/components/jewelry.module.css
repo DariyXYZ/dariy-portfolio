@@ -67,6 +67,7 @@ body:has(.page) footer { display: none; }
 body:has(.page) :global(.inverted-cursor) { display: none; }
 :global(html.custom-cursor) .page * { cursor: auto !important; }
 :global(html.custom-cursor) .page :is(a, button) { cursor: pointer !important; }
+:global(html.custom-cursor) .page :is(a, button) * { cursor: inherit !important; } /* рука и над картинкой внутри кнопки */
 :global(html.custom-cursor) .page .canvas { cursor: grab !important; }
 :global(html.custom-cursor) .page .canvas:active { cursor: grabbing !important; }
 
@@ -83,8 +84,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .top h1 { width: calc(var(--column) - var(--pad)); }
 .top h1 span { display: block; color: var(--soft); }
 .menu { display: flex; gap: 14px; margin: -5px -7px 0 0; }
-.langs { --hover: var(--other); display: flex; }
-.page .night { --hover: var(--other); }
+.langs, .light { --hover: var(--other); display: flex; align-items: center; }
+.light span { color: var(--soft); }
 
 /* --- Главный экран ---------------------------------------- */
 .stage { position: relative; height: calc(100svh - var(--head)); min-height: 520px; overflow: hidden; }
@@ -108,9 +109,14 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .page .strip button { position: relative; width: var(--own); height: var(--own); padding: 0; }
 .strip img { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.14); visibility: hidden; }
 .strip img[data-on] { visibility: visible; }
+/* Под курсором контраст круче: свет светлее, тень темнее. Днём ещё и темнее в целом, иначе на белом не видно. */
+.strip button { --lit: brightness(0.86) contrast(1.6); }
+.page[data-night] .strip button { --lit: brightness(1.25) contrast(1.3); }
+.strip button:focus-visible img { filter: var(--lit); }
+@media (hover: hover) { .strip button:hover img { filter: var(--lit); } }
 
 /* Модель не заходит на миниатюры и подписи, засвет у края кадра гаснет. */
-.canvas { position: absolute; inset: 0 var(--column); width: calc(100% - 2 * var(--column)); height: 100%; mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
+.canvas { position: absolute; inset: 0 var(--column); width: calc(100% - 2 * var(--column)); height: 100%; mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent), linear-gradient(transparent, #000 40px); mask-composite: intersect; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; transition: opacity 0.18s; }
 /* Отклик на выбор сразу: прежнее изделие бледнеет. Готовое из кеша успевает раньше задержки и не мигает. */
 .canvas[data-busy] { opacity: 0.25; transition-delay: 0.12s; }
 .page .canvas:focus-visible { outline-offset: -4px; }
@@ -214,7 +220,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .page .clients a,
   .page .contact a { padding: 11px 6px; }
   .top h1 { width: auto; }
-  .menu { gap: 8px; margin: -11px -6px 0 0; }
+  .menu { gap: 2px; margin: -11px -4px 0 0; }
+  .page .top .menu :is(a, button) { padding-inline: 4px; }
   .page .clients li a { margin: 0 0 0 -6px; }
 
   .canvas { inset: var(--above) 0 auto; width: 100%; height: calc(100% - var(--above) - var(--foot)); mask-image: linear-gradient(transparent, #000 32px); }
@@ -273,6 +280,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .contact { padding: 96px calc(var(--pad) - 6px) calc(var(--pad) + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 380px) {
+  .top { font-size: 12px; }
+  .light span { display: none; }
   .controls span { width: 56px; }
   .controls button { padding-inline: 4px; }
 }
