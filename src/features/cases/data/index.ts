@@ -6,6 +6,7 @@ import { bnplCheckout } from "./bnpl-checkout";
 import { compDesignBot } from "./comp-design-bot";
 import { stempsCareer } from "./stemps-career";
 import { antiplagiatAiAssistant } from "./antiplagiat-ai-assistant";
+import { indOrbit } from "./ind-orbit";
 import { drafts } from "./drafts";
 
 /**
@@ -20,6 +21,7 @@ export const cases: CaseStudy[] = typoDeep<CaseStudy[]>([
   ...aiArchitectureRendering,
   ...compDesignBot,
   ...antiplagiatAiAssistant,
+  ...indOrbit,
   ...drafts,
 ]);
 
