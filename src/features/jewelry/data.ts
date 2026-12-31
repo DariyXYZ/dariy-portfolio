@@ -319,8 +319,8 @@ const catalog: Piece[] = [
     worn: true,
     hasEnamel: false,
     size: [16.2, 57.7, 15.7],
-    weight: 4.1,
-    note: { en: "Two cups, one with a round pearl 4.7 mm, the hook moves freely. Size and weight of one", ru: "Две чашечки, в одной круглая жемчужина 4,7 мм, крючок подвижный. Размер и вес одной серьги" },
+    weight: 4.4,
+    note: { en: "Two cups, one with a round pearl 4.7 mm, the other under a soft lattice, the hook moves freely. Size and weight of one", ru: "Две чашечки: в одной круглая жемчужина 4,7 мм, другая закрыта мягкой решёткой, крючок подвижный. Размер и вес одной серьги" },
   },
   {
     id: "square-glass",
