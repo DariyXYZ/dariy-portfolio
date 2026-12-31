@@ -687,10 +687,6 @@ for name in names:
                 light, pit = ao(V, N, around, size, near=size * 0.04)
                 if name == "pearl-nest" and mat == "pearl":  # в гнезде жемчуг освещён и отражением от стенок
                     light = 0.6 + 0.4 * light
-                if name == "openwork-earring" and mat == "stamp":  # нижняя чаша: зубцы светлые, вырез между ними тёмный, иначе они сливаются с дном
-                    cup = np.hypot(V[:, 0] + 0.5, V[:, 1] + 22.9) < 2.8
-                    top = np.clip((V[:, 2] - 0.25) / 0.65, 0, 1)
-                    light = np.where(cup & (V[:, 2] > -0.1) & (V[:, 2] < 1.6), light * 0.3 * (1 - top) + (0.45 + 0.55 * light) * top, light)
                 if pores is not None and mat not in SMOOTH:
                     light = light * (0.25 + 0.75 * pores)
             else:

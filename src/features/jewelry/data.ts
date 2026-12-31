@@ -318,9 +318,9 @@ const catalog: Piece[] = [
     pose: { rotation: EARRINGS, pair: { gap: 24, mirror: true } },
     worn: true,
     hasEnamel: false,
-    size: [16.2, 57.7, 15.7],
-    weight: 4.3,
-    note: { en: "Two cups, one with a round pearl 4.7 mm, five blunt teeth lie deep inside the other, the hook moves freely. Size and weight of one", ru: "Две чашечки: в одной круглая жемчужина 4,7 мм, в глубине другой пять зубцов с круглыми концами, крючок подвижный. Размер и вес одной серьги" },
+    size: [16.2, 57.7, 15.9],
+    weight: 4.1,
+    note: { en: "Two cups with round pearls, 4.7 and 4.9 mm, the hook moves freely. Size and weight of one", ru: "Две чашечки с круглыми жемчужинами 4,7 и 4,9 мм, крючок подвижный. Размер и вес одной серьги" },
   },
   {
     id: "square-glass",
