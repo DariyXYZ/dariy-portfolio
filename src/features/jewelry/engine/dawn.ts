@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { FRONT } from "./lens";
 
 /**
  * Появление из темноты: мягкая горизонтальная полоса света поднимается снизу вверх, за ней открывается весь свет студии.
@@ -12,12 +13,11 @@ const lamp = {
   uStudio: { value: 1 },
   uStones: { value: 1 },
   uShade: { value: 1 },
-  uGlass: { value: 0 },
 };
 
 /** Полоса стоит рядом с изделием, а не в бесконечности: иначе плоская площадка вспыхивает целиком. Яркая середина, по краям мягкий спад. */
 const LAMP = `
-  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio; uniform float uGlass;
+  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio;
   const vec3 COLD = vec3(0.96, 0.99, 1.0);
   /* Тёмный металл не чернее ночного фона: силуэт в нём растворяется. */
   const vec3 DUSK = vec3(0.024);
@@ -26,12 +26,6 @@ const LAMP = `
     float off = dir.y * to.y - dir.z * to.x;
     float core = off / width, glow = off / (width + 0.26);
     return (0.8 * exp(-core * core) + 0.2 * exp(-glow * glow)) * smoothstep(0.0, 0.3, dot(dir.yz, to)) * (1.0 - smoothstep(0.86, 0.99, abs(dir.x)));
-  }
-  /* Дневной вход: прозрачное стекло становится металлом. У стекла видны только края, к середине оно почти пустое. facing: 1 — поверхность смотрит на зрителя, 0 — край. */
-  vec4 glass(vec3 color, float solid, float facing){
-    if (uGlass <= 0.0) return vec4(color, solid);
-    float edge = pow(1.0 - clamp(facing, 0.0, 1.0), 2.5);
-    return vec4(mix(color, vec3(0.42), uGlass * edge), solid * mix(1.0, 0.02 + 0.3 * edge, uGlass));
   }
   vec3 dawn(vec3 light, vec3 dir){
     return light * uStudio + DUSK * (1.0 - uStudio) + COLD * uLampPower * beam(vec3(0.0), normalize(dir), 0.16);
@@ -67,11 +61,9 @@ export function underLamp<T extends THREE.Material>(material: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <color_pars_fragment>", "#include <color_pars_fragment>\nuniform float uShade;\n#define vColor max(mix(vec3(1.0), clamp(vColor, 0.0, 1.0), uShade), 0.0)")
       .replace("#include <envmap_physical_pars_fragment>", `${LAMP}\n${RIM}\n${ENV}`)
-      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nflatNormal = normal;")
-      /* Непрозрачный металл пишет в кадр без смешивания, поэтому цвет сразу умножаем на плотность. */
-      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor = glass(gl_FragColor.rgb, gl_FragColor.a, dot(flatNormal, normalize(vViewPosition)));\n#ifdef OPAQUE\ngl_FragColor.rgb *= gl_FragColor.a;\n#endif");
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nflatNormal = normal;");
   };
-  material.customProgramCacheKey = () => `lamp3-${key}`;
+  material.customProgramCacheKey = () => `lamp4-${key}`;
   return material;
 }
 
@@ -84,10 +76,9 @@ export function setShade(amount: number): void {
   lamp.uShade.value = amount;
 }
 
-/** t = 0 — начало входа, t = 1 — обычный свет студии. Ночью изделие выходит из темноты, днём из прозрачного стекла. */
+/** t = 0 — начало входа, t = 1 — обычный свет студии. Ночью изделие выходит из темноты, днём свет не меняется: там работает фокус, см. focusAt(). */
 export function setDawn(t: number, night: boolean): void {
   const { smoothstep, lerp, degToRad } = THREE.MathUtils;
-  lamp.uGlass.value = night ? 0 : 1 - smoothstep(t, 0.12, 0.85);
   if (!night) {
     lamp.uLampPower.value = 0;
     lamp.uRim.value = 0;
@@ -110,4 +101,14 @@ export function setDawn(t: number, night: boolean): void {
 export function lensAt(t: number, night: boolean): number {
   if (!night) return 1;
   return THREE.MathUtils.smoothstep(t, 0.6, 0.97);
+}
+
+/** Фокус дневного входа. z — плоскость резкости, wide — доля сильного размытия, 0 — обычный кадр. */
+export type Focus = { z: number; wide: number };
+
+/** Сначала фокус далеко позади изделия и оно размыто целиком, потом он доходит до самой дальней точки (замок цепи), стоит на ней и переходит на переднюю часть. */
+export function focusAt(t: number, back: number): Focus {
+  const { smootherstep, smoothstep, lerp } = THREE.MathUtils;
+  const far = lerp(back - 4, back, smootherstep(t, 0.06, 0.42));
+  return { z: lerp(far, FRONT, smootherstep(t, 0.52, 0.92)), wide: 1 - smoothstep(t, 0.8, 1) };
 }

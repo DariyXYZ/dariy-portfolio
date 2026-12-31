@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { PiecePose, SetStone, Wear } from "../types";
-import { lensAt, setDawn } from "./dawn";
+import { focusAt, lensAt, setDawn } from "./dawn";
 import type { Loaded, View, Workshop } from "./workshop";
 
 const FOV = 22;
@@ -13,8 +13,8 @@ const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прок
 
 /** Обычный въезд изделия и медленный, при входе на страницу. */
 const ENTRY = { from: -1.1, time: 0.9, zoom: 0.12, ease: (t: number) => Math.pow(1 - t, 3) };
-/** Свет открывается за light секунд, а поворот всё это время тормозит и сходит на нет позже, без заметной остановки. */
-const DAWN = { from: 0.95, time: 14, light: 5, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
+/** Ночью свет открывается за light секунд, днём фокус проходит изделие за focus секунд, а поворот всё это время тормозит и сходит на нет позже, без заметной остановки. */
+const DAWN = { from: 0.95, time: 14, light: 5, focus: 7, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
 
 /** Точки по всему изделию вместе с кастами, не больше заданного числа. */
 function sample({ metal, gold }: Loaded, count: number): THREE.Vector3[] {
@@ -57,6 +57,8 @@ export class JewelryViewer implements View {
   private outline: THREE.Vector3[] = [];
   /** Точки всего изделия, когда оно крупнее обычного: по ним камера следит, чтобы ничего не вышло за край. */
   private limits: THREE.Vector3[] = [];
+  /** Редкие точки изделия: по ним фокус при входе находит самую дальнюю. */
+  private depths: THREE.Vector3[] = [];
   private turned = 0;
   private observers: { disconnect: () => void }[] = [];
 
@@ -108,6 +110,7 @@ export class JewelryViewer implements View {
     this.pose = pose;
     this.outline = this.trace(next);
     this.limits = (pose.fit ?? 1) > 1 ? sample(next, 1500) : [];
+    this.depths = sample(next, 400);
     this.close = 0;
     this.closing = false;
     this.shop.dress(next); // пока готовились шейдеры, металл могли сменить
@@ -129,7 +132,7 @@ export class JewelryViewer implements View {
     this.wake();
   }
 
-  /** Вход на страницу: ночью изделие выходит из темноты, днём прозрачное стекло становится металлом, и оно поворачивается в свой ракурс. Один медленный поворот оставляем и при «уменьшить движение». */
+  /** Вход на страницу: ночью изделие выходит из темноты, днём сквозь размытое изделие проходит фокус, от дальнего замка к передней части. Всё это время оно поворачивается в свой ракурс. Один медленный поворот оставляем и при «уменьшить движение». */
   appear(): void {
     if (this.disposed || !this.visible) return; // открыли по ссылке на другую серию: там сразу полный свет
     this.dawn = 0;
@@ -320,6 +323,13 @@ export class JewelryViewer implements View {
     }, 0);
   }
 
+  /** Плоскость резкости: при дневном входе она едет сквозь изделие, в остальное время стоит на месте. */
+  private get focus() {
+    if (this.dawn === 1 || this.shop.dark || !this.current) return undefined;
+    const { z } = this.current.group.position;
+    return focusAt(this.dawn, this.depths.reduce((back, point) => Math.min(back, this.place(point).z + z), Infinity));
+  }
+
   private placeMarker(): void {
     const { marker, current, canvas } = this;
     if (!marker || !current || !this.outline.length) return;
@@ -361,7 +371,7 @@ export class JewelryViewer implements View {
     }
 
     if (this.dawn < 1) {
-      this.dawn = Math.min(1, this.dawn + dt / DAWN.light);
+      this.dawn = Math.min(1, this.dawn + dt / (this.shop.dark ? DAWN.light : DAWN.focus));
       setDawn(this.dawn, this.shop.dark);
       this.shop.wake();
       moving = true;
@@ -399,7 +409,7 @@ export class JewelryViewer implements View {
         .applyMatrix4(m.matrixWorld.clone().invert()),
     );
     this.placeMarker();
-    this.shop.paint(this.context, this.scene, this.camera, this.shop.sharp ? 0 : lensAt(this.dawn, this.shop.dark));
+    this.shop.paint(this.context, this.scene, this.camera, this.shop.sharp ? 0 : lensAt(this.dawn, this.shop.dark), this.focus);
     if (moving && this.visible && !this.frame) this.frame = requestAnimationFrame(this.tick);
   };
 }

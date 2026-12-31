@@ -186,10 +186,7 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
             c = mix(c * 0.7, light * (0.62 + 0.3 * side + 0.3 * edge), 0.65);
           #endif
         #endif
-        gl_FragColor = glass(clamp(mix(c, env(reflect(rd, n)), f), 0.0, 9.0), solid, -dot(n, rd));
-        #ifndef CLEAR
-          gl_FragColor.rgb *= gl_FragColor.a; /* такой камень рисуется без смешивания */
-        #endif
+        gl_FragColor = vec4(clamp(mix(c, env(reflect(rd, n)), f), 0.0, 9.0), solid);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

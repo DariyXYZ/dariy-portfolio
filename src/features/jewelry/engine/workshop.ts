@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, Pair, SetStone, Wear } from "../types";
-import { setDawn, setShade, underLamp } from "./dawn";
+import { type Focus, setDawn, setShade, underLamp } from "./dawn";
 import { createEnamel, createFinish, createOpal, createPearl, createRock, createSatin, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
@@ -237,10 +237,10 @@ export class Workshop {
   }
 
   /** Рисует кадр и копирует его на экран. Размер у экранов обычно один, поэтому буферы пересоздаются редко. */
-  paint(target: CanvasRenderingContext2D, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo: number): void {
+  paint(target: CanvasRenderingContext2D, scene: THREE.Scene, camera: THREE.PerspectiveCamera, photo: number, focus?: Focus): void {
     const { width, height } = target.canvas;
     if (this.canvas.width !== width || this.canvas.height !== height) this.renderer.setSize(width, height, false);
-    this.lens.render(this.renderer, scene, camera, photo, this.glow);
+    this.lens.render(this.renderer, scene, camera, photo, this.glow, focus);
     target.clearRect(0, 0, width, height);
     target.drawImage(this.canvas, 0, 0);
   }
