@@ -12,48 +12,29 @@ const lamp = {
   uStudio: { value: 1 },
   uStones: { value: 1 },
   uShade: { value: 1 },
-  uColor: { value: 0 },
-  uSpin: { value: 0 },
-  uVeil: { value: 0 },
+  uGlass: { value: 0 },
 };
 
 /** Полоса стоит рядом с изделием, а не в бесконечности: иначе плоская площадка вспыхивает целиком. Яркая середина, по краям мягкий спад. */
 const LAMP = `
-  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio; uniform float uColor; uniform float uSpin; uniform float uVeil;
+  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio; uniform float uGlass;
   const vec3 COLD = vec3(0.96, 0.99, 1.0);
   /* Тёмный металл не чернее ночного фона: силуэт в нём растворяется. */
   const vec3 DUSK = vec3(0.024);
-  const float WHITE = 2.6;
   float beam(vec3 from, vec3 dir, float width){
     vec2 to = normalize(uLamp.yz * 1.8 - from.yz);
     float off = dir.y * to.y - dir.z * to.x;
     float core = off / width, glow = off / (width + 0.26);
     return (0.8 * exp(-core * core) + 0.2 * exp(-glow * glow)) * smoothstep(0.0, 0.3, dot(dir.yz, to)) * (1.0 - smoothstep(0.86, 0.99, abs(dir.x)));
   }
-  /* Дневной вход: идеально белая карта с цветными пятнами. Белое изделие на белой странице не видно, по нему плывут только цветные блики. */
-  float spot(vec3 d, vec3 at, float size){ return smoothstep(size, size + 0.16, dot(d, normalize(at))); }
-  vec3 prism(vec3 dir){
-    if (uColor <= 0.0) return vec3(1.0);
-    float c = cos(uSpin), s = sin(uSpin);
-    vec3 d = vec3(c * dir.x + s * dir.z, dir.y, c * dir.z - s * dir.x);
-    vec3 tint = vec3(1.0);
-    tint = mix(tint, vec3(1.0, 0.2, 0.55), spot(d, vec3(-0.75, 0.3, 0.6), 0.86));
-    tint = mix(tint, vec3(0.1, 0.8, 0.8), spot(d, vec3(0.8, 0.45, 0.4), 0.87));
-    tint = mix(tint, vec3(1.0, 0.72, 0.1), spot(d, vec3(0.2, 0.65, -0.75), 0.86));
-    tint = mix(tint, vec3(0.45, 0.25, 1.0), spot(d, vec3(-0.35, -0.5, -0.8), 0.86));
-    tint = mix(tint, vec3(1.0, 0.4, 0.15), spot(d, vec3(0.65, -0.55, 0.5), 0.89));
-    tint = mix(tint, vec3(0.25, 0.55, 1.0), spot(d, vec3(-0.9, -0.3, -0.3), 0.88));
-    return mix(vec3(1.0), tint, uColor);
-  }
-  /* Белое выше предела экрана, поэтому после обработки остаётся чисто белым. Пятна темнее, иначе они выцветают. */
-  vec3 veiled(vec3 color, vec3 dir){
-    if (uVeil <= 0.0) return color;
-    vec3 tint = prism(normalize(dir));
-    float stain = clamp(1.4 - 1.4 * min(tint.r, min(tint.g, tint.b)), 0.0, 1.0);
-    return mix(color, tint * mix(WHITE, 1.0, stain), uVeil);
+  /* Дневной вход: прозрачное стекло становится металлом. У стекла видны только края, к середине оно почти пустое. facing: 1 — поверхность смотрит на зрителя, 0 — край. */
+  vec4 glass(vec3 color, float solid, float facing){
+    if (uGlass <= 0.0) return vec4(color, solid);
+    float edge = pow(1.0 - clamp(facing, 0.0, 1.0), 2.5);
+    return vec4(mix(color, vec3(0.42), uGlass * edge), solid * mix(1.0, 0.02 + 0.3 * edge, uGlass));
   }
   vec3 dawn(vec3 light, vec3 dir){
-    return light * uStudio * prism(normalize(dir)) + DUSK * (1.0 - uStudio) + COLD * uLampPower * beam(vec3(0.0), normalize(dir), 0.16);
+    return light * uStudio + DUSK * (1.0 - uStudio) + COLD * uLampPower * beam(vec3(0.0), normalize(dir), 0.16);
   }`;
 
 /** Контур снизу, пока полоса ещё сзади. Считаем по гладкой нормали: фактура металла иначе рассыпает его на блики. */
@@ -73,7 +54,7 @@ const RIM = `
 
 const ENV = THREE.ShaderChunk.envmap_physical_pars_fragment
   .replace("return PI * envMapColor.rgb * envMapIntensity;", "return PI * envMapColor.rgb * envMapIntensity * uStudio;")
-  .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * uStudio * prism(reflectVec) + ray(viewDir, reflectVec, roughness);");
+  .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * uStudio + ray(viewDir, reflectVec, roughness);");
 
 /** Подключает лампу к металлу, эмали и жемчугу. */
 export function underLamp<T extends THREE.Material>(material: T): T {
@@ -87,9 +68,10 @@ export function underLamp<T extends THREE.Material>(material: T): T {
       .replace("#include <color_pars_fragment>", "#include <color_pars_fragment>\nuniform float uShade;\n#define vColor max(mix(vec3(1.0), clamp(vColor, 0.0, 1.0), uShade), 0.0)")
       .replace("#include <envmap_physical_pars_fragment>", `${LAMP}\n${RIM}\n${ENV}`)
       .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nflatNormal = normal;")
-      .replace("#include <opaque_fragment>", "outgoingLight = veiled(outgoingLight, inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix));\n#include <opaque_fragment>");
+      /* Непрозрачный металл пишет в кадр без смешивания, поэтому цвет сразу умножаем на плотность. */
+      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor = glass(gl_FragColor.rgb, gl_FragColor.a, dot(flatNormal, normalize(vViewPosition)));\n#ifdef OPAQUE\ngl_FragColor.rgb *= gl_FragColor.a;\n#endif");
   };
-  material.customProgramCacheKey = () => `lamp2-${key}`;
+  material.customProgramCacheKey = () => `lamp3-${key}`;
   return material;
 }
 
@@ -102,15 +84,11 @@ export function setShade(amount: number): void {
   lamp.uShade.value = amount;
 }
 
-/** t = 0 — начало входа, t = 1 — обычный свет студии. Ночью изделие выходит из темноты, днём из белого. */
+/** t = 0 — начало входа, t = 1 — обычный свет студии. Ночью изделие выходит из темноты, днём из прозрачного стекла. */
 export function setDawn(t: number, night: boolean): void {
   const { smoothstep, lerp, degToRad } = THREE.MathUtils;
-  lamp.uColor.value = night ? 0 : 1 - smoothstep(t, 0.55, 1);
-  /* Сначала видны одни цветные блики, потом из белого проступает металл, последними уходят пятна. */
-  lamp.uVeil.value = night ? 0 : 1 - smoothstep(t, 0.22, 0.8);
+  lamp.uGlass.value = night ? 0 : 1 - smoothstep(t, 0.12, 0.85);
   if (!night) {
-    /* Карта делает неполный оборот и тормозит вместе с изделием. */
-    lamp.uSpin.value = degToRad(300) * Math.pow(1 - t, 2);
     lamp.uLampPower.value = 0;
     lamp.uRim.value = 0;
     lamp.uStones.value = 1;
