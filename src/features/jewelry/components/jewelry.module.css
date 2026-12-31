@@ -97,13 +97,14 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 /* Горит ровно одно название, открытое. Своего цвета под курсором нет: при быстром движении он опережает открытую коллекцию, и горели бы два. */
 .page .names button { --hover: var(--soft); transition: none; }
 .page .names button[aria-pressed="true"] { color: var(--project); }
-/* Страницы стоят в строке названия. Открытая белая, а не зелёная: зелёным горит только название. */
+/* Страницы стоят в строке названия. Открытая белая, под курсором любая зелёная. */
 .names > div, .pages { display: flex; }
 .names > div > button { flex: 1; }
 .pages { margin-right: auto; }
 .names > div:has(.pages) > button { flex: none; }
-.page .pages button { --hover: var(--fg); }
+.page .pages button { --hover: var(--project); }
 .page .pages button[aria-pressed="true"] { color: var(--fg); }
+@media (hover: hover) { .page .pages button:hover { color: var(--project); } }
 .strip { left: calc(var(--pad) + var(--names) + 8px); width: var(--cell); }
 /* Столбцы лежат друг на друге: картинки уже на месте и при смене не мигают. На низком экране миниатюры мельче. */
 .strip > div > div { --own: min(var(--cell), (100svh - var(--head) - 2 * var(--pad)) / var(--n)); }
