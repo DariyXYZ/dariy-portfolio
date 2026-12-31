@@ -40,7 +40,7 @@ export function useWorkshop(models: Record<string, string>, night: boolean) {
     if (!warm || !engine) return;
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
     const all = connection?.saveData ? [] : pieceModels.map(({ id, seats, gems, worn, pair }) => ({ url: models[id], seats, stones: gems, worn, pair }));
-    const grow = (part: number) => setProgress((was) => Math.max(was, part));
+    const grow = (part: number) => setProgress((was) => Math.min(1, Math.max(was, part))); // сумма дробей бывает чуть больше 1
     void engine.shop.preload(all, grow).finally(() => grow(1));
   }, [warm, engine, models]);
 

@@ -118,17 +118,17 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
 
   useEffect(() => () => window.clearTimeout(browsing.current), []);
 
-  const browse = (group: string) => {
+  const browse = (group: string, page?: number) => {
     window.clearTimeout(browsing.current);
-    if (group !== openGroup) setBrowsed({ piece: piece.id, group });
+    if (group !== openGroup || (page !== undefined && page !== openPage)) setBrowsed({ piece: piece.id, group, page });
   };
-  /* Курсор идёт вправо, к миниатюрам, и задевает соседние названия: их открываем, только если он там задержался. */
-  const onName = (e: PointerEvent, group: string) => {
+  /* Курсор идёт вправо, к миниатюрам, и задевает соседние названия и номера страниц: их открываем, только если он там задержался. */
+  const onName = (e: PointerEvent, group: string, page?: number) => {
     if (e.pointerType !== "mouse") return;
     window.clearTimeout(browsing.current);
     const dx = e.clientX - pointer.current.x;
-    if (dx > 1 && dx > Math.abs(e.clientY - pointer.current.y) * 0.35) browsing.current = window.setTimeout(() => browse(group), 160);
-    else browse(group);
+    if (dx > 1 && dx > Math.abs(e.clientY - pointer.current.y) * 0.35) browsing.current = window.setTimeout(() => browse(group, page), 160);
+    else browse(group, page);
   };
 
   const retry = (model: string) => {
@@ -261,10 +261,8 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
                     type="button"
                     aria-label={`${say(copy.page, lang)} ${page + 1}`}
                     aria-pressed={group.id === openGroup && page === openPage}
-                    onClick={() => {
-                      window.clearTimeout(browsing.current);
-                      setBrowsed({ piece: piece.id, group: group.id, page });
-                    }}
+                    onPointerEnter={(e) => onName(e, group.id, page)}
+                    onClick={() => browse(group.id, page)}
                   >
                     P{page + 1}
                   </button>

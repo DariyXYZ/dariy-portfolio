@@ -378,5 +378,31 @@
       "width": 1158,
       "height": 1448
     }
+  ],
+  "beam-cuff": [
+    {
+      "src": "/jewelry/renders/beam-cuff-cold-spotlight.webp",
+      "width": 1158,
+      "height": 1448
+    }
+  ],
+  "beam-earrings": [
+    {
+      "src": "/jewelry/renders/beam-earrings-cold-spotlight.webp",
+      "width": 1158,
+      "height": 1448
+    }
+  ],
+  "fold-pendant": [
+    {
+      "src": "/jewelry/renders/fold-pendant-ivory-gold.webp",
+      "width": 1158,
+      "height": 1448
+    },
+    {
+      "src": "/jewelry/renders/fold-pendant-paper-sun.webp",
+      "width": 1158,
+      "height": 1448
+    }
   ]
 }

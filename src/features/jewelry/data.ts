@@ -1,4 +1,6 @@
 import anchorBracelet from "./anchor-bracelet.json";
+import beamCuff from "./beam-cuff.json";
+import beamEarrings from "./beam-earrings.json";
 import beamRing from "./beam-ring.json";
 import boltNecklace from "./bolt-necklace.json";
 import cuffTrioStones from "./cuff-trio-stones.json";
@@ -112,6 +114,42 @@ const catalog: Piece[] = [
     size: [56.5, 42, 9.5],
     weight: 15,
     note: { en: "A slotted beam held by three upright loops and three bent hooks, triple band, five collets with 1.9 mm diamonds, made after a photo reference", ru: "Сквозная балка в обхвате трёх петель и трёх гнутых крючьев, тройной обод, пять кастов с бриллиантами 1,9 мм, по фото-референсу" },
+  },
+  {
+    id: "beam-cuff",
+    client: "moth",
+    name: { en: "Beam cuff", ru: "Браслет с балкой" },
+    pose: { rotation: ring("y") },
+    gems: beamCuff.map((seat) => ({ seat })),
+    worn: true,
+    hasEnamel: false,
+    size: [67.3, 73.9, 12.1],
+    weight: 32.3,
+    note: { en: "Open cuff of three hoops. The slotted beam lies across the wrist, held by four loops and three bent hooks, seven collets with 2.4 mm diamonds", ru: "Открытый браслет из трёх обручей. Сквозная балка лежит поперёк запястья, её держат четыре петли и три гнутых крюка, семь кастов с бриллиантами 2,4 мм" },
+  },
+  {
+    id: "beam-earrings",
+    client: "moth",
+    name: { en: "Beam earrings", ru: "Серьги с балкой" },
+    pose: { rotation: EARRINGS },
+    gems: beamEarrings.map((seat) => ({ seat })),
+    worn: true,
+    hasEnamel: false,
+    size: [48.6, 38.1, 16.2],
+    weight: 6.7,
+    note: { en: "A mirrored pair. A slotted beam hangs along the cheek, three loops and two bent hooks around it, four collets with 1.6 mm diamonds on each. Weight of both", ru: "Зеркальная пара. Сквозная балка висит вдоль щеки, вокруг неё три петли и два гнутых крюка, на каждой серьге четыре каста с бриллиантами 1,6 мм. Вес пары" },
+  },
+  {
+    id: "fold-pendant",
+    client: "hkl",
+    name: { en: "Fold pendant", ru: "Подвеска-сгиб" },
+    pose: { rotation: [-0.12, -0.3, 0], detail: [0, -58.0, 0.9, 30], near: 0.95 },
+    worn: "satin",
+    hasEnamel: false,
+    size: [130.2, 166, 10.3],
+    weight: 28.5,
+    note: { en: "One sheet folded over a rigid 2.2 mm neck wire, no bail. A raw rock crystal in four claws on the face", ru: "Один лист, перегнутый через жёсткий обод 2,2 мм, без ушка. На лице природный кристалл горного хрусталя в четырёх лапках" },
+    closeUp: { en: "Look closer at the pendant", ru: "Рассмотреть подвеску" },
   },
   {
     id: "pink-necklace",
@@ -534,16 +572,16 @@ export function inOrder(ids: readonly string[]): Piece[] {
 /** Группы миниатюр: вместе стоят только вещи одного приёма. Сложное впереди, простое в конце. */
 const collections: { id: string; name: Text; pieces: string[] }[] = [
   { id: "openwork", name: { en: "Openwork", ru: "Ажур" }, pieces: ["openwork-pendant", "openwork-ring", "openwork-earring"] },
+  { id: "cut", name: { en: "Cut", ru: "Срез" }, pieces: ["shift-hoops", "half-pendant", "cut-ring", "anchor-bracelet", "slice-studs", "step-signet", "bolt-necklace", "shift-ring", "half-drops", "stack-ring", "lap-bangle", "sphere-ring"] },
   { id: "merch", name: { en: "KCHN RAVE pendant", ru: "Подвеска KCHN RAVE" }, pieces: ["rave-pendant"] },
   { id: "gothic", name: { en: "Gothic", ru: "Готика" }, pieces: ["gothic-bracelet", "gothic-ring", "gothic-earring"] },
   { id: "skyline", name: { en: "Skyline", ru: "Город" }, pieces: ["skyline-ring", "plate-ring", "skyline-earrings"] },
-  { id: "beam", name: { en: "Beam ring", ru: "Кольцо с балкой" }, pieces: ["beam-ring"] },
+  { id: "beam", name: { en: "Beam", ru: "Балка" }, pieces: ["beam-ring", "beam-cuff", "beam-earrings"] },
   { id: "necklaces", name: { en: "Stone necklaces", ru: "Колье с камнями" }, pieces: ["opal-necklace", "pink-necklace"] },
   { id: "pearls", name: { en: "Pearls in cups", ru: "Жемчуг в чашах" }, pieces: ["pearl-nest", "pearl-bar"] },
   { id: "rings", name: { en: "Single rings", ru: "Отдельные кольца" }, pieces: ["spider-eyes", "fang-crown", "hand-mill", "square-glass"] },
-  { id: "sheet", name: { en: "Sheet and quartz", ru: "Лист и кварц" }, pieces: ["crystal-rings", "slab-earrings"] },
+  { id: "sheet", name: { en: "Sheet and quartz", ru: "Лист и кварц" }, pieces: ["crystal-rings", "slab-earrings", "fold-pendant"] },
   { id: "copine", name: { en: "Copine Jewelry", ru: "Copine Jewelry" }, pieces: ["signet", "bonbon", "studs", "choker", "cuff-trio"] },
-  { id: "cut", name: { en: "Cut", ru: "Срез" }, pieces: ["shift-hoops", "half-pendant", "cut-ring", "anchor-bracelet", "slice-studs", "step-signet", "bolt-necklace", "shift-ring", "half-drops", "stack-ring", "lap-bangle", "sphere-ring"] },
   { id: "singles", name: { en: "Single pieces", ru: "Отдельные вещи" }, pieces: [] },
 ];
 

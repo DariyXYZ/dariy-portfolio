@@ -551,11 +551,11 @@ def signet(path, keep=0.35):
 OPENWORK = ("openwork-ring", "openwork-pendant", "openwork-earring")  # из ring-generator/openwork (openwork.py)
 GOTHIC = {"gothic-ring": 0.13, "gothic-bracelet": 0.13, "gothic-earring": 0.17}  # из ring-generator/gothic (gothic.py): какую долю треугольников оставить
 # beam-ring строит beam_set.py
-BUILT = ("beam-ring", "skyline-ring", "plate-ring", "skyline-earrings", "pink-necklace", "opal-necklace", "trapeze-ring", "kite-ring", "slab-earrings", "flat-trio")  # из ring-generator/photo-rings (built_rings.py и photo_set.py): камни в .json, золотые касты отдельной частью gold
+BUILT = ("beam-ring", "skyline-ring", "plate-ring", "skyline-earrings", "pink-necklace", "opal-necklace", "trapeze-ring", "kite-ring", "slab-earrings", "flat-trio", "beam-cuff", "beam-earrings", "fold-pendant")  # из ring-generator/photo-rings (built_rings.py и photo_set.py): камни в .json, золотые касты отдельной частью gold
 PHOTO = ("square-glass", "pearl-bar", "fang-crown", "pearl-nest", *OPENWORK, *GOTHIC, *BUILT, "face-piece")  # face-piece из ring-generator/face-piece
 
 
-SHEET = ("trapeze-ring", "kite-ring", "slab-earrings", "flat-trio")  # плоский лист: у каждой грани один тон, иначе от лапок тянутся полосы
+SHEET = ("trapeze-ring", "kite-ring", "slab-earrings", "flat-trio", "fold-pendant")  # плоский лист: у каждой грани один тон, иначе от лапок тянутся полосы
 SMOOTH = ("pearl", "silicone", "clear", "gold", "rock", "opal")  # без патины и литейного зерна
 TONE = {}
 
@@ -630,7 +630,7 @@ for name in names:
     elif name in SPIDER:
         parts, stones, pores, grain = signet(SPIDER[name])
     elif name in PHOTO:
-        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "skyline-ring": 0.1, "plate-ring": 0.12, "skyline-earrings": 0.12, "pink-necklace": 0.08, "opal-necklace": 0.2, "trapeze-ring": 0.06, "kite-ring": 0.06, "slab-earrings": 0.05, "flat-trio": 0.05, "pearl-nest": 0.25, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
+        parts, pores, grain = photo_ring(name, {"openwork-pendant": 0.16, "face-piece": 0.45, "beam-ring": 0.08, "beam-cuff": 0.08, "beam-earrings": 0.1, "fold-pendant": 0.08, "skyline-ring": 0.1, "plate-ring": 0.12, "skyline-earrings": 0.12, "pink-necklace": 0.08, "opal-necklace": 0.2, "trapeze-ring": 0.06, "kite-ring": 0.06, "slab-earrings": 0.05, "flat-trio": 0.05, "pearl-nest": 0.25, **GOTHIC}.get(name, 0.3))  # с цепью сетка втрое тяжелее
     else:
         parts = {} if f else sized(int(name[-1]))
     for mat, ids in groups.items():
@@ -692,7 +692,7 @@ for name in names:
                 light, pit = ao(V, N, around, size, near=size * 0.04)
                 if name == "pearl-nest" and mat == "pearl":  # в гнезде жемчуг освещён и отражением от стенок
                     light = 0.6 + 0.4 * light
-                if name == "skyline-earrings" and mat == "gold":  # застёжка чистая: в узких пазах тень ложится зубцами
+                if name in ("skyline-earrings", "beam-earrings") and mat == "gold":  # застёжка чистая: в узких пазах тень ложится зубцами
                     light, pit = np.maximum(light, 0.85), pit * 0
                 if pores is not None and mat not in SMOOTH:
                     light = light * (0.25 + 0.75 * pores)
