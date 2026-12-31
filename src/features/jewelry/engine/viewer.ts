@@ -8,12 +8,20 @@ const AIR = 1.07; // воздух вокруг изделия: столько р
 const CLOSE_TIME = 1.1; // с, подход камеры к детали
 const GAP = 16; // px, от края детали до середины плюса
 const NEAR = 0.6; // какую часть кадра занимает деталь вблизи
+const EDGE = 0.96; // дальше этой доли кадра изделие с fit больше 1 не выходит
 const SCROLL_SLOPE = 0.47; // тангенс 25°: отвеснее — прокрутка страницы
 
 /** Обычный въезд изделия и медленный, при входе на страницу. */
 const ENTRY = { from: -1.1, time: 0.9, zoom: 0.12, ease: (t: number) => Math.pow(1 - t, 3) };
 /** Свет открывается за light секунд, а поворот всё это время тормозит и сходит на нет позже, без заметной остановки. */
 const DAWN = { from: 0.95, time: 14, light: 5, zoom: 0, ease: (t: number) => Math.pow(1 - t, 4) };
+
+/** Точки по всему изделию вместе с кастами, не больше заданного числа. */
+function sample({ metal, gold }: Loaded, count: number): THREE.Vector3[] {
+  const all = [...metal, ...gold].map(({ geometry }) => geometry.getAttribute("position"));
+  const step = Math.ceil(all.reduce((sum, points) => sum + points.count, 0) / count);
+  return all.flatMap((points) => Array.from({ length: Math.floor(points.count / step) }, (_, i) => new THREE.Vector3().fromBufferAttribute(points, i * step)));
+}
 
 /** Экран с одним изделием: ракурс, вращение, подход к детали. */
 export class JewelryViewer implements View {
@@ -47,6 +55,8 @@ export class JewelryViewer implements View {
   private marker: HTMLElement | null = null;
   /** Точки детали: по ним видно, где её край на экране. */
   private outline: THREE.Vector3[] = [];
+  /** Точки всего изделия, когда оно крупнее обычного: по ним камера следит, чтобы ничего не вышло за край. */
+  private limits: THREE.Vector3[] = [];
   private turned = 0;
   private observers: { disconnect: () => void }[] = [];
 
@@ -97,6 +107,7 @@ export class JewelryViewer implements View {
     this.current = next;
     this.pose = pose;
     this.outline = this.trace(next);
+    this.limits = (pose.fit ?? 1) > 1 ? sample(next, 1500) : [];
     this.close = 0;
     this.closing = false;
     this.shop.dress(next); // пока готовились шейдеры, металл могли сменить
@@ -298,6 +309,17 @@ export class JewelryViewer implements View {
     return inside.filter((_, i) => i % step === 0);
   }
 
+  /** С какого расстояния видны все точки изделия в нынешнем повороте. */
+  private distance(tall: number): number {
+    const { group } = this.current!;
+    const high = Math.tan(tall) * EDGE;
+    const wide = high * this.camera.aspect;
+    return this.limits.reduce((far, point) => {
+      const { x, y, z } = this.place(point).add(group.position);
+      return Math.max(far, z + Math.abs(x) / wide, z + Math.abs(y) / high);
+    }, 0);
+  }
+
   private placeMarker(): void {
     const { marker, current, canvas } = this;
     if (!marker || !current || !this.outline.length) return;
@@ -359,6 +381,7 @@ export class JewelryViewer implements View {
     const { detail } = this;
     let zoom = fit;
     current.group.position.copy(this.offset);
+    if (this.pose.center) current.group.position.sub(this.place(new THREE.Vector3(...this.pose.center)));
     if (detail && this.close > 0) {
       const ease = THREE.MathUtils.smootherstep(this.close, 0, 1);
       zoom *= Math.pow(((this.pose.near ?? NEAR) * current.radius) / detail.radius / fit, ease);
@@ -366,7 +389,7 @@ export class JewelryViewer implements View {
       const shift = 1 - ((1 - ease) * fit) / zoom;
       current.group.position.sub(this.place(detail.center).multiplyScalar(shift));
     }
-    this.camera.position.set(0, 0, AIR / (Math.sin(half) * zoom));
+    this.camera.position.set(0, 0, Math.max(AIR / (Math.sin(half) * zoom), this.distance(tall)));
     this.camera.updateProjectionMatrix();
     current.group.updateMatrixWorld(true);
     this.camera.updateMatrixWorld(true);

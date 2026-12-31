@@ -14,32 +14,43 @@ const lamp = {
   uShade: { value: 1 },
   uColor: { value: 0 },
   uSpin: { value: 0 },
+  uVeil: { value: 0 },
 };
 
 /** Полоса стоит рядом с изделием, а не в бесконечности: иначе плоская площадка вспыхивает целиком. Яркая середина, по краям мягкий спад. */
 const LAMP = `
-  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio; uniform float uColor; uniform float uSpin;
+  uniform vec3 uLamp; uniform float uLampPower; uniform float uStudio; uniform float uColor; uniform float uSpin; uniform float uVeil;
   const vec3 COLD = vec3(0.96, 0.99, 1.0);
   /* Тёмный металл не чернее ночного фона: силуэт в нём растворяется. */
   const vec3 DUSK = vec3(0.024);
+  const float WHITE = 2.6;
   float beam(vec3 from, vec3 dir, float width){
     vec2 to = normalize(uLamp.yz * 1.8 - from.yz);
     float off = dir.y * to.y - dir.z * to.x;
     float core = off / width, glow = off / (width + 0.26);
     return (0.8 * exp(-core * core) + 0.2 * exp(-glow * glow)) * smoothstep(0.0, 0.3, dot(dir.yz, to)) * (1.0 - smoothstep(0.86, 0.99, abs(dir.x)));
   }
-  /* Дневной вход: цветная карта поверх белой комнаты, она крутится и бледнеет. Умножаем, поэтому тени и блики формы на месте, а при uColor = 0 остаётся обычный день. */
-  float petal(vec3 d, vec3 at, float size){ return smoothstep(size, 1.0, dot(d, normalize(at))); }
+  /* Дневной вход: идеально белая карта с цветными пятнами. Белое изделие на белой странице не видно, по нему плывут только цветные блики. */
+  float spot(vec3 d, vec3 at, float size){ return smoothstep(size, size + 0.16, dot(d, normalize(at))); }
   vec3 prism(vec3 dir){
     if (uColor <= 0.0) return vec3(1.0);
     float c = cos(uSpin), s = sin(uSpin);
     vec3 d = vec3(c * dir.x + s * dir.z, dir.y, c * dir.z - s * dir.x);
-    vec3 tint = mix(vec3(1.0, 0.42, 0.16), vec3(0.3, 0.5, 1.0), smoothstep(-0.7, 0.7, d.y + 0.35 * d.x));
-    tint = mix(tint, vec3(1.0, 0.16, 0.55), petal(d, vec3(-0.8, 0.25, 0.6), 0.15));
-    tint = mix(tint, vec3(0.08, 0.85, 0.75), petal(d, vec3(0.9, 0.2, 0.35), 0.2));
-    tint = mix(tint, vec3(1.0, 0.8, 0.12), petal(d, vec3(0.15, 0.75, -0.8), 0.15));
-    tint = mix(tint, vec3(0.5, 0.2, 1.0), petal(d, vec3(-0.3, -0.7, -0.5), 0.2));
+    vec3 tint = vec3(1.0);
+    tint = mix(tint, vec3(1.0, 0.2, 0.55), spot(d, vec3(-0.75, 0.3, 0.6), 0.86));
+    tint = mix(tint, vec3(0.1, 0.8, 0.8), spot(d, vec3(0.8, 0.45, 0.4), 0.87));
+    tint = mix(tint, vec3(1.0, 0.72, 0.1), spot(d, vec3(0.2, 0.65, -0.75), 0.86));
+    tint = mix(tint, vec3(0.45, 0.25, 1.0), spot(d, vec3(-0.35, -0.5, -0.8), 0.86));
+    tint = mix(tint, vec3(1.0, 0.4, 0.15), spot(d, vec3(0.65, -0.55, 0.5), 0.89));
+    tint = mix(tint, vec3(0.25, 0.55, 1.0), spot(d, vec3(-0.9, -0.3, -0.3), 0.88));
     return mix(vec3(1.0), tint, uColor);
+  }
+  /* Белое выше предела экрана, поэтому после обработки остаётся чисто белым. Пятна темнее, иначе они выцветают. */
+  vec3 veiled(vec3 color, vec3 dir){
+    if (uVeil <= 0.0) return color;
+    vec3 tint = prism(normalize(dir));
+    float stain = clamp(1.4 - 1.4 * min(tint.r, min(tint.g, tint.b)), 0.0, 1.0);
+    return mix(color, tint * mix(WHITE, 1.0, stain), uVeil);
   }
   vec3 dawn(vec3 light, vec3 dir){
     return light * uStudio * prism(normalize(dir)) + DUSK * (1.0 - uStudio) + COLD * uLampPower * beam(vec3(0.0), normalize(dir), 0.16);
@@ -75,9 +86,10 @@ export function underLamp<T extends THREE.Material>(material: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <color_pars_fragment>", "#include <color_pars_fragment>\nuniform float uShade;\n#define vColor max(mix(vec3(1.0), clamp(vColor, 0.0, 1.0), uShade), 0.0)")
       .replace("#include <envmap_physical_pars_fragment>", `${LAMP}\n${RIM}\n${ENV}`)
-      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nflatNormal = normal;");
+      .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nflatNormal = normal;")
+      .replace("#include <opaque_fragment>", "outgoingLight = veiled(outgoingLight, inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix));\n#include <opaque_fragment>");
   };
-  material.customProgramCacheKey = () => `lamp-${key}`;
+  material.customProgramCacheKey = () => `lamp2-${key}`;
   return material;
 }
 
@@ -90,10 +102,12 @@ export function setShade(amount: number): void {
   lamp.uShade.value = amount;
 }
 
-/** t = 0 — начало входа, t = 1 — обычный свет студии. Ночью изделие выходит из темноты, днём оно сразу на свету, но в цвете. */
+/** t = 0 — начало входа, t = 1 — обычный свет студии. Ночью изделие выходит из темноты, днём из белого. */
 export function setDawn(t: number, night: boolean): void {
   const { smoothstep, lerp, degToRad } = THREE.MathUtils;
-  lamp.uColor.value = night ? 0 : 1 - smoothstep(t, 0.4, 1);
+  lamp.uColor.value = night ? 0 : 1 - smoothstep(t, 0.55, 1);
+  /* Сначала видны одни цветные блики, потом из белого проступает металл, последними уходят пятна. */
+  lamp.uVeil.value = night ? 0 : 1 - smoothstep(t, 0.22, 0.8);
   if (!night) {
     /* Карта делает неполный оборот и тормозит вместе с изделием. */
     lamp.uSpin.value = degToRad(300) * Math.pow(1 - t, 2);

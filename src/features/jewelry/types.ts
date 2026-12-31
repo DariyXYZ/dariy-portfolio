@@ -7,7 +7,8 @@ export type Lang = "en" | "ru";
 export type Text = Record<Lang, string>;
 
 /** rotation — углы Эйлера в радианах, fit — увеличение для съёмки, без него изделие вписано целиком при любом повороте, detail — сфера вокруг детали для плюса: [x, y, z, радиус], мм, near — какую часть кадра деталь занимает вблизи (обычно 0.6). pair — в файле одна серьга, показываем две: расстояние между ними в мм, mirror отражает вторую. */
-export type PiecePose = { rotation: [number, number, number]; fit?: number; detail?: [number, number, number, number]; near?: number; pair?: Pair };
+/** center — точка изделия, вокруг которой оно вращается и которая стоит в середине экрана, мм. fit больше 1 — крупнее обычного: камера сама отходит, если край не помещается. */
+export type PiecePose = { rotation: [number, number, number]; fit?: number; center?: [number, number, number]; detail?: [number, number, number, number]; near?: number; pair?: Pair };
 export type Pair = { gap: number; mirror?: boolean };
 
 export type ClientId = "copine" | "rave" | "hkl" | "moth" | "secant";
