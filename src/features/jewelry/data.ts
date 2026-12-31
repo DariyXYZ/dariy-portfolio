@@ -320,7 +320,7 @@ const catalog: Piece[] = [
     hasEnamel: false,
     size: [16.2, 57.7, 15.7],
     weight: 4.4,
-    note: { en: "Two cups, one with a round pearl 4.7 mm, five thick crooked thorns grow inside the other, the hook moves freely. Size and weight of one", ru: "Две чашечки: в одной круглая жемчужина 4,7 мм, в другой пять толстых кривых колючек, крючок подвижный. Размер и вес одной серьги" },
+    note: { en: "Two cups, one with a round pearl 4.7 mm, five thick crooked thorns lie inside the other, below the rim, the hook moves freely. Size and weight of one", ru: "Две чашечки: в одной круглая жемчужина 4,7 мм, в другой, ниже кромки, пять толстых кривых колючек, крючок подвижный. Размер и вес одной серьги" },
   },
   {
     id: "square-glass",
@@ -512,12 +512,12 @@ const catalog: Piece[] = [
     id: "sphere-ring",
     client: "secant",
     name: { en: "Cut sphere ring", ru: "Кольцо «Шар»" },
-    pose: { rotation: ring("z") },
+    pose: { rotation: ring("z", { back: true }) },
     gems: sphereRing.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [21.8, 12.9, 30.5],
-    weight: 14.4,
-    note: { en: "A ball on a round band, with flat cuts of different sizes all around. One 1.5 mm stone sits in the middle of a smaller cut, inner diameter 17 mm", ru: "Шар на круглом ободе, со всех сторон плоские срезы разного размера. Один камень 1,5 мм в середине небольшого среза, внутренний диаметр 17 мм" },
+    size: [21.9, 12.9, 30.1],
+    weight: 14.5,
+    note: { en: "A ball on a round band, with flat cuts of different sizes all around. One 1.5 mm stone sits on the side, right above the band, inner diameter 17 mm", ru: "Шар на круглом ободе, со всех сторон плоские срезы разного размера. Один камень 1,5 мм сбоку, над самым ободом, внутренний диаметр 17 мм" },
   },
 ];
 

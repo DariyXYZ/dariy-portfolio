@@ -197,8 +197,6 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .make { padding: 120px var(--pad) 0; }
 /* Размерный ряд идёт от края до края страницы, без полей. */
 .make .sizes { margin: 28px calc(-1 * var(--pad)) 0; }
-/* Кадр снят при ночном свете, на белом фоне его высветляем. */
-.page:not([data-night]) .sizes img { filter: saturate(0.3) brightness(1.3); }
 .sizes figcaption { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; text-align: center; }
 .sizes small { display: block; font-size: inherit; color: var(--soft); }
 .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 56px; }
@@ -213,7 +211,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .page { --pad: 16px; font-size: 13px; }
   /* Зона нажатия 40px. Снизу вверх: миниатюры, настройки, остальное место модели. */
   .page { --head: 64px; }
-  .stage { --line: 40px; --thumb: 56px; --above: 62px; --foot: calc(var(--pad) + var(--thumb) + 6px + var(--line) * var(--rows) + env(safe-area-inset-bottom)); }
+  /* Запас снизу постоянный. env(safe-area-inset-bottom) здесь нельзя: Chrome на Android меняет его во время прокрутки, и миниатюры с моделью подпрыгивают. */
+  .stage { --line: 40px; --thumb: 56px; --above: 62px; --floor: calc(var(--pad) + 16px); --foot: calc(var(--floor) + var(--thumb) + 6px + var(--line) * var(--rows)); }
   .controls button,
   .page .top :is(a, button),
   .page .clients a,
@@ -242,7 +241,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
     top: auto;
     right: 0;
     left: 0;
-    bottom: calc(var(--pad) + env(safe-area-inset-bottom));
+    bottom: var(--floor);
     width: auto;
     flex-wrap: nowrap;
     gap: var(--between);
@@ -253,7 +252,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .strip > div { flex: none; display: flex; }
   .page .strip button { flex: none; width: var(--cell); }
 
-  .controls { right: 0; left: 0; bottom: calc(var(--pad) + var(--thumb) + 6px + env(safe-area-inset-bottom)); gap: 0; }
+  .controls { right: 0; left: 0; bottom: calc(var(--floor) + var(--thumb) + 6px); gap: 0; }
   .controls > div { width: auto; overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }
   .controls span { flex: none; width: 62px; margin-right: 2px; font-size: 12px; }
   .controls button { flex: none; }
