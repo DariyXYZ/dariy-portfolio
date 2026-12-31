@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
-import { clients, enamels, finishes, modelsOf, pieceModels, pieces, series } from "../data";
+import { clients, enamels, finishes, modelsOf, pieceModels, pieces, series, shotsOf } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
 import type { EnamelColor, FinishId, Lang, Text } from "../types";
 import type { useWorkshop } from "../use-workshop";
@@ -39,7 +39,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
   const browsing = useRef<number | undefined>(undefined);
   const pointer = useRef({ x: Infinity, y: 0 }); // где курсор был на названиях в прошлый раз
   const [browsed, setBrowsed] = useState<{ piece: string; group: string; page?: number }>({ piece: "", group: "" }); // коллекция под курсором; новое изделие открывает свою
-  const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото
+  const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото и рендеры
   const [closeId, setCloseId] = useState<string | null>(null); // к детали какого изделия подошла камера
   const [versionId, setVersionId] = useState("");
   const [shown, setShown] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
   const version = Math.max(0, versions.findIndex((v) => v.id === versionId));
   const modelId = modelsOf(piece)[version].id;
   const shownPiece = useRef(""); // между версиями одного изделия поворот сохраняем
-  const photos = piece.photos ?? [];
+  const shots = shotsOf(piece);
   const close = closeId === piece.id;
   const at = view.id === piece.id ? view.at : 0; // у нового изделия сначала модель
 
@@ -151,7 +151,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
   };
 
   const flip = (step: number) => {
-    const count = photos.length + 1;
+    const count = shots.length + 1;
     setView({ id: piece.id, at: (at + step + count) % count });
   };
 
@@ -214,17 +214,17 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
         </button>
       )}
 
-      {photos.length > 0 && (
+      {shots.length > 0 && (
         <>
-          {photos.map((src, i) => (
+          {shots.map(({ src, kind, width, height }, i) => (
             <Image
               key={src}
               className={styles.photo}
               data-on={at === i + 1 || undefined}
               src={src}
-              alt={at === i + 1 ? `${say(piece.name, lang)}, ${say(copy.photo, lang)} ${i + 1}` : ""}
-              width={1086}
-              height={1448}
+              alt={at === i + 1 ? `${say(piece.name, lang)}, ${say(copy[kind], lang)} ${i + 1}` : ""}
+              width={width}
+              height={height}
               loading="eager"
               draggable={false}
             />

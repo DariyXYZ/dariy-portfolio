@@ -60,5 +60,8 @@ export type Piece = {
   photos?: string[];
 };
 
+/** Кадр после 3D-модели: фото готового изделия или рендер в сцене. Размер в пикселях. */
+export type Shot = { src: string; kind: "photo" | "render"; width: number; height: number };
+
 /** Группа миниатюр: вещи в одном стиле. */
 export type Series = { id: string; name: Text; pieces: Piece[] };

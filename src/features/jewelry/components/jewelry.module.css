@@ -129,8 +129,8 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .canvas:active { cursor: grabbing; }
 .canvas[data-hidden] { visibility: hidden; }
 
-/* Фото готового изделия на месте модели. */
-.photo { position: absolute; top: 50%; left: 50%; width: auto; height: min(calc(100% - 120px), 62vw); transform: translate(-50%, -50%); visibility: hidden; }
+/* Фото или рендер изделия на месте модели. Широкий кадр не заходит за стрелки. */
+.photo { position: absolute; top: 50%; left: 50%; width: auto; max-width: 50%; object-fit: contain; height: min(calc(100% - 120px), 62vw); transform: translate(-50%, -50%); visibility: hidden; }
 .photo[data-on] { visibility: visible; }
 .page .arrow { --hover: var(--project); position: absolute; top: 50%; padding: 15px 18px; transform: translateY(-50%); }
 .arrow svg, .plus svg { display: block; }
@@ -232,7 +232,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 
   .canvas { inset: var(--above) 0 auto; width: 100%; height: calc(100% - var(--above) - var(--foot)); mask-image: linear-gradient(transparent, #000 32px); }
   /* Фото и стрелки в той же области, что и модель: между шапкой и списком. */
-  .photo { top: calc((100% + var(--above) - var(--foot)) / 2); height: min(calc(100% - var(--above) - var(--foot) - 20px), 96vw); }
+  .photo { top: calc((100% + var(--above) - var(--foot)) / 2); height: min(calc(100% - var(--above) - var(--foot) - 20px), 96vw); max-width: calc(100% - 84px); }
   .page .arrow { top: calc((100% + var(--above) - var(--foot)) / 2); padding: 15px 16px; }
   .page .plus { padding: 16px; }
   .arrow[data-side="left"] { left: 0; }

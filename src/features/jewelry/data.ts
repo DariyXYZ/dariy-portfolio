@@ -12,6 +12,7 @@ import openworkPendant from "./openwork-pendant.json";
 import order from "./order.json";
 import pinkNecklace from "./pink-necklace.json";
 import plateRing from "./plate-ring.json";
+import renders from "./renders.json";
 import shiftHoops from "./shift-hoops.json";
 import shiftRing from "./shift-ring.json";
 import skylineEarrings from "./skyline-earrings.json";
@@ -22,7 +23,7 @@ import spiderEyes from "./spider-eyes.json";
 import stackRing from "./stack-ring.json";
 import stepSignet from "./step-signet.json";
 import { EARRINGS, ring } from "./pose";
-import type { Client, EnamelColor, FinishId, Piece, Series, SetStone, Text } from "./types";
+import type { Client, EnamelColor, FinishId, Piece, Series, SetStone, Shot, Text } from "./types";
 
 /** Все девять камней Spider Eyes одного бледно-голубого цвета. */
 const spiderTone: [number, number, number] = [0.6, 0.82, 0.94];
@@ -558,6 +559,12 @@ export const series: Series[] = collections.map(({ id, name, pieces: ids }) => (
 /** Что показывает просмотрщик: одна модель у обычного изделия, по модели на версию у остальных. */
 export const modelsOf = ({ id, pose: { pair }, seats, gems, worn, versions }: Piece) =>
   versions?.map((v) => ({ id: `${id}-${v.id}`, seats, gems: v.gems, worn, pair })) ?? [{ id, seats, gems, worn, pair }];
+
+/** Что листают стрелки после модели: сначала настоящие фото, потом рендеры из renders.json. */
+export const shotsOf = ({ id, photos = [] }: Piece): Shot[] => [
+  ...photos.map((src) => ({ src, kind: "photo" as const, width: 1086, height: 1448 })),
+  ...((renders as Record<string, { src: string; width: number; height: number }[]>)[id] ?? []).map((shot) => ({ ...shot, kind: "render" as const })),
+];
 
 export const pieceModels = pieces.flatMap(modelsOf);
 
