@@ -7,8 +7,8 @@ const SHARP = 0.34;
 const FALLOFF = 1.15;
 /** Наибольший радиус размытия, доля высоты кадра. */
 const BLUR = 0.0085;
-/** То же при входе днём: диафрагма открыта, вне фокуса изделие расплывается в пятно. */
-const WIDE = { sharp: 0.16, falloff: 1.9, blur: 0.075 };
+/** При входе днём размытие растёт ровно с расстоянием до фокуса, без резкой зоны и без границы: slope — прирост радиуса на единицу глубины, blur — предел. */
+const WIDE = { slope: 0.022, blur: 0.075 };
 
 /** Засвет вокруг ярких граней: с какой яркости начинается, сила и во сколько раз уменьшен каждый слой, от узкого ореола к широкому. */
 const GLOW_FROM = 1.25;
@@ -19,7 +19,11 @@ const LAYERS = [4, 8, 16, 32];
 const FRINGE = 0.003;
 
 /** Обычный кадр: резкость на передней части, размытие слабое. */
-const REST: Focus = { z: FRONT, wide: 0 };
+const REST: Focus = { z: FRONT, wide: 0, reach: 0 };
+
+/** Радиус размытия на глубине z: обычный кадр плюс ровный градиент входа. */
+const SPREAD = `uniform float uRest, uSlope;
+    float spread(float z){ float d = abs(z - uFocus); return min(uRadius, uRest * smoothstep(0.0, 1.0, (d - ${SHARP.toFixed(2)}) / ${FALLOFF.toFixed(2)}) + uSlope * d); }`;
 
 const VERTEX = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
@@ -49,11 +53,11 @@ export class Lens {
   private readonly haze = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 }));
   private readonly spill = pass(
     `layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oMask;
-    uniform sampler2D uFrame, uDepth; uniform vec2 uStep; uniform float uNear, uFar, uFocus, uRadius, uSharp, uFalloff; in vec2 vUv;
+    uniform sampler2D uFrame, uDepth; uniform vec2 uStep; uniform float uNear, uFar, uFocus, uRadius; in vec2 vUv;
     float range(vec2 uv){ float d = texture(uDepth, uv).r; return uNear * uFar / (uFar - d * (uFar - uNear)); }
-    float spread(float z){ return uRadius * smoothstep(0.0, 1.0, (abs(z - uFocus) - uSharp) / uFalloff); }
+    ${SPREAD}
     void main(){
-      float here = range(vUv), own = spread(here), total = 1.0, over = 0.0;
+      float here = range(vUv), own = spread(here), total = 1.0, over = 0.0, near = 0.0;
       vec4 sum = texture(uFrame, vUv); sum.rgb = min(sum.rgb, vec3(3.0));
       for (int i = 0; i < 56; i++) {
         float r = sqrt((float(i) + 0.5) / 56.0) * uRadius, a = float(i) * 2.39996;
@@ -63,22 +67,24 @@ export class Lens {
         float w = smoothstep(r - 1.0, r + 1.0, size);
         sum += mix(sum / total, c, w); total += 1.0;
         over += w * c.a * smoothstep(1.0, 3.0, full);
+        near = max(near, w * c.a * size);
       }
       oColor = sum / total;
       /* У самого изделия решает его размытие, у пустого фона только то, что на него наплыло. */
       float solid = texture(uFrame, vUv).a;
-      oMask = vec4(max(smoothstep(0.0, 0.2, over / 56.0), solid * smoothstep(1.0, 3.0, own)));
+      /* Вторым числом передаём местный радиус: следующий проход сглаживает ровно настолько, насколько здесь размыто. */
+      oMask = vec4(max(smoothstep(0.0, 0.2, over / 56.0), solid * smoothstep(1.0, 3.0, own)), mix(near, own, solid), 0.0, 1.0);
     }`,
-    { uFrame: { value: null }, uDepth: { value: null }, uStep: { value: new THREE.Vector2() }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 1 }, uRadius: { value: 0 }, uSharp: { value: WIDE.sharp }, uFalloff: { value: WIDE.falloff } },
+    { uFrame: { value: null }, uDepth: { value: null }, uStep: { value: new THREE.Vector2() }, uNear: { value: 0.1 }, uFar: { value: 100 }, uFocus: { value: 1 }, uRadius: { value: 0 }, uRest: { value: 0 }, uSlope: { value: 0 } },
     true,
   );
   private readonly fill = pass(
     `layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oMask;
-    uniform sampler2D uFrame, uMask; uniform vec2 uStep; uniform float uRadius; in vec2 vUv;
+    uniform sampler2D uFrame, uMask; uniform vec2 uStep; in vec2 vUv;
     void main(){
-      vec4 c = texture(uFrame, vUv); float m = texture(uMask, vUv).r, base = m, total = 1.0;
+      vec4 c = texture(uFrame, vUv); vec2 local = texture(uMask, vUv).rg; float m = local.r, base = m, total = 1.0;
       for (int i = 0; i < 14; i++) {
-        float r = sqrt((float(i) + 0.5) / 14.0) * uRadius, a = float(i) * 2.39996;
+        float r = sqrt((float(i) + 0.5) / 14.0) * local.g * 0.24, a = float(i) * 2.39996;
         vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uStep;
         /* Резкое место размывать нельзя, и в размытое его тоже не подмешиваем. */
         float w = base * texture(uMask, uv).r;
@@ -86,7 +92,7 @@ export class Lens {
       }
       oColor = c / total; oMask = vec4(m / total);
     }`,
-    { uFrame: { value: null }, uMask: { value: null }, uStep: { value: new THREE.Vector2() }, uRadius: { value: 0 } },
+    { uFrame: { value: null }, uMask: { value: null }, uStep: { value: new THREE.Vector2() } },
     true,
   );
   private readonly layers = LAYERS.map(() => [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })));
@@ -110,8 +116,8 @@ export class Lens {
         uRadius: { value: 0 },
         uGlow: { value: 0 },
         uFringe: { value: 0 },
-        uSharp: { value: SHARP },
-        uFalloff: { value: FALLOFF },
+        uRest: { value: 0 },
+        uSlope: { value: 0 },
         uWide: { value: 0 },
         uHaze: { value: this.haze[1].textures[0] },
         uMask: { value: this.haze[1].textures[1] },
@@ -119,9 +125,9 @@ export class Lens {
       },
       vertexShader: VERTEX,
       fragmentShader: `
-        uniform sampler2D uFrame, uDepth; uniform vec2 uPixel; uniform float uNear, uFar, uFocus, uRadius, uGlow, uFringe, uSharp, uFalloff, uWide; uniform sampler2D uHalo[4], uHaze, uMask; varying vec2 vUv;
+        uniform sampler2D uFrame, uDepth; uniform vec2 uPixel; uniform float uNear, uFar, uFocus, uRadius, uGlow, uFringe, uWide; uniform sampler2D uHalo[4], uHaze, uMask; varying vec2 vUv;
         float range(vec2 uv){ float d = texture2D(uDepth, uv).r; return uNear * uFar / (uFar - d * (uFar - uNear)); }
-        float spread(float z){ return uRadius * smoothstep(0.0, 1.0, (abs(z - uFocus) - uSharp) / uFalloff); }
+        ${SPREAD}
         /* Красный берём чуть дальше от центра, синий чуть ближе, и только в свету: тени и контур остаются без каймы. */
         vec4 take(vec2 uv){
           vec2 away = (uv - 0.5) * uFringe;
@@ -186,7 +192,7 @@ export class Lens {
   }
 
   /** Размытие входа: два прохода в половину размера, только пока фокус едет. */
-  private blur(renderer: THREE.WebGLRenderer, size: THREE.Vector2, focus: number, radius: number, falloff: number): void {
+  private blur(renderer: THREE.WebGLRenderer, size: THREE.Vector2, radius: number): void {
     const [first, second] = this.haze;
     if (first.width !== Math.ceil(size.x / 2) || first.height !== Math.ceil(size.y / 2)) this.haze.forEach((t) => t.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2)));
     const step: [number, number] = [1 / first.width, 1 / first.height];
@@ -195,12 +201,12 @@ export class Lens {
     u.uDepth.value = this.target.depthTexture;
     u.uNear.value = near;
     u.uFar.value = far;
-    u.uFocus.value = focus;
+    u.uFocus.value = this.material.uniforms.uFocus.value;
     u.uRadius.value = radius / 2;
-    u.uFalloff.value = falloff;
+    u.uRest.value = this.material.uniforms.uRest.value / 2;
+    u.uSlope.value = this.material.uniforms.uSlope.value / 2;
     this.run(renderer, this.spill, this.target.texture, step, first);
     this.fill.uniforms.uMask.value = first.textures[1];
-    this.fill.uniforms.uRadius.value = (radius / 2) * 0.24;
     this.run(renderer, this.fill, first.textures[0], step, second);
   }
 
@@ -218,18 +224,15 @@ export class Lens {
     u.uFocus.value = camera.position.z - focus.z;
     u.uGlow.value = GLOW * photo * glow * (1 - focus.wide); // засвет берёт резкий кадр и выдал бы форму раньше времени
     u.uFringe.value = FRINGE * photo * glow; // на белом фоне кайма заметнее, днём её почти нет
-    u.uRadius.value = BLUR * Math.min(size.x, size.y) * photo;
-    const { lerp } = THREE.MathUtils;
-    const falloff = lerp(FALLOFF, WIDE.falloff, focus.wide);
-    u.uSharp.value = lerp(SHARP, WIDE.sharp, focus.wide);
-    u.uFalloff.value = falloff;
+    const side = Math.min(size.x, size.y);
+    u.uRadius.value = BLUR * side * photo;
+    u.uRest.value = u.uRadius.value * (1 - focus.wide);
+    u.uSlope.value = WIDE.slope * side * focus.wide;
     u.uWide.value = Math.min(1, focus.wide * 4);
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
-    if (focus.wide > 0) {
-      this.spill.uniforms.uSharp.value = u.uSharp.value;
-      this.blur(renderer, size, u.uFocus.value, lerp(BLUR, WIDE.blur, focus.wide) * Math.min(size.x, size.y), falloff);
-    }
+    /* Круг берём не шире, чем нужно самой далёкой от фокуса точке: иначе точек на него не хватает и видны полосы. */
+    if (focus.wide > 0) this.blur(renderer, size, Math.min(WIDE.blur * side, u.uRest.value + u.uSlope.value * focus.reach));
     if (photo > 0) this.halo(renderer);
     this.quad.material = this.material;
     renderer.setRenderTarget(null);

@@ -103,12 +103,14 @@ export function lensAt(t: number, night: boolean): number {
   return THREE.MathUtils.smoothstep(t, 0.6, 0.97);
 }
 
-/** Фокус дневного входа. z — плоскость резкости, wide — доля сильного размытия, 0 — обычный кадр. */
-export type Focus = { z: number; wide: number };
+/** Фокус дневного входа. z — плоскость резкости, wide — доля сильного размытия (0 — обычный кадр), reach — расстояние от фокуса до самой далёкой точки изделия. */
+export type Focus = { z: number; wide: number; reach: number };
 
-/** Сначала фокус далеко позади изделия и оно размыто целиком, потом он доходит до самой дальней точки (замок цепи), стоит на ней и переходит на переднюю часть. */
+/** Фокус ровно, без остановок едет из глубины к передней части. Открытая диафрагма закрывается так же плавно, пока он идёт по изделию. */
 export function focusAt(t: number, back: number): Focus {
-  const { smootherstep, smoothstep, lerp } = THREE.MathUtils;
-  const far = lerp(back - 4, back, smootherstep(t, 0.06, 0.42));
-  return { z: lerp(far, FRONT, smootherstep(t, 0.52, 0.92)), wide: 1 - smoothstep(t, 0.8, 1) };
+  const { smoothstep, lerp } = THREE.MathUtils;
+  /* Скорость постоянная, только в самом конце мягкое торможение. */
+  const go = t < 0.8 ? t / 0.9 : 1 - Math.pow(1 - t, 2) / 0.36;
+  const z = lerp(back - 2.6, FRONT, go);
+  return { z, wide: 1 - smoothstep(t, 0.55, 1), reach: Math.max(1 - z, z - back) };
 }
