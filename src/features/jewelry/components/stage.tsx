@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { JewelryViewer } from "../engine/viewer";
 import { clients, enamels, finishes, modelsOf, pieceModels, pieces, series } from "../data";
 import { copy, pieceSize, pieceWeight, say } from "../copy";
@@ -28,12 +28,15 @@ type Props = {
   models: Record<string, string>;
 };
 
-/** Главный экран: миниатюры всех изделий по группам, в центре выбранная модель, справа данные и материал. */
+/** Главный экран: слева названия коллекций и миниатюры открытой (на телефоне одна линия миниатюр), в центре выбранная модель, справа данные и материал. */
 export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang, night, models }: Props) {
   const { engine, failed: broken, opened, start, open } = workshop;
   const canvas = useRef<HTMLCanvasElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const viewer = useRef<JewelryViewer | null>(null);
+  const browsing = useRef<number | undefined>(undefined);
+  const pointer = useRef({ x: Infinity, y: 0 }); // где курсор был на названиях в прошлый раз
+  const [browsed, setBrowsed] = useState({ piece: "", group: "" }); // коллекция под курсором; новое изделие открывает свою
   const [view, setView] = useState({ id: "", at: 0 }); // 0 — модель, дальше фото
   const [closeId, setCloseId] = useState<string | null>(null); // к детали какого изделия подошла камера
   const [versionId, setVersionId] = useState("");
@@ -42,6 +45,7 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
   const [attempt, setAttempt] = useState(0);
   const { finish, coated, enamel } = settings;
   const piece = pieces.find((p) => p.id === activeId) ?? pieces[0];
+  const openGroup = browsed.piece === piece.id ? browsed.group : series.find((group) => group.pieces.includes(piece))?.id;
   const client = clients.find((c) => c.id === piece.client);
   const versions = piece.versions ?? [];
   const version = Math.max(0, versions.findIndex((v) => v.id === versionId));
@@ -106,6 +110,21 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   }, [activeId]);
+
+  useEffect(() => () => window.clearTimeout(browsing.current), []);
+
+  const browse = (group: string) => {
+    window.clearTimeout(browsing.current);
+    setBrowsed({ piece: piece.id, group });
+  };
+  /* Курсор идёт вправо, к миниатюрам, и задевает соседние названия: их открываем, только если он там задержался. */
+  const onName = (e: PointerEvent, group: string) => {
+    if (e.pointerType !== "mouse") return;
+    window.clearTimeout(browsing.current);
+    const dx = e.clientX - pointer.current.x;
+    if (dx > 1 && dx > Math.abs(e.clientY - pointer.current.y) * 0.35) browsing.current = window.setTimeout(() => browse(group), 160);
+    else browse(group);
+  };
 
   const retry = (model: string) => {
     if (missed !== model) return;
@@ -214,9 +233,26 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
         </>
       )}
 
+      <div
+        className={styles.names}
+        role="group"
+        aria-label={say(copy.collections, lang)}
+        onPointerMove={(e) => (pointer.current = { x: e.clientX, y: e.clientY })}
+        onPointerLeave={() => {
+          window.clearTimeout(browsing.current);
+          pointer.current = { x: Infinity, y: 0 };
+        }}
+      >
+        {series.map((group) => (
+          <button key={group.id} type="button" aria-pressed={group.id === openGroup} onPointerEnter={(e) => onName(e, group.id)} onFocus={() => browse(group.id)} onClick={() => browse(group.id)}>
+            {say(group.name, lang)}
+          </button>
+        ))}
+      </div>
+
       <div ref={strip} className={styles.strip}>
         {series.map((group) => (
-          <div key={group.id} style={{ "--n": Math.min(4, group.pieces.length) } as CSSProperties} role="group" aria-label={say(group.name, lang)}>
+          <div key={group.id} data-open={group.id === openGroup || undefined} style={{ "--n": group.pieces.length } as CSSProperties} role="group" aria-label={say(group.name, lang)}>
             {group.pieces.map((item) => (
               <button
                 key={item.id}

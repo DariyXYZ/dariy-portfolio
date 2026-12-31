@@ -56,7 +56,7 @@ body:has(.page) footer { display: none; }
 @media (hover: hover) {
   .page :is(a, button):hover:not(:active, [aria-pressed="true"]) { color: var(--hover, var(--other)); }
 }
-.strip, .thumbs { --hover: var(--project); }
+.names, .strip, .thumbs { --hover: var(--project); }
 .top, .clients, .contact { --hover: var(--contact); }
 
 /* Картинки и подписи к ним не выделяются и не перетаскиваются. */
@@ -88,28 +88,18 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 
 /* --- Главный экран ---------------------------------------- */
 .stage { position: relative; height: calc(100svh - var(--head)); min-height: 520px; overflow: hidden; }
-/* Все изделия столбцом: по четыре в ряд, между группами просвет, короткие группы стоят в одном ряду. Клетка такая, чтобы 13 рядов и 8 просветов вошли без прокрутки, на низком экране список прокручивается. */
-.strip {
-  --between: 14px;
-  --aside: 22px;
-  --cell: clamp(44px, min((100svh - var(--head) - var(--pad) - 8 * var(--between)) / 13, (var(--column) - var(--pad) - 14px - var(--aside)) / 4), 66px);
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--pad) - 6px);
-  width: calc(4 * var(--cell) + var(--aside));
-  display: flex;
-  flex-wrap: wrap;
-  align-content: start;
-  gap: var(--between) var(--aside);
-  padding-bottom: var(--pad);
-  overflow: hidden auto;
-  scrollbar-width: none;
-}
-.strip > div { display: grid; grid-template-columns: repeat(var(--n), var(--cell)); }
+/* Слева названия коллекций, правее столбец миниатюр открытой. Курсор на названии меняет столбец, на миниатюрах столбец стоит на месте. */
+.names, .strip { --cell: 66px; --from: 5svh; --names: min(150px, var(--column) - var(--pad) - var(--cell) - 8px); position: absolute; z-index: 1; top: var(--from); }
+.names { left: calc(var(--pad) - 7px); width: calc(var(--names) + 7px); display: grid; }
+.page .names button { padding: 4px 7px; }
+.page .names button[aria-pressed="true"] { color: var(--project); }
+.strip { left: calc(var(--pad) + var(--names) + 8px); width: var(--cell); }
+/* Столбцы лежат друг на друге: картинки уже на месте и при смене не мигают. Длинный столбец на низком экране мельче. */
+.strip > div { position: absolute; top: 0; left: 0; display: grid; justify-items: center; width: var(--cell); visibility: hidden; --own: min(var(--cell), (100svh - var(--head) - var(--from) - var(--pad)) / var(--n)); }
+.strip > div[data-open] { visibility: visible; }
+.strip > div:not([data-open]) img { visibility: hidden; }
 /* Все миниатюры одинаково яркие, выбранную отдельно не выделяем: она и так в центре экрана. */
-.page .strip button { position: relative; height: var(--cell); padding: 0; }
+.page .strip button { position: relative; width: var(--own); height: var(--own); padding: 0; }
 .strip img { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.14); visibility: hidden; }
 .strip img[data-on] { visibility: visible; }
 
@@ -235,7 +225,9 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .specs div:last-child { display: none; }
   .specs dd { color: var(--soft); }
   /* Все изделия в одну линию, группы разделены просветом. */
+  .names { display: none; }
   .strip {
+    display: flex;
     --cell: var(--thumb);
     --between: 30px;
     top: auto;
@@ -247,10 +239,12 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
     gap: var(--between);
     padding: 0 var(--pad);
     overflow: auto hidden;
+    scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
-  .strip > div { flex: none; display: flex; }
-  .page .strip button { flex: none; width: var(--cell); }
+  .strip > div { --own: var(--cell); position: static; flex: none; display: flex; width: auto; visibility: visible; }
+  .strip > div:not([data-open]) img[data-on] { visibility: visible; }
+  .page .strip button { flex: none; }
 
   .controls { right: 0; left: 0; bottom: calc(var(--floor) + var(--thumb) + 6px); gap: 0; }
   .controls > div { width: auto; overflow-x: auto; scrollbar-width: none; padding-inline: var(--pad); white-space: nowrap; }

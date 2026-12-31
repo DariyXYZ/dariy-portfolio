@@ -536,7 +536,7 @@ const collections: { id: string; name: Text; pieces: string[] }[] = [
   { id: "gothic", name: { en: "Gothic", ru: "Готика" }, pieces: ["gothic-bracelet", "gothic-ring", "gothic-earring"] },
   { id: "skyline", name: { en: "Skyline", ru: "Город" }, pieces: ["skyline-ring", "plate-ring", "skyline-earrings"] },
   { id: "beam", name: { en: "Beam ring", ru: "Кольцо с балкой" }, pieces: ["beam-ring"] },
-  { id: "necklaces", name: { en: "Necklaces with coloured stones", ru: "Колье с цветными камнями" }, pieces: ["opal-necklace", "pink-necklace"] },
+  { id: "necklaces", name: { en: "Stone necklaces", ru: "Колье с камнями" }, pieces: ["opal-necklace", "pink-necklace"] },
   { id: "pearls", name: { en: "Pearls in cups", ru: "Жемчуг в чашах" }, pieces: ["pearl-nest", "pearl-bar"] },
   { id: "rings", name: { en: "Single rings", ru: "Отдельные кольца" }, pieces: ["spider-eyes", "fang-crown", "hand-mill", "square-glass"] },
   { id: "sheet", name: { en: "Sheet and quartz", ru: "Лист и кварц" }, pieces: ["crystal-rings", "slab-earrings"] },
