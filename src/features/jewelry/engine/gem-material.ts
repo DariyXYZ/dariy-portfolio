@@ -115,6 +115,21 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
         }
       #endif
 
+      #ifdef RAW
+        /* Белые блики: софтбоксы вокруг камня. При повороте грани вспыхивают и гаснут по очереди. */
+        float flash(vec3 d){
+          vec3 w = normalize(mat3(modelMatrix) * d);
+          float s = 0.0;
+          s = max(s, smoothstep(0.90, 0.975, dot(w, normalize(vec3(-0.55, 0.62, 0.56)))));
+          s = max(s, smoothstep(0.93, 0.985, dot(w, normalize(vec3(0.72, 0.35, 0.60)))));
+          s = max(s, smoothstep(0.94, 0.985, dot(w, normalize(vec3(0.15, -0.55, 0.82)))));
+          s = max(s, smoothstep(0.92, 0.98, dot(w, normalize(vec3(-0.92, -0.05, 0.38)))));
+          s = max(s, smoothstep(0.92, 0.98, dot(w, normalize(vec3(0.25, 0.95, 0.15)))));
+          s = max(s, smoothstep(0.94, 0.985, dot(w, normalize(vec3(0.95, -0.25, 0.10)))));
+          return s;
+        }
+      #endif
+
       float fresnel(float c, float r0){ return r0 + (1.0 - r0) * pow(1.0 - clamp(c, 0.0, 1.0), 5.0); }
 
       vec3 trace(vec3 ro, vec3 rd, float ior, float r0){
@@ -184,6 +199,19 @@ export function createGemMaterial(planes: THREE.Vector4[], cube: THREE.CubeTextu
             vec3 light = vec3(0.95, 1.0, 1.03) * (uStudio + 0.03 * uLampPower * uStones);
             solid = clamp(mix(0.62, 0.1, through) + 0.3 * veil + 0.55 * edge + 0.25 * smoothstep(0.35, 1.2, dot(c, vec3(0.333))), 0.0, 0.95);
             c = mix(c * 0.7, light * (0.62 + 0.3 * side + 0.3 * edge), 0.65);
+            /* Блик на самой грани и отсвет задней грани сквозь камень. */
+            vec3 back = vec3(0.0); float reach = 1e9;
+            for (int i = 0; i < PLANES; i++) {
+              float q = dot(uPlanes[i].xyz, inner);
+              if (q > 1e-4) { float s = (uPlanes[i].w - dot(uPlanes[i].xyz, vP)) / q; if (s < reach) { reach = s; back = uPlanes[i].xyz; } }
+            }
+            /* Природная грань чуть выпуклая и в ступеньках роста: блик идёт по ней полосой, а не заливает целиком. */
+            vec3 bend = (vP - uCore) * 0.034 + 0.012 * sin(dot(vP, vec3(2.1, 3.3, 1.7)) + 2.0 * l);
+            float front = flash(reflect(rd, normalize(n + bend)));
+            float shine = max(front * mix(0.72, 1.0, veil), 0.5 * flash(reflect(rd, normalize(back + bend))));
+            shine = max(shine, 0.8 * exp(-rib * 26.0));
+            c = mix(c, vec3(1.9, 1.95, 2.0) * uStones, shine * 0.85);
+            solid = max(solid, shine * 0.92);
           #endif
         #endif
         gl_FragColor = vec4(clamp(mix(c, env(reflect(rd, n)), f), 0.0, 9.0), solid);

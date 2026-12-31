@@ -329,3 +329,15 @@ export function createEnamel(): THREE.MeshPhysicalMaterial {
 export function paintEnamel(material: THREE.MeshPhysicalMaterial, id: EnamelId): void {
   if (id !== "none") material.color.setHex(ENAMEL_COLORS[id]);
 }
+
+/** Прозрачный силикон застёжки: середина почти не видна, край и изгибы светлеют. */
+export function createClear(): THREE.MeshPhysicalMaterial {
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xf2f6f8, metalness: 0, roughness: 0.16, transparent: true, side: THREE.DoubleSide, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+      diffuseColor.a = mix(0.2, 0.8, pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0));
+      #include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = () => "clear";
+  return material;
+}

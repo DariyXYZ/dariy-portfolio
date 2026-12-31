@@ -427,7 +427,7 @@ const catalog: Piece[] = [
     gems: sliceStuds.map((seat) => ({ seat })),
     hasEnamel: false,
     size: [26.2, 10.0, 17.5],
-    weight: 7.8,
+    weight: 7.4,
     note: { en: "A pair. The front half of the ball has slid aside, one 1.1 mm stone on the crescent it opened. Weight of both", ru: "Пара. Передняя половина шара съехала, на открывшемся полумесяце один камень 1,1 мм. Вес пары" },
   },
   {
@@ -472,7 +472,7 @@ const catalog: Piece[] = [
     gems: halfDrops.map((seat) => ({ seat })),
     hasEnamel: false,
     size: [31.9, 17.5, 13.7],
-    weight: 7.3,
+    weight: 6.9,
     note: { en: "A pair. A domed disc sawn lengthwise, the halves slid along the cut, a 1.1 mm stone on the open bevel. Balanced to hang straight. Weight of both", ru: "Пара. Выпуклый диск распилен вдоль, половины съехали по резу, на открытом скосе камень 1,1 мм. Уравновешены, на ухе висят ровно. Вес пары" },
   },
   {
@@ -504,8 +504,8 @@ const catalog: Piece[] = [
     pose: { rotation: EARRINGS },
     gems: shiftHoops.map((seat) => ({ seat })),
     hasEnamel: false,
-    size: [30.5, 17.4, 18.7],
-    weight: 9.9,
+    size: [30.5, 17.0, 18.7],
+    weight: 9.5,
     note: { en: "A pair. A round hoop in three parts, the middle one is shifted, a flat cut at the front with a 1.2 mm stone. The post is square to the back of the hoop. Weight of both", ru: "Пара. Круглое кольцо из трёх частей, средняя сдвинута, спереди плоский срез с камнем 1,2 мм. Штифт под прямым углом к торцу. Вес пары" },
   },
   {

@@ -556,7 +556,7 @@ PHOTO = ("square-glass", "pearl-bar", "fang-crown", "pearl-nest", *OPENWORK, *GO
 
 
 SHEET = ("trapeze-ring", "kite-ring", "slab-earrings", "flat-trio")  # плоский лист: у каждой грани один тон, иначе от лапок тянутся полосы
-SMOOTH = ("pearl", "silicone", "gold", "rock", "opal")  # без патины и литейного зерна
+SMOOTH = ("pearl", "silicone", "clear", "gold", "rock", "opal")  # без патины и литейного зерна
 TONE = {}
 
 
@@ -598,6 +598,8 @@ def photo_ring(name, keep=0.3):
             *parts["stamp"], back = planes(*parts["stamp"], tree, D["n"]); at = at[back]
     if "gv" in D:
         parts["gold"] = [D["gv"], D["gn"].astype(float), D["gf"]]
+    if "clear_v" in D:  # прозрачный диск застёжки
+        parts["clear"] = [D["clear_v"], D["clear_n"].astype(float), D["clear_f"]]
     for kind in ("rock", "opal"):  # непрозрачные вставки: вместо зерна у них тон камня
         if f"{kind}_v" in D:
             parts[kind] = [D[f"{kind}_{k}"] for k in "vnf"]; TONE[kind] = D[f"{kind}_w"]
@@ -645,7 +647,7 @@ for name in names:
                 V, N, F = crease_normals(trimesh.load(SRC + f)) if stl else brep(objs[i].Geometry, mat == "metal")
             VV.append(V); NN.append(N); FF.append(F + n); n += len(V)
         parts[mat] = [np.vstack(VV), np.vstack(NN), np.vstack(FF)]
-    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel", "glass", "pearl", "silicone", "rock", "opal") and not k.startswith("facet")])
+    solid = trimesh.util.concatenate([trimesh.Trimesh(V, F, process=False) for k, (V, N, F) in parts.items() if k not in ("gem", "enamel", "glass", "pearl", "silicone", "clear", "rock", "opal") and not k.startswith("facet")])
     if "enamel" in parts:
         V, N, F = parts["enamel"]
         coated = trimesh.util.concatenate([solid, trimesh.Trimesh(V, F, process=False)])
@@ -686,7 +688,7 @@ for name in names:
         clear = mat == "gem" or mat.startswith("facet")
         if not clear:
             around = coated if mat == "enamel" else solid
-            if name not in SHEET and (stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts)):  # клейм здесь нет
+            if (name not in SHEET or mat in SMOOTH) and (stl or name in ("hand-mill", *SPIDER, *PHOTO) or mat in ("chain", "enamel") or (mat == "metal" and "stamp" in parts)):  # клейм здесь нет
                 light, pit = ao(V, N, around, size, near=size * 0.04)
                 if name == "pearl-nest" and mat == "pearl":  # в гнезде жемчуг освещён и отражением от стенок
                     light = 0.6 + 0.4 * light

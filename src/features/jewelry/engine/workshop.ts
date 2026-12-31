@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { EnamelId, FinishId, Pair, SetStone, Wear } from "../types";
 import { type Focus, setDawn, setShade, underLamp } from "./dawn";
-import { createEnamel, createFinish, createOpal, createPearl, createRock, createSatin, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
+import { createClear, createEnamel, createFinish, createOpal, createPearl, createRock, createSatin, createSilicone, createWorn, paintEnamel, STONE } from "./finishes";
 import { createCrystal, createGemMaterial, extractPlanes } from "./gem-material";
 import { Lens } from "./lens";
 import { createStudio, type Studio } from "./studio";
@@ -385,7 +385,7 @@ export class Workshop {
         }
         const mesh = kind === "gem" && seats ? scatter(geometry, seats) : new THREE.Mesh(geometry);
         if (kind === "gem") mesh.material = createGemMaterial(extractPlanes(geometry), this.studio.cube);
-        ({ gem: gems, gold, enamel, glass: gems, pearl: inlay, silicone: inlay, rock: inlay, opal: inlay }[kind] ?? metal).push(mesh);
+        ({ gem: gems, gold, enamel, glass: gems, pearl: inlay, silicone: inlay, clear: inlay, rock: inlay, opal: inlay }[kind] ?? metal).push(mesh);
         if (kind === "enamel") mesh.material = this.enamelMaterial;
         if (kind === "glass" && rock) {
           mesh.material = createCrystal(geometry, this.studio.cube, rock);
@@ -398,6 +398,7 @@ export class Workshop {
         }
         if (kind === "opal") mesh.material = underLamp(createOpal());
         if (kind === "silicone") mesh.material = underLamp(createSilicone());
+        if (kind === "clear") mesh.material = underLamp(createClear());
         group.add(mesh);
       });
       if (pair) [metal, gold, gems, enamel, inlay].forEach((list) => list.push(...second(list, pair, group)));
