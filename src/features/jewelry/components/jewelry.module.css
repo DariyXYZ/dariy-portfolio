@@ -91,20 +91,25 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
 .stage { position: relative; height: calc(100svh - var(--head)); min-height: 520px; overflow: hidden; }
 /* Слева названия коллекций, правее столбец миниатюр открытой. Курсор на названии меняет столбец, на миниатюрах столбец стоит на месте.
    Оба стоят на одной оси с описанием справа и растут от неё вверх и вниз. */
-.names, .strip, .pages { --cell: 66px; --names: min(150px, var(--column) - var(--pad) - var(--cell) - 8px); position: absolute; z-index: 1; top: 50%; }
+.names, .strip { --cell: 66px; --names: min(150px, var(--column) - var(--pad) - var(--cell) - 8px); position: absolute; z-index: 1; top: 50%; }
 .names { left: calc(var(--pad) - 7px); width: calc(var(--names) + 7px); display: grid; transform: translateY(-50%); }
 .page .names button { padding: 4px 7px; }
 /* Горит ровно одно название, открытое. Своего цвета под курсором нет: при быстром движении он опережает открытую коллекцию, и горели бы два. */
 .page .names button { --hover: var(--soft); transition: none; }
 .page .names button[aria-pressed="true"] { color: var(--project); }
-.strip, .pages { left: calc(var(--pad) + var(--names) + 8px); width: var(--cell); }
-/* Столбцы лежат друг на друге: картинки уже на месте и при смене не мигают. На низком экране миниатюры мельче, снизу остаётся место под P1 и P2. */
-.strip > div > div, .pages { --own: min(var(--cell), (100svh - var(--head) - 2 * (var(--pad) + 34px)) / var(--n)); }
+/* Страницы стоят в строке названия. Открытая белая, а не зелёная: зелёным горит только название. */
+.names > div, .pages { display: flex; }
+.names > div > button { flex: 1; }
+.pages { margin-right: auto; }
+.names > div:has(.pages) > button { flex: none; }
+.page .pages button { --hover: var(--fg); }
+.page .pages button[aria-pressed="true"] { color: var(--fg); }
+.strip { left: calc(var(--pad) + var(--names) + 8px); width: var(--cell); }
+/* Столбцы лежат друг на друге: картинки уже на месте и при смене не мигают. На низком экране миниатюры мельче. */
+.strip > div > div { --own: min(var(--cell), (100svh - var(--head) - 2 * var(--pad)) / var(--n)); }
 .strip > div > div { position: absolute; top: 0; left: 0; display: grid; justify-items: center; width: var(--cell); transform: translateY(-50%); visibility: hidden; }
 .strip > div > div[data-open] { visibility: visible; }
 .strip > div > div:not([data-open]) img { visibility: hidden; }
-/* Страницы коллекции под полным столбцом: место не меняется, даже если на последней странице миниатюр меньше. */
-.pages { --hover: var(--project); display: flex; justify-content: center; margin-top: calc(var(--own) * var(--n) / 2 + 6px); }
 /* Все миниатюры одинаково яркие, выбранную отдельно не выделяем: она и так в центре экрана. */
 .page .strip button { position: relative; width: var(--own); height: var(--own); padding: 0; }
 .strip img { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.14); visibility: hidden; }
@@ -238,7 +243,7 @@ body:has(.page) :global(.inverted-cursor) { display: none; }
   .specs div:last-child { display: none; }
   .specs dd { color: var(--soft); }
   /* Все изделия в одну линию, группы разделены просветом. */
-  .names, .pages { display: none; }
+  .names { display: none; }
   .strip {
     display: flex;
     --cell: var(--thumb);

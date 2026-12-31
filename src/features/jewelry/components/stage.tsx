@@ -249,9 +249,29 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
         }}
       >
         {series.map((group) => (
-          <button key={group.id} type="button" aria-pressed={group.id === openGroup} onPointerEnter={(e) => onName(e, group.id)} onFocus={() => browse(group.id)} onClick={() => browse(group.id)}>
-            {say(group.name, lang)}
-          </button>
+          <div key={group.id} onPointerEnter={(e) => onName(e, group.id)}>
+            <button type="button" aria-pressed={group.id === openGroup} onFocus={() => browse(group.id)} onClick={() => browse(group.id)}>
+              {say(group.name, lang)}
+            </button>
+            {group.pieces.length > PAGE && (
+              <div className={styles.pages} role="group" aria-label={say(copy.page, lang)}>
+                {inPages(group.pieces).map((_, page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    aria-label={`${say(copy.page, lang)} ${page + 1}`}
+                    aria-pressed={group.id === openGroup && page === openPage}
+                    onClick={() => {
+                      window.clearTimeout(browsing.current);
+                      setBrowsed({ piece: piece.id, group: group.id, page });
+                    }}
+                  >
+                    P{page + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
       </div>
 
@@ -291,16 +311,6 @@ export function Stage({ activeId, onSelect, settings, onSettings, workshop, lang
           </div>
         ))}
       </div>
-
-      {openGroup && openPieces.length > PAGE && (
-        <div className={styles.pages} role="group" aria-label={say(copy.page, lang)} style={{ "--n": PAGE } as CSSProperties}>
-          {inPages(openPieces).map((_, page) => (
-            <button key={page} type="button" aria-label={`${say(copy.page, lang)} ${page + 1}`} aria-pressed={page === openPage} onClick={() => setBrowsed({ piece: piece.id, group: openGroup, page })}>
-              P{page + 1}
-            </button>
-          ))}
-        </div>
-      )}
 
       <div className={styles.specs}>
         <h2>{say(piece.name, lang)}</h2>

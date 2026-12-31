@@ -101,7 +101,7 @@ def calm(name, m):
         back = N[:, 2] < -.9; pin = V[:, 2] < V[back, 2].max() - .02 if back.any() else back; front = V[:, 2].max()
         s = SIDES * (1 - ramp(.5, .95, N[:, 2])); plate = V[:, 2] < np.percentile(V[N[:, 2] > .999, 2], 50) + .02
         s = np.where(plate, s, 0); s[N[:, 2] < -.5] = np.maximum(s, ramp(.5, .9, -N[:, 2]))[N[:, 2] < -.5]
-        s = np.where(plate & (N[:, 2] > .5), np.maximum(s, .9 * ramp(-8, 12, V[:, 1])), s)               # на лице царапины редеют от камня к плюсу
+        s = np.where(plate & (N[:, 2] > .5), np.maximum(s, .77 * ramp(-8, 12, V[:, 1])), s)               # на лице царапины редеют от камня к плюсу
         return np.where(V[:, 2] < np.median(V[N[:, 2] < -.999, 2]) - .02, 1, s)
     holes = np.array([q[0] for q in STAMPS[name]])
     if name == "flat-trio":
@@ -159,7 +159,7 @@ def work(name):
                         print(name, "плюс:", at[0].round(1), "металла под дном", round(np.linalg.norm(at[1] - at[0]) - .25, 2))
                 if name == "slab-earrings":
                     import json
-                    for x, y, z in json.loads((PLAIN / "slab-earrings.json").read_text()): at, n = m.hit(np.array([x, y, z + 30]), np.array([0, 0, -1.0])); m.engrave(at[0], -FRONT, UP, plus(), .25); print(name, "плюс:", at[0].round(1))
+                    for x, y, z in json.loads((PLAIN / "slab-earrings.json").read_text()): at, n = m.hit(np.array([x, y, z + 30]), np.array([0, 0, -1.0])); m.engrave(at[0], -FRONT, UP, plus(1.2, .17), .2); print(name, "плюс:", at[0].round(1))
                 V, N, C, F = m.V @ turn, m.N @ turn, m.C, m.F
             q = trimesh.Trimesh(V, F, vertex_normals=N, process=False); q.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(name=kind, metallicFactor=1.0, roughnessFactor=.1))
             if C is not None: C = np.asarray(C, float); C = C * 255 if C.max() <= 1 else C / 257 if C.max() > 256 else C; q.visual.vertex_attributes["color"] = np.clip(C.round(), 0, 255).astype(np.uint8)
